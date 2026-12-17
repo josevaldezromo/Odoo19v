@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_desk_assistant" model="res.groups">
+        <field name="name">Ventas: asistente (captura por sus vendedoras)</field>
+        <field name="implied_ids" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+        <field name="comment">Captura ventas a nombre de las vendedoras que atiende (Usuarios > «Vendedoras que atiende») y ve sus clientes y ventas.</field>
+    </record>
+    <record id="group_desk_team_leader" model="res.groups">
+        <field name="name">Ventas: líder de equipo</field>
+        <field name="implied_ids" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+        <field name="comment">Da de alta a las integrantes de los equipos de venta que dirige (Mis ventas > Desempeño > Mi equipo), les pone metas y ve sus ventas, pagos, prospectos y resumen.</field>
+    </record>
+    <record id="group_desk_payment_confirm" model="res.groups">
+        <field name="name">Ventas: confirma pagos (Finanzas)</field>
+        <field name="implied_ids" eval="[(4, ref('sales_team.group_sale_salesman_all_leads'))]"/>
+        <field name="comment">Confirma o rechaza los comprobantes de pago. Confirmar es la autorización: la venta se libera sola al llegar al porcentaje de la empresa.</field>
+    </record>
+
+    <!-- La asistente ve las ventas de sus vendedoras (se suma a «solo mis documentos»). -->
+    <record id="rule_sale_order_assistant" model="ir.rule">
+        <field name="name">Ventas: la asistente ve las de sus vendedoras</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="domain_force">[('user_id', 'in', user.desk_seller_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_assistant'))]"/>
+    </record>
+    <record id="rule_crm_lead_assistant" model="ir.rule">
+        <field name="name">Prospectos: la asistente ve los de sus vendedoras</field>
+        <field name="model_id" ref="crm.model_crm_lead"/>
+        <field name="domain_force">[('user_id', 'in', user.desk_seller_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_assistant'))]"/>
+    </record>
+    <record id="rule_sale_order_line_assistant" model="ir.rule">
+        <field name="name">Líneas de venta: la asistente ve las de sus vendedoras</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="domain_force">[('order_id.user_id', 'in', user.desk_seller_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_assistant'))]"/>
+    </record>
+
+    <!-- Pagos: cada empresa los suyos; la vendedora los de sus ventas; Finanzas y gerentes, todos. -->
+    <record id="rule_payment_company" model="ir.rule">
+        <field name="name">Pagos de ventas: mis empresas</field>
+        <field name="model_id" ref="model_sales_desk_payment"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_payment_seller" model="ir.rule">
+        <field name="name">Pagos de ventas: los de mis ventas</field>
+        <field name="model_id" ref="model_sales_desk_payment"/>
+        <field name="domain_force">['|', ('seller_id', '=', user.id), ('created_by_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_payment_assistant" model="ir.rule">
+        <field name="name">Pagos de ventas: los de mis vendedoras</field>
+        <field name="model_id" ref="model_sales_desk_payment"/>
+        <field name="domain_force">[('seller_id', 'in', user.desk_seller_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_assistant'))]"/>
+    </record>
+    <record id="rule_payment_all" model="ir.rule">
+        <field name="name">Pagos de ventas: Finanzas y gerentes, todos</field>
+        <field name="model_id" ref="model_sales_desk_payment"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_payment_confirm')), (4, ref('sales_team.group_sale_manager'))]"/>
+    </record>
+    <!-- Conversión: cada vendedora la suya (y la asistente, la de sus vendedoras); la gerente comercial, todas. -->
+    <record id="rule_conversion_company" model="ir.rule">
+        <field name="name">Conversión: mis empresas</field>
+        <field name="model_id" ref="model_sales_desk_conversion"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_conversion_own" model="ir.rule">
+        <field name="name">Conversión: la mía y la de mis vendedoras</field>
+        <field name="model_id" ref="model_sales_desk_conversion"/>
+        <field name="domain_force">['|', ('user_id', '=', user.id), ('user_id', 'in', user.desk_seller_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_conversion_all" model="ir.rule">
+        <field name="name">Conversión: gerente comercial, todas</field>
+        <field name="model_id" ref="model_sales_desk_conversion"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_manager'))]"/>
+    </record>
+    <!-- Metas: cada vendedora ve las suyas (la asistente, las de sus vendedoras); la gerente comercial, todas. -->
+    <record id="rule_goal_company" model="ir.rule">
+        <field name="name">Metas: mis empresas</field>
+        <field name="model_id" ref="model_sales_desk_goal"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_goal_own" model="ir.rule">
+        <field name="name">Metas: las mías y las de mis vendedoras</field>
+        <field name="model_id" ref="model_sales_desk_goal"/>
+        <field name="domain_force">['|', ('user_id', '=', user.id), ('user_id', 'in', user.desk_seller_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_goal_all" model="ir.rule">
+        <field name="name">Metas: gerente comercial, todas</field>
+        <field name="model_id" ref="model_sales_desk_goal"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_manager'))]"/>
+    </record>
+    <!-- Resumen: la vendedora el suyo (la asistente, el de sus vendedoras); la gerente comercial, todos. -->
+    <record id="rule_seller_summary_company" model="ir.rule">
+        <field name="name">Resumen: mis empresas</field>
+        <field name="model_id" ref="model_sales_desk_seller_summary"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_seller_summary_own" model="ir.rule">
+        <field name="name">Resumen: el mío y el de mis vendedoras</field>
+        <field name="model_id" ref="model_sales_desk_seller_summary"/>
+        <field name="domain_force">['|', ('user_id', '=', user.id), ('user_id', 'in', user.desk_seller_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_seller_summary_all" model="ir.rule">
+        <field name="name">Resumen: gerente comercial, todos</field>
+        <field name="model_id" ref="model_sales_desk_seller_summary"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_manager'))]"/>
+    </record>
+    <!-- Líder de equipo: ve a las de su equipo y les pone metas; edita solo sus equipos. -->
+    <record id="rule_leader_sale_order" model="ir.rule">
+        <field name="name">Ventas: la líder ve las de su equipo</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="domain_force">[('user_id', 'in', user.desk_team_user_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_team_leader'))]"/>
+    </record>
+    <record id="rule_leader_sale_order_line" model="ir.rule">
+        <field name="name">Líneas de venta: la líder ve las de su equipo</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="domain_force">[('order_id.user_id', 'in', user.desk_team_user_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_team_leader'))]"/>
+    </record>
+    <record id="rule_leader_payment" model="ir.rule">
+        <field name="name">Pagos de ventas: la líder ve los de su equipo</field>
+        <field name="model_id" ref="model_sales_desk_payment"/>
+        <field name="domain_force">[('seller_id', 'in', user.desk_team_user_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_team_leader'))]"/>
+    </record>
+    <record id="rule_leader_crm_lead" model="ir.rule">
+        <field name="name">Prospectos: la líder ve los de su equipo</field>
+        <field name="model_id" ref="crm.model_crm_lead"/>
+        <field name="domain_force">[('user_id', 'in', user.desk_team_user_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_team_leader'))]"/>
+    </record>
+    <record id="rule_leader_conversion" model="ir.rule">
+        <field name="name">Conversión: la líder ve la de su equipo</field>
+        <field name="model_id" ref="model_sales_desk_conversion"/>
+        <field name="domain_force">[('user_id', 'in', user.desk_team_user_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_team_leader'))]"/>
+    </record>
+    <record id="rule_leader_summary" model="ir.rule">
+        <field name="name">Resumen: la líder ve el de su equipo</field>
+        <field name="model_id" ref="model_sales_desk_seller_summary"/>
+        <field name="domain_force">[('team_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_team_leader'))]"/>
+    </record>
+    <record id="rule_leader_goal" model="ir.rule">
+        <field name="name">Metas: la líder pone las de su equipo</field>
+        <field name="model_id" ref="model_sales_desk_goal"/>
+        <field name="domain_force">[('user_id', 'in', user.desk_team_user_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_team_leader'))]"/>
+    </record>
+    <record id="rule_leader_team" model="ir.rule">
+        <field name="name">Equipos: la líder edita los suyos</field>
+        <field name="model_id" ref="sales_team.model_crm_team"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_team_leader'))]"/>
+        <field name="perm_read" eval="False"/>
+    </record>
+    <record id="rule_leader_team_member" model="ir.rule">
+        <field name="name">Integrantes: la líder da de alta las de sus equipos</field>
+        <field name="model_id" ref="sales_team.model_crm_team_member"/>
+        <field name="domain_force">[('crm_team_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_desk_team_leader'))]"/>
+        <field name="perm_read" eval="False"/>
+    </record>
+</odoo>

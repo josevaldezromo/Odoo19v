@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_users_view_list_folio_calendar" model="ir.ui.view">
+        <field name="name">res.users.list.folio.calendar</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="corpdiam_folio.res_users_view_list_folio"/>
+        <field name="arch" type="xml">
+            <field name="folio_role" position="after">
+                <field name="workshop_is_planner" widget="boolean_toggle" groups="base.group_system"/>
+                <field name="workshop_daily_pieces" optional="show" groups="base.group_system"/>
+            </field>
+        </field>
+    </record>
+</odoo>

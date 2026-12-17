@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_company_form_workshop_quote" model="ir.ui.view">
+        <field name="name">res.company.form.workshop.quote</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Taller" name="workshop_quote" groups="base.group_system">
+                    <group>
+                        <field name="is_workshop_company"/>
+                    </group>
+                    <group string="Material que la empresa entrega a Taller" invisible="is_workshop_company">
+                        <field name="workshop_material_user_id" options="{'no_create': True}"/>
+                        <field name="workshop_picking_type_id"/>
+                        <field name="workshop_location_id"/>
+                        <field name="workshop_used_location_id"/>
+                        <field name="workshop_lost_location_id"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

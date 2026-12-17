@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corpdiam_bank_commission_list" model="ir.ui.view">
+        <field name="name">corpdiam.bank.commission.list</field>
+        <field name="model">corpdiam.bank.commission</field>
+        <field name="arch" type="xml">
+            <list string="Comisiones Bancarias">
+                <field name="name"/>
+                <field name="journal_id"/>
+                <field name="company_id" optional="show"/>
+                <field name="apply_tax"/>
+                <field name="fee_pct"/>
+                <field name="usd_currency_id" column_invisible="True"/>
+                <field name="fixed_fee_usd"/>
+                <field name="active" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_bank_commission_form" model="ir.ui.view">
+        <field name="name">corpdiam.bank.commission.form</field>
+        <field name="model">corpdiam.bank.commission</field>
+        <field name="arch" type="xml">
+            <form string="Comisión Bancaria">
+                <sheet>
+                    <widget name="web_ribbon" title="Archivado" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Ej. BBVA Terminal"/></h1>
+                    </div>
+                    <group>
+                        <group string="Diario Contable">
+                            <field name="journal_id"/>
+                            <field name="company_id"/>
+                            <field name="apply_tax"/>
+                            <field name="active" invisible="1"/>
+                            <field name="usd_currency_id" invisible="1"/>
+                        </group>
+                        <group string="Esquema de Comisión">
+                            <field name="fee_pct"/>
+                            <field name="fixed_fee_usd"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        Cuando <strong>Comisión (%)</strong> es mayor a 0, se descuenta ese porcentaje sobre el monto cobrado
+                        en el diario (+16% IVA si <em>Aplica IVA</em> está activo). Si <strong>Comisión (%)</strong> es 0
+                        y se configura <strong>Monto Fijo (USD)</strong>, se convierte desde USD a la moneda de la factura.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_bank_commission_search" model="ir.ui.view">
+        <field name="name">corpdiam.bank.commission.search</field>
+        <field name="model">corpdiam.bank.commission</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Comisiones Bancarias">
+                <field name="name"/>
+                <field name="journal_id"/>
+                <field name="company_id"/>
+                <filter name="filter_apply_tax" string="Aplica IVA" domain="[('apply_tax', '=', True)]"/>
+                <filter name="filter_archived" string="Archivados" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
+                    <filter name="group_journal" string="Diario" context="{'group_by': 'journal_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_bank_commission" model="ir.actions.act_window">
+        <field name="name">Comisiones Bancarias</field>
+        <field name="res_model">corpdiam.bank.commission</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

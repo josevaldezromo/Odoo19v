@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_inherit_corpdiam_purchase_crm_tracking" model="ir.ui.view">
+        <field name="name">res.users.form.corpdiam.purchase.crm.tracking</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Seguimiento Compras y CRM"
+                      name="corpdiam_purchase_crm_tracking"
+                      groups="base.group_system">
+                    <group string="Permisos en Seguimiento Compras y CRM">
+                        <field name="purchase_crm_tracking_role"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

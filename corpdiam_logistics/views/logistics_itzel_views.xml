@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ==================== ENTREGAS LAREDO (1.5% + MÍNIMO POR EMPRESA) ==================== -->
+    <record id="view_corpdiam_laredo_delivery_list" model="ir.ui.view">
+        <field name="name">corpdiam.laredo.delivery.list</field>
+        <field name="model">corpdiam.laredo.delivery</field>
+        <field name="arch" type="xml">
+            <list string="Entregas Laredo (1.5% y Efectivo por Empresa)">
+                <field name="name"/>
+                <field name="delivery_date"/>
+                <field name="total_piece_cost_usd"/>
+                <field name="total_transport_usd"/>
+                <field name="applied_minimum"/>
+                <field name="total_corp_usd"/>
+                <field name="total_didi_usd"/>
+                <field name="total_born_usd"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_laredo_delivery_form" model="ir.ui.view">
+        <field name="name">corpdiam.laredo.delivery.form</field>
+        <field name="model">corpdiam.laredo.delivery</field>
+        <field name="arch" type="xml">
+            <form string="Entrega Transporte Laredo">
+                <header>
+                    <button name="action_populate_and_calculate" type="object" string="Recalcular 1.5% / Mínimo" class="oe_highlight"/>
+                    <button name="action_notify_cash_responsibles" type="object" string="Avisar a Brenda y Erick" invisible="state != 'draft'"/>
+                    <button name="action_mark_cash_paid" type="object" string="Marcar Pagado en Efectivo" class="oe_highlight" invisible="state == 'paid'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,notified,paid"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group string="Configuración Entrega">
+                            <field name="delivery_date"/>
+                            <field name="rate_pct"/>
+                            <field name="min_wednesday_usd"/>
+                            <field name="min_friday_usd"/>
+                            <field name="applied_minimum" readonly="1"/>
+                            <field name="shipment_ids" widget="many2many_tags"/>
+                        </group>
+                        <group string="Efectivo por Empresa (USD)">
+                            <field name="total_corp_usd" readonly="1"/>
+                            <field name="total_didi_usd" readonly="1"/>
+                            <field name="total_born_usd" readonly="1"/>
+                            <field name="total_dc_usd" readonly="1"/>
+                            <field name="total_transport_usd" readonly="1"/>
+                            <field name="cash_paid_by"/>
+                            <field name="cash_paid_date" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="line_ids">
+                        <list editable="bottom">
+                            <field name="shipment_id"/>
+                            <field name="lot_id"/>
+                            <field name="sister_company"/>
+                            <field name="piece_cost_usd"/>
+                            <field name="transport_usd"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_laredo_delivery" model="ir.actions.act_window">
+        <field name="name">Entregas Laredo (1.5%)</field>
+        <field name="res_model">corpdiam.laredo.delivery</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ==================== HOLDS (10 DÍAS + TRASPASO) ==================== -->
+    <record id="view_corpdiam_gem_hold_list" model="ir.ui.view">
+        <field name="name">corpdiam.gem.hold.list</field>
+        <field name="model">corpdiam.gem.hold</field>
+        <field name="arch" type="xml">
+            <list string="Holds y Préstamos por Vendedora" decoration-danger="is_expired" decoration-warning="days_remaining &lt;= 2 and state == 'active' and not is_expired" decoration-success="state == 'converted'">
+                <field name="name"/>
+                <field name="hold_type" widget="badge" decoration-info="hold_type == 'loan'" decoration-warning="hold_type == 'hold'"/>
+                <field name="salesperson_id"/>
+                <field name="partner_id"/>
+                <field name="lot_id"/>
+                <field name="date_start"/>
+                <field name="date_expire"/>
+                <field name="days_remaining"/>
+                <field name="expiry_alarm_sent" string="Alarma" widget="boolean"/>
+                <field name="state" widget="badge" decoration-success="state == 'converted'" decoration-warning="state == 'active'" decoration-muted="state == 'released'"/>
+                <button name="action_send_expiry_alarm" type="object" string="⏰ Avisar Ventas" class="btn-warning" invisible="state != 'active'"/>
+                <button name="action_renew" type="object" string="+5 días" class="btn-secondary" invisible="state != 'active'"/>
+                <button name="action_release" type="object" string="Liberar" class="btn-outline-danger" invisible="state != 'active'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_gem_hold_form" model="ir.ui.view">
+        <field name="name">corpdiam.gem.hold.form</field>
+        <field name="model">corpdiam.gem.hold</field>
+        <field name="arch" type="xml">
+            <form string="Hold / Apartado">
+                <header>
+                    <button name="action_send_expiry_alarm" type="object" string="⏰ Enviar Alarma a Ventas" class="btn-warning" invisible="state != 'active'"/>
+                    <button name="action_renew" type="object" string="Renovar +5 días" class="oe_highlight" invisible="state != 'active'"/>
+                    <button name="action_release" type="object" string="Liberar Pieza" invisible="state != 'active'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="active,released,converted"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="hold_type"/>
+                            <field name="lot_id"/>
+                            <field name="salesperson_id"/>
+                            <field name="partner_id"/>
+                        </group>
+                        <group>
+                            <field name="date_start"/>
+                            <field name="duration_days"/>
+                            <field name="date_expire" readonly="1"/>
+                            <field name="days_remaining" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Historial de Traspasos entre Vendedoras">
+                        <field name="transfer_log" nolabel="1" readonly="1"/>
+                    </group>
+                    <group string="Notas">
+                        <field name="notes" nolabel="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_gem_hold" model="ir.actions.act_window">
+        <field name="name">Holds / Apartados</field>
+        <field name="res_model">corpdiam.gem.hold</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ==================== SOLICITUDES DE SALIDA / CITAS ==================== -->
+    <record id="view_corpdiam_delivery_request_list" model="ir.ui.view">
+        <field name="name">corpdiam.delivery.request.list</field>
+        <field name="model">corpdiam.delivery.request</field>
+        <field name="arch" type="xml">
+            <list string="Salidas y Agenda de Citas" decoration-success="state == 'delivered'" decoration-warning="not finance_authorized and state == 'requested'">
+                <field name="name"/>
+                <field name="request_type"/>
+                <field name="appointment_datetime"/>
+                <field name="partner_id"/>
+                <field name="salesperson_id"/>
+                <field name="dhl_tracking"/>
+                <field name="dhl_cost_mxn"/>
+                <field name="finance_authorized"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_delivery_request_form" model="ir.ui.view">
+        <field name="name">corpdiam.delivery.request.form</field>
+        <field name="model">corpdiam.delivery.request</field>
+        <field name="arch" type="xml">
+            <form string="Solicitud de Salida / Cita">
+                <header>
+                    <button name="action_mark_ready" type="object" string="Lista p/ Entrega" class="oe_highlight" invisible="state != 'requested'"/>
+                    <button name="action_prorate_dhl_cost" type="object" string="Prorratear Guía DHL" invisible="cost_prorated or dhl_cost_mxn == 0"/>
+                    <button name="action_dispatch" type="object" string="Despachar" class="oe_highlight" invisible="state != 'ready'"/>
+                    <button name="action_deliver" type="object" string="Entregada" class="oe_highlight" invisible="state != 'dispatched'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="requested,ready,dispatched,delivered"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="request_type"/>
+                            <field name="appointment_datetime"/>
+                            <field name="sale_order_id"/>
+                            <field name="partner_id"/>
+                            <field name="salesperson_id"/>
+                        </group>
+                        <group>
+                            <field name="finance_authorized"/>
+                            <field name="dhl_tracking"/>
+                            <field name="dhl_cost_mxn"/>
+                            <field name="insured_value_mxn"/>
+                            <field name="cost_prorated" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="lot_ids"/>
+                    <field name="notes"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_delivery_request" model="ir.actions.act_window">
+        <field name="name">Salidas y Agenda de Citas</field>
+        <field name="res_model">corpdiam.delivery.request</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ==================== ENTREGAS INTERNAS, GARANTÍAS, UNIDADES, FESTIVOS, EVENTOS ==================== -->
+    <record id="action_corpdiam_internal_handover" model="ir.actions.act_window">
+        <field name="name">Entregas Internas (Vale / Brenda / Seguridad)</field>
+        <field name="res_model">corpdiam.internal.handover</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_corpdiam_gem_warranty" model="ir.actions.act_window">
+        <field name="name">Garantías Proveedor</field>
+        <field name="res_model">corpdiam.gem.warranty</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_corpdiam_transport_unit" model="ir.actions.act_window">
+        <field name="name">Unidades de Transporte (Aduana)</field>
+        <field name="res_model">corpdiam.transport.unit</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_corpdiam_logistics_holiday" model="ir.actions.act_window">
+        <field name="name">Calendario Festivos (USA / India / MX)</field>
+        <field name="res_model">corpdiam.logistics.holiday</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_corpdiam_logistics_event" model="ir.actions.act_window">
+        <field name="name">Eventos de Paquetería / Festivos</field>
+        <field name="res_model">corpdiam.logistics.event</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Search view + Action grouped by Vendedora + Menu under Catálogo (ONLY Itzel, Carolina, Raymundo) -->
+    <record id="view_corpdiam_gem_hold_search" model="ir.ui.view">
+        <field name="name">corpdiam.gem.hold.search</field>
+        <field name="model">corpdiam.gem.hold</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Holds y Préstamos">
+                <field name="name"/>
+                <field name="lot_id"/>
+                <field name="partner_id"/>
+                <field name="salesperson_id"/>
+                <filter string="Activos" name="f_active" domain="[('state', '=', 'active')]"/>
+                <filter string="Vencidos" name="f_expired" domain="[('state', '=', 'active'), ('date_expire', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Holds" name="f_hold" domain="[('hold_type', '=', 'hold')]"/>
+                <filter string="Préstamos / Memo" name="f_loan" domain="[('hold_type', '=', 'loan')]"/>
+                <separator/>
+                <filter string="Vendedora" name="g_seller" context="{'group_by': 'salesperson_id'}"/>
+                <filter string="Cliente" name="g_partner" context="{'group_by': 'partner_id'}"/>
+                <filter string="Tipo" name="g_type" context="{'group_by': 'hold_type'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_gem_hold_by_seller" model="ir.actions.act_window">
+        <field name="name">Holds &amp; Préstamos por Vendedora</field>
+        <field name="res_model">corpdiam.gem.hold</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_corpdiam_gem_hold_search"/>
+        <field name="context">{'search_default_f_active': 1, 'search_default_g_seller': 1}</field>
+    </record>
+
+    <menuitem id="menu_corpdiam_gem_holds_by_seller"
+              name="Holds por Vendedora"
+              parent="corpdiam_gem_vault.menu_corpdiam_gem_vault_root"
+              action="action_corpdiam_gem_hold_by_seller"
+              groups="corpdiam_logistics.group_gem_holds_monitor"
+              sequence="35"/>
+
+    <!-- Inventario en Tabla: show Cliente en Hold/Préstamo, Vendedora y Vencimiento -->
+    <record id="view_gem_vault_lot_list_hold_info" model="ir.ui.view">
+        <field name="name">stock.lot.list.gem.vault.hold.info</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="corpdiam_gem_vault.view_gem_vault_lot_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='gem_state']" position="after">
+                <field name="gem_active_hold_partner_id" optional="show"/>
+                <field name="gem_active_hold_user_id" optional="show"/>
+                <field name="gem_active_hold_expire" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

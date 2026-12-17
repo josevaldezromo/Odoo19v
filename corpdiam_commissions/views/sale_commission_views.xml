@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corpdiam_sale_commission_list" model="ir.ui.view">
+        <field name="name">corpdiam.sale.commission.list</field>
+        <field name="model">corpdiam.sale.commission</field>
+        <field name="arch" type="xml">
+            <list string="Comisiones de Venta"
+                  decoration-danger="state == 'cancelled_refund' or commission_type == 'refund'"
+                  decoration-success="state == 'paid'"
+                  decoration-warning="state == 'approved'">
+                <header>
+                    <button name="action_approve" string="Aprobar" type="object"
+                            class="btn-primary"
+                            groups="corpdiam_commissions.group_commissions_finance"/>
+                    <button name="action_mark_paid" string="Marcar Pagada" type="object"
+                            class="btn-success"
+                            groups="corpdiam_commissions.group_commissions_finance"/>
+                </header>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="date"/>
+                <field name="name"/>
+                <field name="sale_order_id" optional="show"/>
+                <field name="salesperson_id"/>
+                <field name="company_id" optional="show"/>
+                <field name="invoice_id" optional="show"/>
+                <field name="categ_id" optional="hide"/>
+                <field name="commission_type" widget="badge"
+                       decoration-info="commission_type == 'commission'"
+                       decoration-danger="commission_type == 'refund'"/>
+                <field name="gross_margin" sum="Total Margen Bruto" optional="show"/>
+                <field name="bank_fee" sum="Total Com. Bancaria" optional="show"/>
+                <field name="net_margin" sum="Total Margen Neto"/>
+                <field name="applied_rate_pct" string="Tasa (%)"/>
+                <field name="commission_amount" sum="Total Comisión"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'calculated'"
+                       decoration-warning="state == 'approved'"
+                       decoration-success="state == 'paid'"
+                       decoration-danger="state == 'cancelled_refund'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_sale_commission_form" model="ir.ui.view">
+        <field name="name">corpdiam.sale.commission.form</field>
+        <field name="model">corpdiam.sale.commission</field>
+        <field name="arch" type="xml">
+            <form string="Comisión de Venta">
+                <header>
+                    <button name="action_approve" string="Aprobar" type="object"
+                            class="btn-primary"
+                            groups="corpdiam_commissions.group_commissions_finance"
+                            invisible="state != 'calculated'"/>
+                    <button name="action_mark_paid" string="Marcar Pagada" type="object"
+                            class="btn-success"
+                            groups="corpdiam_commissions.group_commissions_finance"
+                            invisible="state not in ('calculated', 'approved')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="calculated,approved,paid"/>
+                </header>
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <div class="alert alert-danger" role="alert"
+                         invisible="state != 'cancelled_refund'">
+                        <strong>Anulada por Devolución:</strong>
+                        Esta comisión fue revertida totalmente mediante Nota de Crédito.
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Información Comercial">
+                            <field name="salesperson_id" readonly="1"/>
+                            <field name="company_id" readonly="1"/>
+                            <field name="sale_order_id" readonly="1"/>
+                            <field name="sale_line_id" readonly="1"/>
+                            <field name="product_id" readonly="1"/>
+                            <field name="categ_id" readonly="1"/>
+                            <field name="invoice_id" readonly="1"/>
+                            <field name="date" readonly="1"/>
+                            <field name="commission_type" readonly="1"/>
+                            <field name="related_commission_id" readonly="1"
+                                   invisible="not related_commission_id"/>
+                            <field name="bracket_id" readonly="1"
+                                   groups="corpdiam_commissions.group_commissions_finance"/>
+                        </group>
+                        <group string="Cálculo por Margen Neto">
+                            <field name="gross_margin" readonly="1"/>
+                            <field name="bank_fee" readonly="1"/>
+                            <field name="net_margin" readonly="1"/>
+                            <field name="applied_rate_pct" readonly="1"/>
+                            <field name="commission_amount" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook invisible="not refund_commission_ids">
+                        <page string="Devoluciones Asociadas" name="refunds">
+                            <field name="refund_commission_ids" readonly="1">
+                                <list string="Devoluciones">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="date"/>
+                                    <field name="name"/>
+                                    <field name="invoice_id"/>
+                                    <field name="net_margin"/>
+                                    <field name="commission_amount"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_sale_commission_pivot" model="ir.ui.view">
+        <field name="name">corpdiam.sale.commission.pivot</field>
+        <field name="model">corpdiam.sale.commission</field>
+        <field name="arch" type="xml">
+            <pivot string="Comisiones por Pagar">
+                <field name="salesperson_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="commission_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_sale_commission_search" model="ir.ui.view">
+        <field name="name">corpdiam.sale.commission.search</field>
+        <field name="model">corpdiam.sale.commission</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Comisiones de Venta">
+                <field name="name"/>
+                <field name="salesperson_id"/>
+                <field name="sale_order_id"/>
+                <field name="invoice_id"/>
+                <field name="product_id"/>
+                <field name="categ_id"/>
+                <field name="company_id"/>
+                <filter name="filter_calculated" string="Calculadas" domain="[('state', '=', 'calculated')]"/>
+                <filter name="filter_approved" string="Aprobadas" domain="[('state', '=', 'approved')]"/>
+                <filter name="filter_paid" string="Pagadas" domain="[('state', '=', 'paid')]"/>
+                <filter name="filter_cancelled_refund" string="Anuladas por Devolución" domain="[('state', '=', 'cancelled_refund')]"/>
+                <separator/>
+                <filter name="filter_type_commission" string="Comisiones" domain="[('commission_type', '=', 'commission')]"/>
+                <filter name="filter_type_refund" string="Devoluciones" domain="[('commission_type', '=', 'refund')]"/>
+                <group>
+                    <filter name="group_salesperson" string="Vendedor" context="{'group_by': 'salesperson_id'}"/>
+                    <filter name="group_date" string="Fecha" context="{'group_by': 'date:month'}"/>
+                    <filter name="group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_type" string="Tipo" context="{'group_by': 'commission_type'}"/>
+                    <filter name="group_categ" string="Categoría" context="{'group_by': 'categ_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Acciones masivas en vista lista / formulario -->
+    <record id="action_server_approve_commissions" model="ir.actions.server">
+        <field name="name">Aprobar Comisiones</field>
+        <field name="model_id" ref="model_corpdiam_sale_commission"/>
+        <field name="binding_model_id" ref="model_corpdiam_sale_commission"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[(4, ref('corpdiam_commissions.group_commissions_finance'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_approve()</field>
+    </record>
+
+    <record id="action_server_mark_paid_commissions" model="ir.actions.server">
+        <field name="name">Marcar Comisiones como Pagadas</field>
+        <field name="model_id" ref="model_corpdiam_sale_commission"/>
+        <field name="binding_model_id" ref="model_corpdiam_sale_commission"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[(4, ref('corpdiam_commissions.group_commissions_finance'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_mark_paid()</field>
+    </record>
+
+    <!-- Acciones de ventana -->
+    <record id="action_corpdiam_my_commissions" model="ir.actions.act_window">
+        <field name="name">Mis Comisiones</field>
+        <field name="res_model">corpdiam.sale.commission</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="domain">[('salesperson_id', '=', uid)]</field>
+    </record>
+
+    <record id="action_corpdiam_payable_commissions" model="ir.actions.act_window">
+        <field name="name">Comisiones por Pagar (Finanzas)</field>
+        <field name="res_model">corpdiam.sale.commission</field>
+        <field name="view_mode">pivot,list,form</field>
+    </record>
+
+    <!-- Menús bajo Ventas > Comisiones -->
+    <menuitem id="menu_corpdiam_commissions_root"
+              name="Comisiones"
+              parent="sale.sale_menu_root"
+              groups="corpdiam_commissions.group_commissions_user"
+              sequence="35"/>
+
+    <menuitem id="menu_corpdiam_my_commissions"
+              name="Mis Comisiones"
+              parent="menu_corpdiam_commissions_root"
+              action="action_corpdiam_my_commissions"
+              groups="corpdiam_commissions.group_commissions_user"
+              sequence="10"/>
+
+    <menuitem id="menu_corpdiam_payable_commissions"
+              name="Comisiones por Pagar"
+              parent="menu_corpdiam_commissions_root"
+              action="action_corpdiam_payable_commissions"
+              groups="corpdiam_commissions.group_commissions_finance"
+              sequence="20"/>
+
+    <menuitem id="menu_corpdiam_commissions_config"
+              name="Configuración"
+              parent="menu_corpdiam_commissions_root"
+              groups="corpdiam_commissions.group_commissions_finance"
+              sequence="90"/>
+
+    <menuitem id="menu_corpdiam_commission_brackets"
+              name="Tramos de Comisión"
+              parent="menu_corpdiam_commissions_config"
+              action="action_corpdiam_commission_bracket"
+              groups="corpdiam_commissions.group_commissions_finance"
+              sequence="10"/>
+
+    <menuitem id="menu_corpdiam_bank_commissions"
+              name="Comisiones Bancarias"
+              parent="menu_corpdiam_commissions_config"
+              action="action_corpdiam_bank_commission"
+              groups="corpdiam_commissions.group_commissions_finance"
+              sequence="20"/>
+</odoo>

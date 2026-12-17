@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Expediente Automático DICEX: Description of Goods + Carta de Instrucciones + Carta Consigna (req 2.5-08) -->
+    <record id="action_report_corpdiam_dicex_packet" model="ir.actions.report">
+        <field name="name">Expediente DICEX (Description of Goods &amp; CI)</field>
+        <field name="model">corpdiam.gem.shipment</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">corpdiam_logistics.report_dicex_packet_doc</field>
+        <field name="report_file">corpdiam_logistics.report_dicex_packet_doc</field>
+        <field name="print_report_name">'Expediente_DICEX_' + (object.name or '')</field>
+        <field name="binding_model_id" ref="corpdiam_gem_vault.model_corpdiam_gem_shipment"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_dicex_packet_doc">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="sh">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Helvetica, Arial, sans-serif; color: #1d2c3f; font-size: 11px;">
+                        <h2 style="border-bottom: 2px solid #1d2c3f; padding-bottom: 6px; font-weight: 800;">
+                            EXPEDIENTE DE IMPORTACIÓN DICEX — <t t-esc="sh.name"/>
+                        </h2>
+                        <table class="table table-sm table-bordered mb-3">
+                            <tr>
+                                <th style="background:#f6f5f1; width:20%;">Empresa Importadora</th>
+                                <td style="width:30%;"><strong t-esc="sh.company_id.name"/></td>
+                                <th style="background:#f6f5f1; width:20%;">Paquetería / Guía</th>
+                                <td style="width:30%;"><strong t-esc="sh.tracking_number or 'Pendiente'"/></td>
+                            </tr>
+                            <tr>
+                                <th style="background:#f6f5f1;">Origen</th>
+                                <td t-esc="sh.origin_hub"/>
+                                <th style="background:#f6f5f1;">ETA Monterrey</th>
+                                <td t-esc="sh.eta_monterrey or 'Por confirmar'"/>
+                            </tr>
+                        </table>
+
+                        <h4 style="font-weight: 700;">1. Description of Goods (Detalle Aduanal)</h4>
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead style="background:#1d2c3f; color:#fff;">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Folio</th>
+                                    <th>Descripción / Forma</th>
+                                    <th>Lab / Certificado</th>
+                                    <th class="text-end">Carats</th>
+                                    <th class="text-end">Valor MXN</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="idx" t-value="0"/>
+                                <t t-foreach="sh.lot_ids" t-as="lot">
+                                    <t t-set="idx" t-value="idx + 1"/>
+                                    <tr>
+                                        <td t-esc="idx"/>
+                                        <td><strong t-esc="lot.name"/></td>
+                                        <td><t t-esc="lot.gem_shape or lot.gem_subfamily or lot.product_id.display_name"/> · <t t-esc="lot.gem_color or ''"/> <t t-esc="lot.gem_clarity or ''"/></td>
+                                        <td t-esc="(lot.gem_lab or '') + ' ' + (lot.gem_cert_number or '—')"/>
+                                        <td class="text-end" t-esc="lot.gem_carat or 0.0"/>
+                                        <td class="text-end">$<t t-esc="'{:,.2f}'.format(lot.standard_price or 0.0)"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <h4 style="font-weight: 700;">2. Carta de Instrucciones al Agente Aduanal (CI DICEX)</h4>
+                        <p>
+                            Por medio de la presente instruimos a <strong>DICEX</strong> gestionar el despacho aduanal de importación definitiva
+                            correspondiente a la guía <strong><t t-esc="sh.tracking_number or sh.name"/></strong> con un total de
+                            <strong><t t-esc="len(sh.lot_ids)"/> pieza(s)</strong>, declarando bajo protesta de decir verdad que los valores
+                            y descripciones mostrados corresponden fielmente a la factura comercial del proveedor.
+                        </p>
+
+                        <t t-if="sh.transport_unit_id">
+                            <h4 style="font-weight: 700; margin-top: 14px;">3. Datos de Unidad Autorizada para Liberación</h4>
+                            <table class="table table-sm table-bordered">
+                                <tr>
+                                    <th>Unidad</th><td t-esc="sh.transport_unit_id.name"/>
+                                    <th>Placas</th><td t-esc="sh.transport_unit_id.plates"/>
+                                </tr>
+                                <tr>
+                                    <th>Operador</th><td t-esc="sh.transport_unit_id.driver_name"/>
+                                    <th>Teléfono</th><td t-esc="sh.transport_unit_id.driver_phone or '—'"/>
+                                </tr>
+                                <tr>
+                                    <th>CAAT / Gafete / TAG</th>
+                                    <td colspan="3">
+                                        CAAT: <t t-esc="sh.transport_unit_id.caat or '—'"/> ·
+                                        Gafete: <t t-esc="sh.transport_unit_id.gafete or '—'"/> ·
+                                        TAG: <t t-esc="sh.transport_unit_id.tag_number or '—'"/> ·
+                                        CCP: <t t-esc="sh.transport_unit_id.carta_porte or '—'"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </t>
+
+                        <div style="margin-top: 40px; text-align: center;">
+                            <div style="display: inline-block; border-top: 1px solid #1d2c3f; padding-top: 6px; min-width: 260px;">
+                                <strong>Representante Legal / Logística</strong><br/>
+                                <span t-esc="sh.company_id.name"/>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

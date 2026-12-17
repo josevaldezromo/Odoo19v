@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_corpdiam_vendor_memo" model="ir.sequence">
+            <field name="name">Consignación / Memo Proveedor (MEMO-)</field>
+            <field name="code">corpdiam.vendor.memo</field>
+            <field name="prefix">MEMO-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_corpdiam_vendor_return" model="ir.sequence">
+            <field name="name">Devolución a Proveedor RMA (DEV-)</field>
+            <field name="code">corpdiam.vendor.return</field>
+            <field name="prefix">DEV-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

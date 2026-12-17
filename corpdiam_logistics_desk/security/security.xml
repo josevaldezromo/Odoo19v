@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Valeria compra el stock (resurtido): quien revisa material también hace solicitudes de compra. -->
+    <record id="corpdiam_workshop_quote.group_workshop_material" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('purchase.group_purchase_user'))]"/>
+    </record>
+    <!-- Cada empresa ve sus cajones, recepciones de melees y listas de resurtido. -->
+    <record id="rule_melee_size_company" model="ir.rule">
+        <field name="name">Melees: cajones de mis empresas</field>
+        <field name="model_id" ref="model_logistics_melee_size"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_melee_intake_company" model="ir.rule">
+        <field name="name">Melees: recepciones de mis empresas</field>
+        <field name="model_id" ref="model_logistics_melee_intake"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_restock_list_company" model="ir.rule">
+        <field name="name">Resurtido: listas de mis empresas</field>
+        <field name="model_id" ref="model_logistics_restock_list"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_restock_line_company" model="ir.rule">
+        <field name="name">Resurtido: productos de mis empresas</field>
+        <field name="model_id" ref="model_logistics_restock_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

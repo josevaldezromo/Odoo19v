@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_quote_validity" model="ir.ui.view">
+        <field name="name">res.config.settings.quote.validity</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='quotation_validity_days']" position="after">
+                <setting id="quote_validity_hours" string="Vigencia por precio del oro"
+                         company_dependent="1"
+                         help="Horas que se respeta el precio. Vencida, no se puede confirmar hasta recotizar (0 = desactivado).">
+                    <div class="d-flex align-items-center gap-2">
+                        <field name="quote_validity_hours" class="text-center" style="width: 4rem;"/>
+                        <span>horas</span>
+                    </div>
+                    <div class="mt-2">
+                        <label for="quote_validity_legend" string="Leyenda en la cotización" class="o_light_label"/>
+                        <field name="quote_validity_legend" placeholder="Usa {horas} y {vence}"/>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

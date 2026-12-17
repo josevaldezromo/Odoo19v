@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Mi equipo: la líder da de alta a sus vendedoras ===================== -->
+    <record id="crm_team_view_kanban_desk" model="ir.ui.view">
+        <field name="name">crm.team.kanban.desk</field>
+        <field name="model">crm.team</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_goal_kanban" create="0">
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex align-items-center">
+                            <field name="name" class="fw-semibold fs-5"/>
+                            <field name="company_id" class="ms-auto small text-muted" groups="base.group_multi_company"/>
+                        </div>
+                        <div class="small text-muted mt-1">Líder: <field name="user_id"/></div>
+                        <field name="member_ids" widget="many2many_avatar_user" class="mt-2"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="crm_team_view_form_desk" model="ir.ui.view">
+        <field name="name">crm.team.form.desk</field>
+        <field name="model">crm.team</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <form string="Equipo" class="o_cd_quick">
+                <field name="desk_can_manage" invisible="1"/>
+                <div class="o_cd_section">
+                    <div class="o_cd_section_title"><field name="name" placeholder="Nombre del equipo"/></div>
+                    <div class="o_cd_grid">
+                        <div class="o_cd_cell">
+                            <label for="user_id" string="Líder"/>
+                            <field name="user_id" widget="many2one_avatar_user" options="{'no_create': True}"
+                                   readonly="not desk_can_manage"/>
+                        </div>
+                        <div class="o_cd_cell" groups="base.group_multi_company">
+                            <label for="company_id"/>
+                            <field name="company_id" options="{'no_create': True}"
+                                   readonly="not desk_can_manage"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="o_cd_section">
+                    <div class="o_cd_section_title">Integrantes</div>
+                    <div class="o_cd_quick_hint mb-2">
+                        Quien esté aquí sale en el Resumen y en Metas de este equipo, y tú ves sus ventas, pagos y prospectos.
+                    </div>
+                    <field name="member_ids" widget="many2many_tags_avatar" options="{'no_create': True}"
+                           domain="[('share', '=', False)]" placeholder="Agrega vendedoras…"/>
+                </div>
+                <div class="text-end">
+                    <button name="action_desk_team_goals" type="object" string="Metas del equipo" class="btn-link"
+                            icon="fa-bullseye"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="crm_team_view_search_desk" model="ir.ui.view">
+        <field name="name">crm.team.search.desk</field>
+        <field name="model">crm.team</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="user_id" string="Líder"/>
+                <filter name="mine" string="Mis equipos" domain="[('user_id', '=', uid)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="crm_team_action_desk" model="ir.actions.act_window">
+        <field name="name">Mi equipo</field>
+        <field name="res_model">crm.team</field>
+        <field name="view_mode">kanban,form</field>
+        <field name="search_view_id" ref="crm_team_view_search_desk"/>
+        <field name="context">{'search_default_mine': 1}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('crm_team_view_kanban_desk')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('crm_team_view_form_desk')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No diriges ningún equipo</p>
+            <p>La gerente de Ventas crea el equipo y te pone como líder; luego aquí das de alta a tus vendedoras.</p>
+        </field>
+    </record>
+</odoo>

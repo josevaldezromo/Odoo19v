@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Desarrollado por Carolina Ruiz (Corpdiam). Solo agrega clases: el diseño vive en vault_ui.scss. -->
+<templates xml:space="preserve">
+    <t t-inherit="corpdiam_gem_vault.GemCatalogAction" t-inherit-mode="extension">
+        <!-- Interruptor: sin la clase o_cd_ui el Catálogo se ve como siempre. -->
+        <xpath expr="//div[contains(@class, 'o_gem_vault_root')]" position="attributes">
+            <attribute name="t-att-class">cdUi ? 'o_cd_ui' : ''</attribute>
+        </xpath>
+
+        <!-- Rejilla de tarjetas: columnas según el ancho disponible. -->
+        <xpath expr="//div[@t-elif=&quot;state.viewMode === 'cards'&quot;]" position="attributes">
+            <attribute name="t-att-class">cdUi ? 'o_cd_grid' : ''</attribute>
+        </xpath>
+
+        <!-- Fila de categorías (se desliza en celular). -->
+        <xpath expr="//button[contains(@t-on-click, &quot;setKind('all')&quot;)]/.." position="attributes">
+            <attribute name="t-att-class">cdUi ? 'o_cd_pills' : ''</attribute>
+        </xpath>
+
+        <!-- Botón principal: Carrito / Paquete (en la portada y en el catálogo). -->
+        <xpath expr="//div[contains(@class, 'o_gem_gate_wrapper')]//button[@t-on-click='openCartDrawer']" position="attributes">
+            <attribute name="t-attf-class" add="#{cdUi ? 'o_cd_primary' : ''}" separator=" "/>
+        </xpath>
+        <xpath expr="//div[contains(@class, 'o_gem_vault_header')]//button[@t-on-click='openCartDrawer']" position="attributes">
+            <attribute name="t-attf-class" add="#{cdUi ? 'o_cd_primary' : ''}" separator=" "/>
+        </xpath>
+
+        <!-- Categorías sin piezas: apagadas en la portada. -->
+        <xpath expr="//div[contains(@t-on-click, &quot;enterCategory('diamond_nat')&quot;)]" position="attributes">
+            <attribute name="t-att-class">cdUi &amp;&amp; !state.kindCounts.diamond_nat ? 'o_cd_empty' : ''</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@t-on-click, &quot;enterCategory('diamond_lab')&quot;)]" position="attributes">
+            <attribute name="t-att-class">cdUi &amp;&amp; !state.kindCounts.diamond_lab ? 'o_cd_empty' : ''</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@t-on-click, &quot;enterCategory('gem')&quot;)]" position="attributes">
+            <attribute name="t-att-class">cdUi &amp;&amp; !state.kindCounts.gem ? 'o_cd_empty' : ''</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@t-on-click, &quot;enterCategory('melee')&quot;)]" position="attributes">
+            <attribute name="t-att-class">cdUi &amp;&amp; !state.kindCounts.melee ? 'o_cd_empty' : ''</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@t-on-click, &quot;enterCategory('jewelry')&quot;)]" position="attributes">
+            <attribute name="t-att-class">cdUi &amp;&amp; !state.kindCounts.jewelry ? 'o_cd_empty' : ''</attribute>
+        </xpath>
+
+        <!-- «1 unidad» en lugar de «1 Unidades» (tarjeta). -->
+        <xpath expr="//i[contains(@class, 'fa-cubes')]/following-sibling::strong[1]" position="replace">
+            <strong t-if="cdUi" t-esc="cdQty(item)"/>
+            <strong t-else=""><t t-esc="item.qty_available"/> <t t-esc="item.uom_name"/></strong>
+        </xpath>
+
+        <!-- ==================== Foto rápida ==================== -->
+        <!-- Tarjeta sin foto: «Agregar foto» (celular: cámara o galería; computadora: archivo). -->
+        <xpath expr="//div[contains(@class, 'o_gem_card_media')]/div[contains(@class, 'o_gem_placeholder')]" position="inside">
+            <label t-if="cdQuickPhoto &amp;&amp; state.isManager" class="o_cd_quick_photo"
+                   title="Tomar o subir la foto de esta pieza" t-on-click.stop="() => {}">
+                <t t-if="cdPhoto.uploading[item.id]"><i class="fa fa-circle-o-notch fa-spin"/> Guardando…</t>
+                <t t-else=""><i class="fa fa-camera"/> Agregar foto</t>
+                <input type="file" accept="image/*" class="d-none"
+                       t-on-change="(ev) => this.cdOnQuickPhoto(item, ev)"/>
+            </label>
+        </xpath>
+        <!-- «Sin foto · N»: solo las piezas que faltan (junto a la lista de precios). -->
+        <xpath expr="//span[text()='Lista:']" position="before">
+            <button t-if="cdQuickPhoto &amp;&amp; state.isManager" type="button"
+                    t-attf-class="o_cd_missing_btn #{state.filters.cd_missing_photo ? 'active' : ''}"
+                    t-on-click="cdToggleMissingPhoto"
+                    t-att-title="state.filters.cd_missing_photo ? 'Ver todas otra vez' : 'Ver solo las piezas sin foto'">
+                <i class="fa fa-camera"/>
+                <span>Sin foto</span>
+                <span t-if="cdPhoto.count !== null" class="o_cd_missing_count" t-esc="cdPhoto.count"/>
+                <i t-if="state.filters.cd_missing_photo" class="fa fa-times"/>
+            </button>
+        </xpath>
+
+        <!-- ==================== Carrito ==================== -->
+        <xpath expr="//div[contains(@class, 'o_gem_drawer')]/div[contains(@class, 'card-header')]/div[contains(@class, 'fs-5')]" position="attributes">
+            <attribute name="t-if">!cdUi</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@class, 'o_gem_drawer')]/div[contains(@class, 'card-header')]/div[contains(@class, 'fs-5')]" position="before">
+            <div t-if="cdUi" class="o_cd_drawer_title">
+                <div class="o_cd_eyebrow">
+                    <t t-if="saleOrderId">Paquete para <t t-esc="saleOrderName"/></t>
+                    <t t-else="">Tu selección</t>
+                </div>
+                <div class="o_cd_drawer_h">Carrito</div>
+                <div class="o_cd_drawer_sub" t-esc="cdPieces(selectedCount)"/>
+            </div>
+        </xpath>
+
+        <xpath expr="//div[contains(@class, 'o_gem_cart_item')]" position="attributes">
+            <attribute name="t-if">!cdUi</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@class, 'o_gem_cart_item')]" position="before">
+            <div t-if="cdUi" class="o_cd_cart_item">
+                <div class="o_cd_cart_thumb">
+                    <img t-if="entry.image_url" t-att-src="entry.image_url" alt=""/>
+                    <i t-else="" class="fa fa-diamond"/>
+                </div>
+                <div class="o_cd_cart_info">
+                    <div class="o_cd_cart_title">
+                        <t t-esc="cdShape(entry.shape)"/>
+                        <t t-if="entry.carat"> · <t t-esc="entry.carat.toFixed(2)"/> ct</t>
+                    </div>
+                    <div class="o_cd_cart_meta">
+                        <span class="o_cd_folio" t-esc="entry.name"/>
+                        <t t-if="entry.color || entry.clarity"> · <t t-esc="cdGrade(entry)"/></t>
+                        <t t-if="entry.cert_number"> · Cert. <t t-esc="entry.cert_number"/></t>
+                    </div>
+                    <div class="o_cd_cart_fields">
+                        <label t-if="entry.is_melee" class="o_cd_field o_cd_field_ct">
+                            <span class="o_cd_field_label">Quilates</span>
+                            <span class="o_cd_field_box">
+                                <input type="number" step="0.01" min="0.01" inputmode="decimal"
+                                       t-att-value="entry.qty"
+                                       t-on-input="(ev) => this.onMeleeQtyChange(entry.lot_id, ev)"/>
+                                <span class="o_cd_unit">ct</span>
+                            </span>
+                        </label>
+                        <label class="o_cd_field o_cd_field_price">
+                            <span class="o_cd_field_label">Precio</span>
+                            <span class="o_cd_field_box">
+                                <span class="o_cd_unit">$</span>
+                                <input type="number" step="10" min="0" inputmode="decimal" placeholder="Por definir"
+                                       t-att-value="entry.price_unit || ''"
+                                       t-on-input="(ev) => this.onCartPriceChange(entry.lot_id, ev)"/>
+                                <span class="o_cd_unit">MXN</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+                <button type="button" class="o_cd_cart_remove" title="Quitar del carrito"
+                        t-on-click="() => this.removeFromCart(entry.lot_id)">
+                    <i class="fa fa-times"/>
+                </button>
+            </div>
+        </xpath>
+
+        <xpath expr="//div[contains(@class, 'o_gem_drawer')]//label[contains(., 'Cliente para la Cotizaci')]" position="attributes">
+            <attribute name="t-if">!cdUi</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@class, 'o_gem_drawer')]//label[contains(., 'Cliente para la Cotizaci')]" position="before">
+            <label t-if="cdUi" class="form-label o_cd_section_label">Cliente</label>
+        </xpath>
+
+        <xpath expr="//div[contains(@class, 'o_gem_drawer')]//span[contains(., 'Total estimado')]" position="attributes">
+            <attribute name="t-if">!cdUi</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@class, 'o_gem_drawer')]//span[contains(., 'Total estimado')]" position="before">
+            <span t-if="cdUi" class="o_cd_total_label">Total <span t-esc="'· ' + cdPieces(selectedCount)"/></span>
+        </xpath>
+
+        <!-- «Crear Cotización en Odoo» → «Crear venta» -->
+        <xpath expr="//button[@t-on-click='createQuotationFromCart']" position="attributes">
+            <attribute name="t-att-class">cdUi ? 'o_cd_relabel' : ''</attribute>
+        </xpath>
+        <xpath expr="//button[@t-on-click='createQuotationFromCart']" position="inside">
+            <span t-if="cdUi" class="o_cd_label">Crear venta</span>
+        </xpath>
+        <xpath expr="//button[@t-on-click='createQuotationFromCart']" position="after">
+            <div t-if="cdUi &amp;&amp; !saleOrderId &amp;&amp; selectedCount &amp;&amp; !state.selectedPartner" class="o_cd_hint">
+                Elige el cliente para crear la venta.
+            </div>
+        </xpath>
+
+        <!-- ==================== Proveedores ==================== -->
+        <xpath expr="//div[@t-elif=&quot;state.screen === 'supplier_feed'&quot;]" position="attributes">
+            <attribute name="t-att-class">cdUi ? 'o_cd_feed' : ''</attribute>
+        </xpath>
+        <xpath expr="//div[@t-elif=&quot;state.supplierFeedViewMode === 'cards'&quot;]" position="attributes">
+            <attribute name="t-att-class">cdUi ? 'o_cd_grid' : ''</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@class, 'o_gem_feed_card')]//div[contains(@class, 'fw-bold fs-6 text-truncate')]" position="attributes">
+            <attribute name="t-if">!cdUi</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@class, 'o_gem_feed_card')]//div[contains(@class, 'fw-bold fs-6 text-truncate')]" position="before">
+            <div t-if="cdUi" class="o_cd_feed_title text-truncate">
+                <t t-esc="cdShape(fitem.shape) || 'Pieza'"/>
+                <t t-if="fitem.carat"> · <t t-esc="fitem.carat.toFixed(2)"/> ct</t>
+            </div>
+        </xpath>
+        <xpath expr="//div[contains(@class, 'o_gem_feed_card')]//button[contains(@t-on-click, 'addSupplierFeedItemToCart')]" position="attributes">
+            <attribute name="t-att-class">cdUi ? 'o_cd_relabel' : ''</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@class, 'o_gem_feed_card')]//button[contains(@t-on-click, 'addSupplierFeedItemToCart')]" position="inside">
+            <span t-if="cdUi" class="o_cd_label"><i class="fa fa-plus"/> Agregar</span>
+        </xpath>
+    </t>
+
+    <!-- Vendidos & Resurtido: mismo diseño que el Catálogo (solo una clase; el resto vive en vault_ui.scss). -->
+    <t t-inherit="corpdiam_gem_vault.GemSoldCatalogAction" t-inherit-mode="extension">
+        <xpath expr="//div[contains(@class, 'o_gem_vault_root')]" position="attributes">
+            <attribute name="t-att-class">cdUi ? 'o_cd_ui o_cd_sold' : ''</attribute>
+        </xpath>
+    </t>
+</templates>

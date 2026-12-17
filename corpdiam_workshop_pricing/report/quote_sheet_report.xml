@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Cotización de Taller para la empresa: la mitad izquierda de la hoja (sin costos ni utilidad). -->
+    <record id="action_report_workshop_quote_sheet" model="ir.actions.report">
+        <field name="name">Cotización de Taller</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">corpdiam_workshop_pricing.report_workshop_quote_sheet</field>
+        <field name="report_file">corpdiam_workshop_pricing.report_workshop_quote_sheet</field>
+        <field name="print_report_name">'Cotización %s' % object.name</field>
+    </record>
+
+    <template id="report_workshop_quote_sheet">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.basic_layout">
+                    <div class="page" style="font-size: 13px; border: 1px solid #222;">
+                        <div style="text-align: center; font-size: 22px; border-bottom: 1px solid #222; padding: 4px;">COTIZACIÓN</div>
+                        <div style="padding: 6px 10px;">
+                            <div>FECHA <t t-out="doc.sheet_date.strftime('%d/%m/%Y')"/></div>
+                            <div>VENDEDOR <t t-out="doc.user_id.name"/></div>
+                            <div>EMPRESA A COTIZAR <t t-out="doc.sudo().company_id.name"/></div>
+                            <div><b>NÚMERO DE COTIZACIÓN <t t-out="doc.name"/></b></div>
+                        </div>
+                        <div style="font-size: 18px; border-top: 1px solid #222; border-bottom: 1px solid #222; padding: 2px 10px;">DESCRIPCIÓN</div>
+                        <table style="width: 100%;"><tr>
+                            <td style="vertical-align: top; padding: 6px 10px;">
+                                <div style="white-space: pre-line;" t-out="doc.notes or ''"/>
+                                <div style="white-space: pre-line; font-style: italic; color: #444; margin-top: 6px;" t-out="doc.specs or ''"/>
+                            </td>
+                            <td t-if="doc.cover_image" style="width: 210px; vertical-align: top; padding: 6px 10px;">
+                                <img t-att-src="image_data_uri(doc.cover_image)" style="max-width: 200px; max-height: 160px;"/>
+                            </td>
+                        </tr></table>
+                        <div style="text-align: center; border-top: 1px solid #222; border-bottom: 1px solid #222; padding: 6px;">
+                            <div style="font-size: 18px; font-weight: bold; font-style: italic;">Precio por pieza</div>
+                            <div style="font-size: 20px; font-weight: bold; font-style: italic; text-decoration: underline;"
+                                 t-out="'$%s' % '{:,.0f}'.format(doc.workshop_price)"/>
+                        </div>
+                        <div style="padding: 6px 10px; font-size: 11px;">
+                            <b>POLÍTICAS DE COTIZACIÓN</b>
+                            <div t-out="doc.sheet_policy or ''"/>
+                            <b>VIGENCIA Y PRECIO DEL ORO</b>
+                            <div t-out="doc.sheet_validity or ''"/>
+                            <b>TIEMPO DE ENTREGA</b>
+                            <div t-out="doc.delivery_time or ''"/>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

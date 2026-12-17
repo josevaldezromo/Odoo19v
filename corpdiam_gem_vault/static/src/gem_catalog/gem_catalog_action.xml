@@ -1,0 +1,2283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_gem_vault.GemCatalogAction">
+        <div class="o_gem_vault_root bg-view text-body h-100 overflow-auto p-3 p-md-4 position-relative">
+
+            <!-- ==================== LANDING GATE (APPLE HIG BENTO — FRONTEND FOUNDATION) ==================== -->
+            <div t-if="state.screen === 'gate'" class="o_gem_gate_wrapper mx-auto py-3 py-md-4">
+                <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span t-if="state.activeCompanyName" class="badge o_gem_lab_badge px-3 py-2" t-esc="state.activeCompanyName"/>
+                        <button t-if="saleOrderId" type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" t-on-click="backToSaleOrder">
+                            <i class="fa fa-arrow-left me-1"/>Volver a <t t-esc="saleOrderName"/>
+                        </button>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold"
+                                t-on-click="openMyCartsDrawer">
+                            <i class="fa fa-inbox me-1"/>Mis Carritos
+                            <span t-if="approvedCartsCount &gt; 0" class="badge text-bg-success ms-1" t-esc="approvedCartsCount"/>
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold"
+                                t-on-click="openMySalesModal">
+                            <i class="fa fa-line-chart me-1"/>Mis Ventas
+                        </button>
+                        <button type="button"
+                                t-attf-class="btn btn-sm rounded-pill px-3 fw-semibold #{selectedCount > 0 ? 'btn-success' : 'btn-outline-primary'}"
+                                t-on-click="openCartDrawer">
+                            <i class="fa fa-shopping-bag me-1"/>
+                            Carrito (<t t-esc="selectedCount"/>)
+                            <t t-if="selectedCount > 0"> · <t t-esc="fmtMoney(selectedTotal)"/></t>
+                        </button>
+                        <button t-if="state.isManager" type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" t-on-click="openNewLot">
+                            <i class="fa fa-plus me-1"/>Nueva Pieza
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hero Title -->
+                <div class="mb-4">
+                    <div class="small text-uppercase fw-semibold text-muted mb-1" style="letter-spacing: 0.12em;">Catálogo</div>
+                    <h1 class="o_gem_hero_title fw-bold mb-2">
+                        Encuentra la pieza <span class="o_gem_hero_accent">perfecta</span>
+                    </h1>
+                    <div class="o_gem_subtitle">Diamantes, gemas, melee y joyería con disponibilidad y precio al instante.</div>
+                </div>
+
+                <!-- Full-width Entrega Inmediata Banner -->
+                <div class="o_gem_shortcut_banner d-flex align-items-center gap-3 px-4 py-3 mb-4 cursor-pointer" t-on-click="enterImmediateDelivery">
+                    <span class="o_gem_shortcut_icon"><i class="fa fa-bolt fa-lg"/></span>
+                    <div class="flex-fill">
+                        <div class="fw-bold">Entrega inmediata</div>
+                        <div class="small opacity-75">Solo piezas disponibles en inventario propio (<t t-esc="state.kindCounts.immediate"/>)</div>
+                    </div>
+                    <i class="fa fa-arrow-right"/>
+                </div>
+
+                <!-- 2 + 3 Bento Grid -->
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-6">
+                        <div class="o_gem_bento_tile o_gem_bento_wide o_tile_nat p-4 d-flex flex-column justify-content-between cursor-pointer h-100" t-on-click="() => this.enterCategory('diamond_nat')">
+                            <div class="o_gem_bento_art"><i class="fa fa-diamond fa-2x text-primary"/></div>
+                            <div class="mt-auto pt-5" style="max-width: 75%;">
+                                <div class="fs-5 fw-bold lh-sm">Diamantes naturales</div>
+                                <div class="small text-muted mt-1">Formados por la tierra durante millones de años</div>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between mt-3">
+                                <span class="small fw-medium text-muted"><t t-esc="state.kindCounts.diamond_nat"/> piezas</span>
+                                <span class="o_gem_bento_arrow"><i class="fa fa-arrow-right"/></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="o_gem_bento_tile o_gem_bento_wide o_tile_lab p-4 d-flex flex-column justify-content-between cursor-pointer h-100" t-on-click="() => this.enterCategory('diamond_lab')">
+                            <div class="o_gem_bento_art"><i class="fa fa-diamond fa-2x text-info"/></div>
+                            <div class="mt-auto pt-5" style="max-width: 75%;">
+                                <div class="fs-5 fw-bold lh-sm">Diamantes de laboratorio</div>
+                                <div class="small text-muted mt-1">Misma química, más quilates por tu inversión</div>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between mt-3">
+                                <span class="small fw-medium text-muted"><t t-esc="state.kindCounts.diamond_lab"/> piezas</span>
+                                <span class="o_gem_bento_arrow"><i class="fa fa-arrow-right"/></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="o_gem_bento_tile o_tile_gem p-4 d-flex flex-column justify-content-between cursor-pointer h-100" t-on-click="() => this.enterCategory('gem')">
+                            <div class="o_gem_bento_art"><i class="fa fa-star fa-lg text-success"/></div>
+                            <div class="mt-auto pt-5">
+                                <div class="fs-5 fw-bold lh-sm">Gemas</div>
+                                <div class="small text-muted mt-1">Zafiros, esmeraldas, rubíes…</div>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between mt-3">
+                                <span class="small fw-medium text-muted"><t t-esc="state.kindCounts.gem"/> piezas</span>
+                                <span class="o_gem_bento_arrow"><i class="fa fa-arrow-right"/></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="o_gem_bento_tile o_tile_melee p-4 d-flex flex-column justify-content-between cursor-pointer h-100" t-on-click="() => this.enterCategory('melee')">
+                            <div class="o_gem_bento_art"><i class="fa fa-braille fa-lg text-warning"/></div>
+                            <div class="mt-auto pt-5">
+                                <div class="fs-5 fw-bold lh-sm">Melee</div>
+                                <div class="small text-muted mt-1">Piedras pequeñas por quilate</div>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between mt-3">
+                                <span class="small fw-medium text-muted"><t t-esc="state.kindCounts.melee"/> lotes</span>
+                                <span class="o_gem_bento_arrow"><i class="fa fa-arrow-right"/></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="o_gem_bento_tile o_tile_jewel p-4 d-flex flex-column justify-content-between cursor-pointer h-100" t-on-click="() => this.enterCategory('jewelry')">
+                            <div class="o_gem_bento_art"><i class="fa fa-circle-o fa-lg text-danger"/></div>
+                            <div class="mt-auto pt-5">
+                                <div class="fs-5 fw-bold lh-sm">Joyería</div>
+                                <div class="small text-muted mt-1">Anillos, aretes, collares y más</div>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between mt-3">
+                                <span class="small fw-medium text-muted"><t t-esc="state.kindCounts.jewelry"/> piezas</span>
+                                <span class="o_gem_bento_arrow"><i class="fa fa-arrow-right"/></span>
+                            </div>
+                        </div>
+                    </div>
+    
+                    <div class="col-12">
+                        <div class="o_gem_bento_tile o_tile_lab p-4 d-flex flex-wrap align-items-center justify-content-between gap-3 cursor-pointer" t-on-click="enterSupplierFeedCategory">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="o_gem_bento_art position-static"><i class="fa fa-globe fa-2x text-primary"/></div>
+                                <div>
+                                    <div class="fs-5 fw-bold lh-sm">Proveedores Externos (APIs en Vivo)</div>
+                                    <div class="small text-muted mt-1">Diamantes Lab, Naturales y Gemas de Color en tiempo real · PLD Live, GreenStar, Sheetal, VDB y GemOrder</div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-3 ms-auto">
+                                <span class="badge text-bg-primary rounded-pill px-3 py-2 fs-6"><t t-esc="state.supplierFeedTotal"/> piezas</span>
+                                <span class="o_gem_bento_arrow"><i class="fa fa-arrow-right"/></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-4" t-on-click="() => this.enterCategory('all')">
+                        Ver Todo el Catálogo (<t t-esc="state.stats.available + state.stats.memo"/>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- ==================== SUPPLIER FEED CATEGORY VIEW ==================== -->
+            <div t-elif="state.screen === 'supplier_feed'">
+                <!-- Modern Hero Header -->
+                <div class="o_gem_feed_hero p-3 p-md-4 mb-3">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" t-on-click="backToGate">
+                                <i class="fa fa-arrow-left me-1"/>Categorías
+                            </button>
+                            <span class="badge rounded-pill text-bg-light border text-dark px-2 py-1 small d-inline-flex align-items-center gap-1">
+                                <span class="o_gem_live_dot"/> En vivo
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button"
+                                        t-attf-class="btn #{state.supplierFeedViewMode === 'cards' ? 'btn-dark' : 'btn-outline-secondary'}"
+                                        title="Vista Tarjetas"
+                                        t-on-click="() => state.supplierFeedViewMode = 'cards'">
+                                    <i class="fa fa-th-large me-1"/>Tarjetas
+                                </button>
+                                <button type="button"
+                                        t-attf-class="btn #{state.supplierFeedViewMode === 'table' ? 'btn-dark' : 'btn-outline-secondary'}"
+                                        title="Vista Tabla"
+                                        t-on-click="() => state.supplierFeedViewMode = 'table'">
+                                    <i class="fa fa-list me-1"/>Tabla
+                                </button>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold" t-on-click="openMyCartsDrawer">
+                                <i class="fa fa-inbox me-1"/>Mis Carritos
+                                <span t-if="approvedCartsCount &gt; 0" class="badge text-bg-success ms-1" t-esc="approvedCartsCount"/>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold" t-on-click="openMySalesModal">
+                                <i class="fa fa-line-chart me-1"/>Mis Ventas
+                            </button>
+                            <button type="button" t-attf-class="btn btn-sm rounded-pill px-3 fw-bold #{selectedCount &gt; 0 ? 'btn-success' : 'btn-primary'}" t-on-click="openCartDrawer">
+                                <i class="fa fa-shopping-bag me-1"/>Carrito (<t t-esc="selectedCount"/>)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+                        <div>
+                            <h3 class="m-0 fw-bold">Proveedores Externos</h3>
+                            <div class="small text-muted">Catálogo internacional en tiempo real · Selecciona piezas para solicitar Hold o Cotización a Compras</div>
+                        </div>
+                        <div class="text-end">
+                            <span class="fs-4 fw-bold text-primary" t-esc="state.supplierFeedTotal.toLocaleString('en-US')"/>
+                            <span class="small text-muted ms-1">piezas encontradas</span>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Provider Pills -->
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button"
+                                t-attf-class="btn o_gem_feed_pill fw-semibold #{state.supplierFeedFilters.source_code === 'all' ? 'active' : ''}"
+                                t-on-click="() => this.setSupplierFeedSource('all')">
+                            <i class="fa fa-globe me-1"/>Todos los proveedores
+                        </button>
+                        <t t-foreach="state.supplierFeedSources" t-as="src" t-key="src.code">
+                            <button type="button"
+                                    t-attf-class="btn o_gem_feed_pill fw-semibold #{state.supplierFeedFilters.source_code === src.code ? 'active' : ''}"
+                                    t-on-click="() => this.setSupplierFeedSource(src.code)">
+                                <t t-esc="src.name"/>
+                                <span class="ms-1 opacity-75">(<t t-esc="src.count"/>)</span>
+                            </button>
+                        </t>
+                    </div>
+                </div>
+
+                <!-- Modern Filter Dock -->
+                <div class="o_gem_feed_filter_dock card p-3 mb-3">
+                    <!-- Row 1: Search + Type Pills + Sort -->
+                    <div class="row g-2 align-items-center mb-2">
+                        <div class="col-12 col-lg-5">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="fa fa-search"/></span>
+                                <input type="text" class="form-control border-start-0"
+                                       placeholder="Buscar por certificado GIA/IGI, SKU, forma o proveedor..."
+                                       t-model="state.supplierFeedFilters.search"
+                                       t-on-change="() => this.loadSupplierFeed(false)"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-4 d-flex flex-wrap gap-1">
+                            <button type="button" t-attf-class="btn btn-sm rounded-pill px-3 #{state.supplierFeedFilters.gem_kind === 'all' ? 'btn-dark fw-semibold' : 'btn-outline-secondary'}" t-on-click="() => this.setSupplierFeedKind('all')">Todos</button>
+                            <button type="button" t-attf-class="btn btn-sm rounded-pill px-3 #{state.supplierFeedFilters.gem_kind === 'diamond_lab' ? 'btn-info text-white fw-semibold' : 'btn-outline-secondary'}" t-on-click="() => this.setSupplierFeedKind('diamond_lab')"><i class="fa fa-diamond me-1"/>Lab</button>
+                            <button type="button" t-attf-class="btn btn-sm rounded-pill px-3 #{state.supplierFeedFilters.gem_kind === 'diamond_nat' ? 'btn-primary fw-semibold' : 'btn-outline-secondary'}" t-on-click="() => this.setSupplierFeedKind('diamond_nat')"><i class="fa fa-diamond me-1"/>Natural</button>
+                            <button type="button" t-attf-class="btn btn-sm rounded-pill px-3 #{state.supplierFeedFilters.gem_kind === 'gem' ? 'btn-danger fw-semibold' : 'btn-outline-secondary'}" t-on-click="() => this.setSupplierFeedKind('gem')"><i class="fa fa-star me-1"/>Gemas</button>
+                        </div>
+                        <div class="col-12 col-lg-3 d-flex align-items-center gap-1 justify-content-lg-end">
+                            <select class="form-select form-select-sm" style="max-width: 190px;" t-model="state.supplierFeedFilters.sort" t-on-change="() => this.loadSupplierFeed(false)">
+                                <option value="carat_desc">Mayor quilataje</option>
+                                <option value="carat_asc">Menor quilataje</option>
+                                <option value="price_asc">Menor precio USD</option>
+                                <option value="price_desc">Mayor precio USD</option>
+                            </select>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" title="Limpiar filtros" t-on-click="resetSupplierFeedFilters">
+                                <i class="fa fa-refresh"/>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Quick Shape Pills + 4Cs & Price Ranges -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
+                        <div class="d-flex flex-wrap gap-1 align-items-center">
+                            <span class="small text-muted fw-semibold me-1">Forma:</span>
+                            <t t-foreach="['Round', 'Oval', 'Emerald', 'Cushion', 'Princess', 'Pear', 'Radiant', 'Marquise']" t-as="shp" t-key="shp">
+                                <button type="button"
+                                        t-attf-class="btn btn-sm py-0 px-2 rounded-pill #{state.supplierFeedFilters.shape === shp ? 'btn-primary fw-semibold' : 'btn-outline-secondary'}"
+                                        style="font-size: 11px;"
+                                        t-on-click="() => this.setSupplierFeedShape(shp)"
+                                        t-esc="shp"/>
+                            </t>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <input type="text" class="form-control form-control-sm" style="width:74px;" placeholder="Color" t-model="state.supplierFeedFilters.color" t-on-change="() => this.loadSupplierFeed(false)"/>
+                            <input type="text" class="form-control form-control-sm" style="width:86px;" placeholder="Claridad" t-model="state.supplierFeedFilters.clarity" t-on-change="() => this.loadSupplierFeed(false)"/>
+                            <div class="input-group input-group-sm" style="width:150px;">
+                                <input type="number" step="0.1" class="form-control" placeholder="Ct mín" t-model="state.supplierFeedFilters.carat_min" t-on-change="() => this.loadSupplierFeed(false)"/>
+                                <input type="number" step="0.1" class="form-control" placeholder="Ct máx" t-model="state.supplierFeedFilters.carat_max" t-on-change="() => this.loadSupplierFeed(false)"/>
+                            </div>
+                            <div class="input-group input-group-sm" style="width:170px;">
+                                <input type="number" step="50" class="form-control" placeholder="$ mín" t-model="state.supplierFeedFilters.price_min" t-on-change="() => this.loadSupplierFeed(false)"/>
+                                <input type="number" step="50" class="form-control" placeholder="$ máx" t-model="state.supplierFeedFilters.price_max" t-on-change="() => this.loadSupplierFeed(false)"/>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" t-on-click="() => this.loadSupplierFeed(false)">
+                                Aplicar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading / Empty -->
+                <div t-if="state.loadingSupplierFeed &amp;&amp; state.supplierFeedItems.length === 0" class="card p-5 text-center text-muted rounded-4">
+                    <i class="fa fa-spinner fa-spin fa-2x mb-2 text-primary"/>
+                    <div class="fw-semibold">Consultando inventario internacional en vivo...</div>
+                </div>
+                <div t-elif="state.supplierFeedItems.length === 0" class="card p-5 text-center text-muted rounded-4">
+                    <i class="fa fa-diamond fa-2x mb-2 opacity-50"/>
+                    <div class="fw-semibold">No se encontraron piezas con estos filtros.</div>
+                    <div class="mt-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" t-on-click="resetSupplierFeedFilters">Limpiar filtros</button>
+                    </div>
+                </div>
+
+                <!-- VIEW MODE 1: LUXURY VISUAL CARDS -->
+                <div t-elif="state.supplierFeedViewMode === 'cards'" class="row g-3">
+                    <t t-foreach="state.supplierFeedItems" t-as="fitem" t-key="fitem.id">
+                        <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+                            <div class="o_gem_feed_card card shadow-sm h-100 d-flex flex-column">
+                                <!-- Visual Media Top (click to open HD Lightbox / Video 360) -->
+                                <div class="o_gem_feed_media cursor-pointer" t-on-click="() => this.openFeedMediaModal(fitem, 'photo')" title="Clic para ampliar imagen / video">
+                                    <img t-if="fitem.photo_url" t-att-src="fitem.photo_url" t-att-alt="fitem.shape" loading="lazy"/>
+                                    <div t-else="" class="text-center px-3">
+                                        <i class="fa fa-diamond fa-3x text-primary opacity-25 mb-1"/>
+                                        <div class="small fw-bold text-uppercase text-muted" style="letter-spacing:0.12em;">
+                                            <t t-esc="fitem.shape || fitem.kind_label"/>
+                                            <t t-if="fitem.carat"> · <t t-esc="fitem.carat.toFixed(2)"/> ct</t>
+                                        </div>
+                                    </div>
+                                    <!-- Top-left badges -->
+                                    <div class="position-absolute top-0 start-0 p-2 d-flex gap-1 flex-wrap">
+                                        <span t-attf-class="badge rounded-pill #{feedProviderBadge(fitem.source_code)}" t-esc="fitem.supplier_name"/>
+                                        <span class="badge rounded-pill text-bg-light border text-dark" t-esc="fitem.kind_label"/>
+                                    </div>
+                                    <!-- Top-right media buttons -->
+                                    <div class="position-absolute top-0 end-0 p-2 d-flex gap-1">
+                                        <button t-if="fitem.photo_url" type="button"
+                                                class="btn btn-sm btn-light border rounded-circle shadow-sm" style="width:28px;height:28px;padding:0;line-height:26px;" title="Ampliar Foto HD"
+                                                t-on-click.stop="() => this.openFeedMediaModal(fitem, 'photo')">
+                                            <i class="fa fa-search-plus text-dark" style="font-size:11px;"/>
+                                        </button>
+                                        <button t-if="fitem.video_url" type="button"
+                                                class="btn btn-sm btn-light border rounded-circle shadow-sm" style="width:28px;height:28px;padding:0;line-height:26px;" title="Reproducir Video 360°"
+                                                t-on-click.stop="() => this.openFeedMediaModal(fitem, 'video')">
+                                            <i class="fa fa-play text-primary" style="font-size:10px;"/>
+                                        </button>
+                                        <button t-if="fitem.cert_url" type="button"
+                                                class="btn btn-sm btn-light border rounded-circle shadow-sm" style="width:28px;height:28px;padding:0;line-height:26px;" title="Ver Certificado"
+                                                t-on-click.stop="() => this.openFeedMediaModal(fitem, 'cert')">
+                                            <i class="fa fa-file-pdf-o text-danger" style="font-size:11px;"/>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Body -->
+                                <div class="card-body p-3 d-flex flex-column flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-baseline gap-2 mb-2">
+                                        <div class="fw-bold fs-6 text-truncate">
+                                            <t t-esc="fitem.shape || 'Pieza'"/>
+                                            <t t-if="fitem.carat"> · <t t-esc="fitem.carat.toFixed(2)"/> ct</t>
+                                        </div>
+                                        <span class="small text-muted text-nowrap" t-esc="fitem.origin"/>
+                                    </div>
+
+                                    <!-- 4Cs Pills -->
+                                    <div class="d-flex flex-wrap gap-1 mb-2">
+                                        <span t-if="fitem.color" class="o_gem_feed_spec_chip">Color: <t t-esc="fitem.color"/></span>
+                                        <span t-if="fitem.clarity" class="o_gem_feed_spec_chip"><t t-esc="fitem.clarity"/></span>
+                                        <span t-if="fitem.cut" class="o_gem_feed_spec_chip"><t t-esc="fitem.cut"/></span>
+                                        <span t-if="fitem.lab" class="o_gem_feed_spec_chip text-primary"><t t-esc="fitem.lab"/></span>
+                                    </div>
+
+                                    <!-- SKU / Cert / Measurements -->
+                                    <div class="small text-muted mt-auto" style="font-size: 11px; line-height: 1.4;">
+                                        <div class="text-truncate"><i class="fa fa-barcode me-1"/>SKU: <span class="font-monospace" t-esc="fitem.supplier_sku"/></div>
+                                        <div t-if="fitem.cert_number" class="text-truncate"><i class="fa fa-certificate me-1"/>Cert: <span class="font-monospace" t-esc="fitem.cert_number"/></div>
+                                        <div t-if="fitem.measurements" class="text-truncate"><i class="fa fa-arrows-alt me-1"/><t t-esc="fitem.measurements"/></div>
+                                    </div>
+                                </div>
+
+                                <!-- Price & CTA Footer -->
+                                <div class="card-footer bg-transparent border-top px-3 py-2 d-flex align-items-center justify-content-between gap-2">
+                                    <div>
+                                        <div class="fw-bold fs-6 text-primary lh-1" t-esc="fmtUsd(fitem.price_usd)"/>
+                                        <div t-if="fitem.price_per_ct &gt; 0" class="text-muted" style="font-size: 11px;">$<t t-esc="Math.round(fitem.price_per_ct)"/>/ct</div>
+                                    </div>
+                                    <button type="button"
+                                            class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold"
+                                            t-att-disabled="state.submitting"
+                                            t-on-click="() => this.addSupplierFeedItemToCart(fitem)">
+                                        <i class="fa fa-plus me-1"/>Al Carrito
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+
+                <!-- VIEW MODE 2: MODERN HIGH-DENSITY TABLE -->
+                <div t-else="" class="card shadow-sm rounded-4 overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Pieza</th>
+                                    <th>Proveedor</th>
+                                    <th>4Cs / Specs</th>
+                                    <th>Certificado</th>
+                                    <th>Medidas</th>
+                                    <th class="text-end">Precio Ref. (USD)</th>
+                                    <th>Medios</th>
+                                    <th class="text-end">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.supplierFeedItems" t-as="fitem" t-key="fitem.id">
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="o_gem_feed_thumb">
+                                                    <img t-if="fitem.photo_url" t-att-src="fitem.photo_url" loading="lazy"/>
+                                                    <i t-else="" class="fa fa-diamond text-primary opacity-50"/>
+                                                </div>
+                                                <div>
+                                                    <div class="fw-bold"><t t-esc="fitem.shape"/> <t t-if="fitem.carat">· <t t-esc="fitem.carat.toFixed(2)"/> ct</t></div>
+                                                    <div class="text-muted font-monospace" style="font-size:11px;" t-esc="fitem.supplier_sku"/>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-nowrap">
+                                            <span t-attf-class="badge rounded-pill #{feedProviderBadge(fitem.source_code)} me-1" t-esc="fitem.supplier_name"/>
+                                            <span class="badge rounded-pill text-bg-light border text-dark" t-esc="fitem.origin"/>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                <span class="o_gem_feed_spec_chip" t-esc="fitem.kind_label"/>
+                                                <span t-if="fitem.color" class="o_gem_feed_spec_chip" t-esc="fitem.color"/>
+                                                <span t-if="fitem.clarity" class="o_gem_feed_spec_chip" t-esc="fitem.clarity"/>
+                                                <span t-if="fitem.cut" class="o_gem_feed_spec_chip" t-esc="fitem.cut"/>
+                                            </div>
+                                        </td>
+                                        <td class="font-monospace">
+                                            <t t-if="fitem.cert_number"><t t-esc="fitem.lab"/> <t t-esc="fitem.cert_number"/></t>
+                                            <t t-else="">—</t>
+                                        </td>
+                                        <td class="text-muted" t-esc="fitem.measurements || '—'"/>
+                                        <td class="text-end text-nowrap">
+                                            <div class="fw-bold text-primary" t-esc="fmtUsd(fitem.price_usd)"/>
+                                            <div t-if="fitem.price_per_ct &gt; 0" class="text-muted" style="font-size: 11px;">$<t t-esc="Math.round(fitem.price_per_ct)"/>/ct</div>
+                                        </td>
+                                        <td class="text-nowrap">
+                                            <button t-if="fitem.photo_url" type="button" class="btn btn-sm btn-outline-secondary rounded-circle me-1" style="width:28px;height:28px;padding:0;line-height:26px;" title="Foto HD" t-on-click="() => this.openFeedMediaModal(fitem, 'photo')"><i class="fa fa-image" style="font-size:11px;"/></button>
+                                            <button t-if="fitem.video_url" type="button" class="btn btn-sm btn-outline-primary rounded-circle me-1" style="width:28px;height:28px;padding:0;line-height:26px;" title="Reproducir Video 360°" t-on-click="() => this.openFeedMediaModal(fitem, 'video')"><i class="fa fa-play" style="font-size:10px;"/></button>
+                                            <button t-if="fitem.cert_url" type="button" class="btn btn-sm btn-outline-danger rounded-circle" style="width:28px;height:28px;padding:0;line-height:26px;" title="Ver Certificado" t-on-click="() => this.openFeedMediaModal(fitem, 'cert')"><i class="fa fa-file-pdf-o" style="font-size:11px;"/></button>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold"
+                                                    t-att-disabled="state.submitting"
+                                                    t-on-click="() => this.addSupplierFeedItemToCart(fitem)">
+                                                <i class="fa fa-plus me-1"/>Al Carrito
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Pagination Footer -->
+                <div t-if="state.supplierFeedHasMore" class="text-center mt-4 mb-2">
+                    <button type="button" class="btn btn-outline-primary rounded-pill px-4 fw-semibold" t-att-disabled="state.loadingSupplierFeed" t-on-click="() => this.loadSupplierFeed(true)">
+                        <i class="fa fa-plus-circle me-1"/>Cargar más piezas (mostrando <t t-esc="state.supplierFeedItems.length"/> de <t t-esc="state.supplierFeedTotal"/>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- ==================== CATALOG VIEW ==================== -->
+            <div t-else="">
+                <!-- Header -->
+                <div class="o_gem_vault_header d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" t-on-click="backToGate">
+                            <i class="fa fa-arrow-left me-1"/>Categorías
+                        </button>
+                        <div>
+                            <h2 class="o_gem_title m-0 fw-bold d-flex align-items-center gap-2">
+                                <i class="fa fa-diamond text-primary"/>
+                                <span t-esc="activeCategoryLabel"/>
+                                <span t-if="state.activeCompanyName" class="badge o_gem_lab_badge fs-6 fw-normal" t-esc="state.activeCompanyName"/>
+                            </h2>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <t t-if="saleOrderId">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" t-on-click="backToSaleOrder">
+                                <i class="fa fa-arrow-left me-1"/>Volver a <t t-esc="saleOrderName"/>
+                            </button>
+                        </t>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary fw-semibold"
+                                t-on-click="openMyCartsDrawer">
+                            <i class="fa fa-inbox me-1"/>Mis Carritos
+                            <span t-if="approvedCartsCount &gt; 0" class="badge text-bg-success ms-1" t-esc="approvedCartsCount"/>
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-success fw-semibold"
+                                t-on-click="openMySalesModal">
+                            <i class="fa fa-line-chart me-1"/>Mis Ventas
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-info fw-semibold"
+                                t-on-click="openSupplierFeedModal">
+                            <i class="fa fa-globe me-1"/>Proveedores (APIs)
+                        </button>
+                        <button type="button"
+                                t-attf-class="btn btn-sm fw-bold #{selectedCount > 0 ? 'btn-success' : 'btn-outline-primary'}"
+                                t-on-click="openCartDrawer">
+                            <i class="fa fa-shopping-bag me-1"/>
+                            <t t-if="saleOrderId">Paquete (<t t-esc="selectedCount"/>)</t>
+                            <t t-else="">Carrito (<t t-esc="selectedCount"/>)</t>
+                            <t t-if="selectedCount > 0"> · <t t-esc="fmtMoney(selectedTotal)"/></t>
+                        </button>
+                        <t t-if="state.isManager">
+                            <button type="button" class="btn btn-primary btn-sm" t-on-click="openNewLot">
+                                <i class="fa fa-plus me-1"/>Nueva Pieza
+                            </button>
+                        </t>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button"
+                                    t-attf-class="btn #{state.viewMode === 'cards' ? 'btn-primary' : 'btn-secondary'}"
+                                    title="Vista Galería"
+                                    t-on-click="() => state.viewMode = 'cards'">
+                                <i class="fa fa-th-large"/>
+                            </button>
+                            <button type="button"
+                                    t-attf-class="btn #{state.viewMode === 'table' ? 'btn-primary' : 'btn-secondary'}"
+                                    title="Vista Tabla"
+                                    t-on-click="() => state.viewMode = 'table'">
+                                <i class="fa fa-table"/>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sale selection banner -->
+                <div t-if="saleOrderId" class="alert alert-info py-2 px-3 d-flex align-items-center justify-content-between mb-3">
+                    <span>
+                        <i class="fa fa-info-circle me-1"/>
+                        <strong>Modo Venta activo:</strong> agrega piezas al paquete para insertarlas en <strong><t t-esc="saleOrderName"/></strong> (reserva automática).
+                    </span>
+                    <button type="button"
+                            class="btn btn-success btn-sm fw-bold"
+                            t-att-disabled="selectedCount === 0 || state.submitting"
+                            t-on-click="confirmAddToSaleOrder">
+                        <i class="fa fa-check me-1"/>Agregar (<t t-esc="selectedCount"/>)
+                    </button>
+                </div>
+
+                <!-- Category Switcher + Price Tier -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" t-attf-class="btn btn-sm rounded-pill o_gem_cat_btn #{state.filters.kind === 'all' ? 'active' : ''}" t-on-click="() => this.setKind('all')">Todas</button>
+                        <button type="button" t-attf-class="btn btn-sm rounded-pill o_gem_cat_btn #{state.filters.kind === 'diamond_nat' ? 'active' : ''}" t-on-click="() => this.setKind('diamond_nat')">Diamantes Naturales</button>
+                        <button type="button" t-attf-class="btn btn-sm rounded-pill o_gem_cat_btn #{state.filters.kind === 'diamond_lab' ? 'active' : ''}" t-on-click="() => this.setKind('diamond_lab')">Diamantes Lab</button>
+                        <button type="button" t-attf-class="btn btn-sm rounded-pill o_gem_cat_btn #{state.filters.kind === 'gem' ? 'active' : ''}" t-on-click="() => this.setKind('gem')">Gemas</button>
+                        <button type="button" t-attf-class="btn btn-sm rounded-pill o_gem_cat_btn #{state.filters.kind === 'jewelry' ? 'active' : ''}" t-on-click="() => this.setKind('jewelry')">Joyería</button>
+                        <button type="button" t-attf-class="btn btn-sm rounded-pill o_gem_cat_btn #{state.filters.kind === 'melee' ? 'active' : ''}" t-on-click="() => this.setKind('melee')">Melee</button>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small text-muted">Lista:</span>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button"
+                                    t-attf-class="btn #{state.filters.price_tier === 'oro' ? 'btn-primary' : 'btn-outline-secondary'}"
+                                    t-on-click="() => this.setPriceTier('oro')">ORO</button>
+                            <button type="button"
+                                    t-attf-class="btn #{state.filters.price_tier === 'aaa' ? 'btn-primary' : 'btn-outline-secondary'}"
+                                    t-on-click="() => this.setPriceTier('aaa')">AAA</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Filters Card -->
+                <div class="o_gem_filter_card card shadow-sm p-3 mb-3">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small text-muted mb-1">Buscar</label>
+                            <input type="text"
+                                   class="form-control form-control-sm"
+                                   t-att-placeholder="searchPlaceholder"
+                                   t-att-value="state.filters.search"
+                                   t-on-input="onSearchInput"/>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small text-muted mb-1">Estado</label>
+                            <select class="form-select form-select-sm" t-model="state.filters.state" t-on-change="onFilterChange">
+                                <option value="available_pool">Disponibles + Memo</option>
+                                <option value="available">Solo Disponible</option>
+                                <option value="memo">Solo Memo</option>
+                                <option value="reserved">Reservado</option>
+                                <option value="hold">Hold</option>
+                                <option value="in_workshop">En Taller</option>
+                                <option value="sold">Vendido</option>
+                                <option value="all">Todos</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small text-muted mb-1">Ordenar por</label>
+                            <select class="form-select form-select-sm" t-model="state.filters.sort_by" t-on-change="onFilterChange">
+                                <option value="newest">Más recientes</option>
+                                <option value="price_asc">Precio: menor a mayor</option>
+                                <option value="price_desc">Precio: mayor a menor</option>
+                                <option t-if="!isJewelryKind" value="carat_desc">Quilates: mayor a menor</option>
+                                <option t-if="!isJewelryKind" value="carat_asc">Quilates: menor a mayor</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-2 d-grid">
+                            <button type="button"
+                                    t-attf-class="btn btn-sm #{state.showAdvancedFilters || activeAdvancedFilterCount > 0 ? 'btn-primary' : 'btn-outline-secondary'}"
+                                    t-on-click="() => state.showAdvancedFilters = !state.showAdvancedFilters">
+                                <i class="fa fa-sliders me-1"/>Filtros
+                                <span t-if="activeAdvancedFilterCount > 0" class="badge text-bg-light ms-1" t-esc="activeAdvancedFilterCount"/>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-2 d-grid">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" t-on-click="resetFilters">
+                                <i class="fa fa-refresh me-1"/>Limpiar todo
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ==================== DYNAMIC PER-CATEGORY FILTERS ==================== -->
+                    <div t-if="state.showAdvancedFilters" class="mt-3 pt-3 border-top">
+
+                        <!-- 1. MELEE FILTERS (Naturales/Lab, Formas, Blanco/Fancy, Claridad, Método CVD/HPHT, MM/Carat) -->
+                        <div t-if="isMeleeKind" class="row g-3">
+                            <div class="col-12">
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <button type="button"
+                                                t-attf-class="btn w-100 text-start p-2 px-3 o_gem_toggle_card #{hasMultiFilter('stone_types', 'natural') ? 'active' : ''}"
+                                                t-on-click="() => this.setMeleeStoneType('natural')">
+                                            <div class="fw-bold"><i class="fa fa-diamond me-1"/>Naturales</div>
+                                            <div class="small opacity-75">Diamantes naturales</div>
+                                        </button>
+                                    </div>
+                                    <div class="col-6">
+                                        <button type="button"
+                                                t-attf-class="btn w-100 text-start p-2 px-3 o_gem_toggle_card #{hasMultiFilter('stone_types', 'lab') ? 'active' : ''}"
+                                                t-on-click="() => this.setMeleeStoneType('lab')">
+                                            <div class="fw-bold"><i class="fa fa-flask me-1"/>Laboratorio</div>
+                                            <div class="small opacity-75">CVD / HPHT</div>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small text-muted mb-1 d-block">Forma</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="meleeShapes" t-as="mshape" t-key="mshape">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('shapes', mshape) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('shapes', mshape)"
+                                                t-esc="mshape"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <label class="form-label small text-muted mb-0">Color</label>
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" t-attf-class="btn py-0 px-2 #{state.meleeColorTab === 'white' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setMeleeColorTab('white')">Blanco</button>
+                                        <button type="button" t-attf-class="btn py-0 px-2 #{state.meleeColorTab === 'fancy' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setMeleeColorTab('fancy')">Fancy</button>
+                                    </div>
+                                </div>
+                                <div t-if="state.meleeColorTab === 'white'" class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="meleeWhiteColors" t-as="mwcol" t-key="mwcol">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('colors', mwcol) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('colors', mwcol)"
+                                                t-esc="mwcol"/>
+                                    </t>
+                                </div>
+                                <div t-else="" class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="meleeFancyColors" t-as="mfcol" t-key="mfcol">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('colors', mfcol.toUpperCase()) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('colors', mfcol.toUpperCase())"
+                                                t-esc="mfcol"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label small text-muted mb-1 d-block">Claridad</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="meleeClarities" t-as="mcl" t-key="mcl">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('clarities', mcl) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('clarities', mcl)"
+                                                t-esc="mcl"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div t-if="isMeleeLabSelected" class="col-12 col-md-4">
+                                <label class="form-label small text-muted mb-1 d-block">Método (Lab)</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('growth_methods', 'CVD') ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('growth_methods', 'CVD')">CVD</button>
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('growth_methods', 'HPHT') ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('growth_methods', 'HPHT')">HPHT</button>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-8">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <label class="form-label small text-muted mb-0">Dimensiones</label>
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" t-attf-class="btn py-0 px-2 #{state.meleeDimMode === 'mm' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => state.meleeDimMode = 'mm'">MM</button>
+                                        <button type="button" t-attf-class="btn py-0 px-2 #{state.meleeDimMode === 'carat' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => state.meleeDimMode = 'carat'">Carat</button>
+                                    </div>
+                                </div>
+                                <div t-if="state.meleeDimMode === 'mm'" class="d-flex flex-wrap gap-1 align-items-center">
+                                    <input type="text" class="form-control form-control-sm" style="max-width: 170px;" placeholder="Ej. 1.2mm, 1.50" t-model="state.filters.size_mm" t-on-change="onFilterChange"/>
+                                    <t t-foreach="meleeMmPresets" t-as="mmp" t-key="mmp">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{state.filters.size_mm === mmp ? 'active' : ''}"
+                                                t-on-click="() => { state.filters.size_mm = state.filters.size_mm === mmp ? '' : mmp; this.onFilterChange(); }"
+                                                t-esc="mmp"/>
+                                    </t>
+                                </div>
+                                <div t-else="" class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="meleeWeightRanges" t-as="mwr" t-key="mwr.label">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{isWeightRangeActive(mwr) ? 'active' : ''}"
+                                                t-on-click="() => this.selectWeightRange(mwr)"
+                                                t-esc="mwr.label"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small text-muted mb-1">Precio/ct Min (MXN)</label>
+                                <input type="number" step="100" class="form-control form-control-sm" t-model="state.filters.price_min" t-on-change="onFilterChange"/>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small text-muted mb-1">Precio/ct Max (MXN)</label>
+                                <input type="number" step="100" class="form-control form-control-sm" t-model="state.filters.price_max" t-on-change="onFilterChange"/>
+                            </div>
+                            <div class="col-12 col-md-6 d-flex align-items-end gap-3">
+                                <div class="form-check form-switch mb-1">
+                                    <input class="form-check-input" type="checkbox" id="meleeOnlyStock" t-model="state.filters.only_in_stock" t-on-change="onFilterChange"/>
+                                    <label class="form-check-label small" for="meleeOnlyStock">Solo saldo &gt; 0</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. JOYERÍA FILTERS -->
+                        <div t-elif="isJewelryKind" class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label small text-muted mb-1 d-block">Tipo de Joyería</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="jewelryGroupOptions" t-as="jgrp" t-key="jgrp">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('jewelry_groups', jgrp) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('jewelry_groups', jgrp)"
+                                                t-esc="jgrp"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label small text-muted mb-1 d-block">Tipo de Piedra</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('stone_types', 'natural') ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('stone_types', 'natural')">Natural</button>
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('stone_types', 'lab') ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('stone_types', 'lab')">Lab</button>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label small text-muted mb-1 d-block">Gema</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="jewelryStoneOptions" t-as="jstone" t-key="jstone">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('subfamilies', jstone) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('subfamilies', jstone)"
+                                                t-esc="jstone"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label small text-muted mb-1 d-block">Color Oro</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="goldColorOptions" t-as="gcol" t-key="gcol">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('gold_colors', gcol) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('gold_colors', gcol)"
+                                                t-esc="gcol"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small text-muted mb-1 d-block">Kilates Oro</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="goldKaratOptions" t-as="gkarat" t-key="gkarat">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('gold_karats', gkarat) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('gold_karats', gkarat)"
+                                                t-esc="gkarat"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small text-muted mb-1 d-block">Entrega</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="deliveryOptions" t-as="delopt" t-key="delopt.value">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('delivery_tiers', delopt.value) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('delivery_tiers', delopt.value)"
+                                                t-esc="delopt.label"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small text-muted mb-1">Talla</label>
+                                <input type="text" class="form-control form-control-sm" placeholder="6, 6.5, 7" t-model="state.filters.ring_size" t-on-change="onFilterChange"/>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small text-muted mb-1">Precio Min/Max</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" step="100" placeholder="Min" class="form-control" t-model="state.filters.price_min" t-on-change="onFilterChange"/>
+                                    <input type="number" step="100" placeholder="Max" class="form-control" t-model="state.filters.price_max" t-on-change="onFilterChange"/>
+                                </div>
+                            </div>
+                            <div class="col-12 d-flex flex-wrap gap-3">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="jHasImg" t-model="state.filters.has_image" t-on-change="onFilterChange"/>
+                                    <label class="form-check-label small" for="jHasImg">Con imagen</label>
+                                </div>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="jHasVid" t-model="state.filters.has_video" t-on-change="onFilterChange"/>
+                                    <label class="form-check-label small" for="jHasVid">Con video</label>
+                                </div>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="jOnlyStock" t-model="state.filters.only_in_stock" t-on-change="onFilterChange"/>
+                                    <label class="form-check-label small" for="jOnlyStock">Solo saldo &gt; 0</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. GEMAS DE COLOR FILTERS -->
+                        <div t-elif="isGemKind" class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label small text-muted mb-1 d-block">Tipo de Gema</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="gemTypeOptions" t-as="gtype" t-key="gtype.name">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip d-inline-flex align-items-center gap-1 #{hasMultiFilter('subfamilies', gtype.name) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('subfamilies', gtype.name)">
+                                            <span class="o_gem_color_dot" t-attf-style="background-color: #{gtype.dot};"/>
+                                            <span t-esc="gtype.name"/>
+                                        </button>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <label class="form-label small text-muted mb-1 d-block">Forma</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="state.shapes" t-as="gshape" t-key="gshape">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('shapes', gshape) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('shapes', gshape)"
+                                                t-esc="gshape"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <label class="form-label small text-muted mb-1 d-block">Peso (Quilates)</label>
+                                <div class="d-flex flex-wrap gap-1 mb-1">
+                                    <t t-foreach="gemWeightRanges" t-as="gwr" t-key="gwr.label">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{isWeightRangeActive(gwr) ? 'active' : ''}"
+                                                t-on-click="() => this.selectWeightRange(gwr)"
+                                                t-esc="gwr.label"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <label class="form-label small text-muted mb-1 d-block">Color</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="gemColorOptions" t-as="gcol" t-key="gcol.name">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip d-inline-flex align-items-center gap-1 #{hasMultiFilter('colors', gcol.name.toUpperCase()) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('colors', gcol.name.toUpperCase())">
+                                            <span class="o_gem_color_dot" t-attf-style="background-color: #{gcol.dot};"/>
+                                            <span t-esc="gcol.name"/>
+                                        </button>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <label class="form-label small text-muted mb-1 d-block">Origen</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="gemOrigins" t-as="gorig" t-key="gorig">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('origins', gorig) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('origins', gorig)"
+                                                t-esc="gorig"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small text-muted mb-1 d-block">Tratamiento</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('treatments', 'yes') ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('treatments', 'yes')">Sí</button>
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('treatments', 'no') ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('treatments', 'no')">No</button>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small text-muted mb-1 d-block">Transparencia</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('transparencies', 'transparent') ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('transparencies', 'transparent')">Transparente</button>
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('transparencies', 'translucent') ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('transparencies', 'translucent')">Translúcida</button>
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('transparencies', 'opaque') ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('transparencies', 'opaque')">Opaca</button>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small text-muted mb-1 d-block">Par / Individual</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('pair_modes', 'individual') ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('pair_modes', 'individual')">Individual</button>
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('pair_modes', 'pair') ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('pair_modes', 'pair')">Par</button>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small text-muted mb-1 d-block">Laboratorio</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="state.labs" t-as="glab" t-key="glab">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('labs', glab) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('labs', glab)"
+                                                t-esc="glab"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label small text-muted mb-1 d-block">Claridad</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="gemClarities" t-as="gclar" t-key="gclar">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('clarities', gclar.toUpperCase()) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('clarities', gclar.toUpperCase())"
+                                                t-esc="gclar"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label small text-muted mb-1 d-block">Precio (MXN)</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" step="100" placeholder="Mínimo" class="form-control" t-model="state.filters.price_min" t-on-change="onFilterChange"/>
+                                    <input type="number" step="100" placeholder="Máximo" class="form-control" t-model="state.filters.price_max" t-on-change="onFilterChange"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. DIAMANTES NATURALES / LAB / TODAS FILTERS -->
+                        <div t-else="" class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label small text-muted mb-1 d-block">Forma</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="state.shapes" t-as="dshape" t-key="dshape">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('shapes', dshape) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('shapes', dshape)">
+                                            <span t-esc="dshape"/>
+                                            <span t-if="state.shapeCounts[dshape]" class="ms-1 opacity-75 small">(<t t-esc="state.shapeCounts[dshape]"/>)</span>
+                                        </button>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <label class="form-label small text-muted mb-1 d-block">Peso (Quilates)</label>
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    <t t-foreach="diamondWeightRanges" t-as="dwr" t-key="dwr.label">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{isWeightRangeActive(dwr) ? 'active' : ''}"
+                                                t-on-click="() => this.selectWeightRange(dwr)"
+                                                t-esc="dwr.label"/>
+                                    </t>
+                                </div>
+                                <div class="input-group input-group-sm" style="max-width: 280px;">
+                                    <input type="number" step="0.01" placeholder="Min ct" class="form-control" t-model="state.filters.carat_min" t-on-change="onFilterChange"/>
+                                    <input type="number" step="0.01" placeholder="Max ct" class="form-control" t-model="state.filters.carat_max" t-on-change="onFilterChange"/>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <label class="form-label small text-muted mb-1 d-block">Precio (MXN)</label>
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    <t t-foreach="priceRangesMxn" t-as="pr" t-key="pr.label">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{isPriceRangeActive(pr) ? 'active' : ''}"
+                                                t-on-click="() => this.selectPriceRange(pr)"
+                                                t-esc="pr.label"/>
+                                    </t>
+                                </div>
+                                <div class="input-group input-group-sm" style="max-width: 280px;">
+                                    <input type="number" step="100" placeholder="Min MXN" class="form-control" t-model="state.filters.price_min" t-on-change="onFilterChange"/>
+                                    <input type="number" step="100" placeholder="Max MXN" class="form-control" t-model="state.filters.price_max" t-on-change="onFilterChange"/>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <label class="form-label small text-muted mb-0">Color (D–Z)</label>
+                                    <div class="form-check form-switch mb-0">
+                                        <input class="form-check-input" type="checkbox" id="diamFancyOnly" t-model="state.filters.fancy_only" t-on-change="onFilterChange"/>
+                                        <label class="form-check-label small" for="diamFancyOnly">Fancy Color</label>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="diamondColors" t-as="dcol" t-key="dcol">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('colors', dcol) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('colors', dcol)"
+                                                t-esc="dcol"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <label class="form-label small text-muted mb-1 d-block">Claridad</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="diamondClarities" t-as="dcl" t-key="dcl">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('clarities', dcl) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('clarities', dcl)"
+                                                t-esc="dcl"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <label class="form-label small text-muted mb-1 d-block">Corte / Pulido / Simetría</label>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <span class="small text-muted">Corte:</span>
+                                    <t t-foreach="cutPolishSymm" t-as="dcut" t-key="dcut">
+                                        <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('cuts', dcut) ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('cuts', dcut)" t-esc="dcut"/>
+                                    </t>
+                                    <span class="small text-muted ms-2">Pulido:</span>
+                                    <t t-foreach="cutPolishSymm" t-as="dpol" t-key="dpol">
+                                        <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('polishes', dpol) ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('polishes', dpol)" t-esc="dpol"/>
+                                    </t>
+                                    <span class="small text-muted ms-2">Simetría:</span>
+                                    <t t-foreach="cutPolishSymm" t-as="dsym" t-key="dsym">
+                                        <button type="button" t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('symmetries', dsym) ? 'active' : ''}" t-on-click="() => this.toggleMultiFilter('symmetries', dsym)" t-esc="dsym"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small text-muted mb-1 d-block">Laboratorio</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="state.labs" t-as="dlab" t-key="dlab">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('labs', dlab) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('labs', dlab)"
+                                                t-esc="dlab"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small text-muted mb-1 d-block">Fluorescencia</label>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="fluorOptions" t-as="dfl" t-key="dfl">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('fluorescences', dfl) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('fluorescences', dfl)"
+                                                t-esc="dfl"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small text-muted mb-1 d-block">Envío &amp; Media</label>
+                                <div class="d-flex flex-wrap gap-1 mb-1">
+                                    <t t-foreach="deliveryOptions" t-as="ddel" t-key="ddel.value">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm o_gem_chip #{hasMultiFilter('delivery_tiers', ddel.value) ? 'active' : ''}"
+                                                t-on-click="() => this.toggleMultiFilter('delivery_tiers', ddel.value)"
+                                                t-esc="ddel.label"/>
+                                    </t>
+                                </div>
+                                <div class="d-flex flex-wrap gap-3 mt-1">
+                                    <div class="form-check form-switch mb-0">
+                                        <input class="form-check-input" type="checkbox" id="dHasImg" t-model="state.filters.has_image" t-on-change="onFilterChange"/>
+                                        <label class="form-check-label small" for="dHasImg">Con imagen</label>
+                                    </div>
+                                    <div class="form-check form-switch mb-0">
+                                        <input class="form-check-input" type="checkbox" id="dHasVid" t-model="state.filters.has_video" t-on-change="onFilterChange"/>
+                                        <label class="form-check-label small" for="dHasVid">Con video</label>
+                                    </div>
+                                    <div class="form-check form-switch mb-0">
+                                        <input class="form-check-input" type="checkbox" id="dOnlyStock" t-model="state.filters.only_in_stock" t-on-change="onFilterChange"/>
+                                        <label class="form-check-label small" for="dOnlyStock">Saldo &gt; 0</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading / Empty -->
+                <div t-if="state.loading" class="text-center py-5 text-muted">
+                    <i class="fa fa-spinner fa-spin fa-2x mb-2"/>
+                    <div>Cargando catálogo...</div>
+                </div>
+
+                <div t-elif="state.items.length === 0" class="o_gem_empty_card card shadow-sm p-5 text-center text-muted">
+                    <i class="fa fa-diamond fa-2x mb-2 opacity-50"/>
+                    <div class="fw-semibold">No se encontraron piezas con estos filtros.</div>
+                    <div class="small mt-1">Prueba limpiar filtros o registrar piezas desde Inventario / Recepción POS.</div>
+                </div>
+
+                <!-- CARDS GALLERY VIEW -->
+                <div t-elif="state.viewMode === 'cards'" class="row g-3">
+                    <t t-foreach="state.items" t-as="item" t-key="item.id">
+                        <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+                            <div t-attf-class="o_gem_card card h-100 shadow-sm #{isSelected(item.id) ? 'o_gem_card_selected' : ''}">
+                                <div class="o_gem_card_media position-relative cursor-pointer" t-on-click="() => this.openCatalogItemMediaModal(item, 'photo')" title="Clic para ampliar foto / reproducir video">
+                                    <img t-if="item.image_url" t-att-src="item.image_url" class="o_gem_thumb" alt="Gema"/>
+                                    <div t-else="" class="o_gem_placeholder d-flex flex-column align-items-center justify-content-center">
+                                        <i class="fa fa-diamond fa-2x mb-1 opacity-50"/>
+                                        <span class="small fw-semibold" t-esc="item.shape || item.subfamily || item.kind_label"/>
+                                    </div>
+                                    <span class="badge text-bg-warning position-absolute top-0 start-0 m-2 fw-bold" t-esc="item.name"/>
+                                    <span t-attf-class="badge position-absolute top-0 end-0 m-2 #{stateBadgeClass(item.state)}" t-esc="item.state_label"/>
+                                    <span t-if="item.is_memo" class="badge text-bg-dark position-absolute bottom-0 start-0 m-2">MEMO</span>
+                                    <div class="position-absolute bottom-0 end-0 m-2 d-flex gap-1">
+                                        <button t-if="item.image_url" type="button"
+                                                class="btn btn-sm btn-light border rounded-circle shadow-sm" style="width:26px;height:26px;padding:0;line-height:24px;" title="Ampliar Foto HD"
+                                                t-on-click.stop="() => this.openCatalogItemMediaModal(item, 'photo')">
+                                            <i class="fa fa-search-plus text-dark" style="font-size:10px;"/>
+                                        </button>
+                                        <button t-if="item.video_url" type="button"
+                                                class="btn btn-sm btn-info text-white rounded-pill px-2 py-0 shadow-sm fw-semibold" style="font-size:11px;line-height:24px;" title="Reproducir Video 360°"
+                                                t-on-click.stop="() => this.openCatalogItemMediaModal(item, 'video')">
+                                            <i class="fa fa-play-circle me-1"/>360°
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="card-body p-3 d-flex flex-column">
+                                    <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
+                                        <div class="fw-bold text-truncate cursor-pointer" t-on-click="() => this.openDetail(item)">
+                                            <t t-esc="item.shape || item.subfamily || item.kind_label"/>
+                                            <t t-if="item.carat"> · <t t-esc="item.carat.toFixed(2)"/> ct</t>
+                                        </div>
+                                        <span t-if="item.lab &amp;&amp; item.lab !== 'NONE'" class="badge o_gem_lab_badge" t-esc="item.lab"/>
+                                    </div>
+                                    <div class="small text-muted mb-1">
+                                        <t t-if="item.color">Color <strong><t t-esc="item.color"/></strong></t>
+                                        <t t-if="item.clarity"> · Claridad <strong><t t-esc="item.clarity"/></strong></t>
+                                        <t t-if="item.cut"> · <t t-esc="item.cut"/></t>
+                                    </div>
+                                    <div t-if="item.cert_number" class="small font-monospace text-muted mb-1">
+                                        Cert: <t t-esc="item.cert_number"/>
+                                    </div>
+                                    <div t-if="item.measurements" class="small text-muted mb-1">
+                                        <i class="fa fa-arrows-alt me-1"/><t t-esc="item.measurements"/>
+                                    </div>
+                                    <div class="small text-muted mb-2">
+                                        <i class="fa fa-cubes me-1"/>Saldo: <strong><t t-esc="item.qty_available"/> <t t-esc="item.uom_name"/></strong>
+                                        <t t-if="state.isManager &amp;&amp; item.location"> · <t t-esc="item.location"/></t>
+                                    </div>
+                                    <div t-if="item.transit_state &amp;&amp; item.transit_state !== 'none' &amp;&amp; item.transit_state !== 'received'" class="small text-info mb-2">
+                                        <i class="fa fa-plane me-1"/>
+                                        <strong t-esc="item.transit_state_label"/>
+                                        <t t-if="item.eta_monterrey"> · ETA MTY: <t t-esc="item.eta_monterrey"/></t>
+                                    </div>
+
+                                    <div class="mt-auto pt-2 border-top">
+                                        <div class="d-flex justify-content-between align-items-baseline mb-2">
+                                            <div class="d-flex align-items-center gap-1 flex-wrap">
+                                                <span class="fs-6 fw-bold text-primary" t-esc="fmtSalePrice(item.price_display)"/>
+                                                <span t-if="item.iva_label"
+                                                      t-attf-class="badge #{item.has_default_iva ? 'text-bg-light border text-dark' : 'text-bg-warning'}"
+                                                      style="font-size: 0.68rem;"
+                                                      t-esc="item.iva_label"/>
+                                            </div>
+                                            <span t-if="state.isManager &amp;&amp; item.cost_unit !== null" class="small text-muted">
+                                                Costo: <t t-esc="fmtMoney(item.cost_unit)"/>
+                                            </span>
+                                        </div>
+
+                                        <div class="d-flex gap-1">
+                                            <button type="button"
+                                                    t-attf-class="btn btn-sm flex-fill #{isSelected(item.id) ? 'btn-success' : 'btn-primary'}"
+                                                    t-att-disabled="item.state === 'sold' || (item.state === 'reserved' &amp;&amp; !item.is_melee)"
+                                                    t-on-click="() => item.is_melee ? this.openDetail(item) : this.toggleSelect(item)">
+                                                <t t-if="isSelected(item.id)"><i class="fa fa-check me-1"/>En Paquete</t>
+                                                <t t-else=""><i class="fa fa-shopping-bag me-1"/>Agregar</t>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" title="Ver detalle" t-on-click="() => this.openDetail(item)">
+                                                <i class="fa fa-eye"/>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-success" title="Copiar para WhatsApp" t-on-click="() => this.copyShareText(item)">
+                                                <i class="fa fa-whatsapp"/>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+
+                <!-- TABLE EXCEL-LIKE VIEW -->
+                <div t-else="" class="o_gem_table_card card shadow-sm overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="o_gem_thead">
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Certificado</th>
+                                    <th>Familia</th>
+                                    <th>Forma</th>
+                                    <th>CTW</th>
+                                    <th>Color</th>
+                                    <th>Claridad</th>
+                                    <th>Medidas</th>
+                                    <th>Saldo</th>
+                                    <th>Precio (<t t-esc="state.filters.price_tier.toUpperCase()"/>)</th>
+                                    <th t-if="state.isManager">Ubicación</th>
+                                    <th>Estado</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.items" t-as="item" t-key="item.id">
+                                    <tr t-attf-class="#{isSelected(item.id) ? 'table-success' : ''}">
+                                        <td class="fw-bold font-monospace cursor-pointer" t-on-click="() => this.openDetail(item)" t-esc="item.name"/>
+                                        <td class="font-monospace small" t-esc="item.cert_number || '—'"/>
+                                        <td class="small" t-esc="item.kind_label"/>
+                                        <td t-esc="item.shape || item.subfamily || '—'"/>
+                                        <td t-esc="item.carat ? item.carat.toFixed(2) : '—'"/>
+                                        <td t-esc="item.color || '—'"/>
+                                        <td t-esc="item.clarity || '—'"/>
+                                        <td class="small text-muted" t-esc="item.measurements || '—'"/>
+                                        <td class="small fw-semibold"><t t-esc="item.qty_available"/> <t t-esc="item.uom_name"/></td>
+                                        <td class="fw-bold text-primary" t-esc="fmtSalePrice(item.price_display)"/>
+                                        <td t-if="state.isManager" class="small text-muted" t-esc="item.location || '—'"/>
+                                        <td><span t-attf-class="badge #{stateBadgeClass(item.state)}" t-esc="item.state_label"/></td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button"
+                                                    t-attf-class="btn btn-sm me-1 #{isSelected(item.id) ? 'btn-success' : 'btn-primary'}"
+                                                    t-att-disabled="item.state === 'sold' || (item.state === 'reserved' &amp;&amp; !item.is_melee)"
+                                                    t-on-click="() => item.is_melee ? this.openDetail(item) : this.toggleSelect(item)">
+                                                <t t-if="isSelected(item.id)">✓</t>
+                                                <t t-else="">+</t>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary me-1" title="Ver detalle" t-on-click="() => this.openDetail(item)">
+                                                <i class="fa fa-eye"/>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-success" title="Copiar WhatsApp" t-on-click="() => this.copyShareText(item)">
+                                                <i class="fa fa-whatsapp"/>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PAGINATION FOOTER -->
+                <div t-if="!state.loading &amp;&amp; state.items.length &gt; 0" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 py-2 px-3 rounded border bg-body-tertiary">
+                    <div class="small text-muted">
+                        Mostrando <strong t-esc="state.items.length"/> de <strong t-esc="state.totalMatching || state.items.length"/> piezas
+                    </div>
+                    <button t-if="state.hasMore" type="button" class="btn btn-sm btn-primary px-3" t-att-disabled="state.loadingMore" t-on-click="loadMore">
+                        <i t-if="state.loadingMore" class="fa fa-spinner fa-spin me-1"/>
+                        <i t-else="" class="fa fa-plus-circle me-1"/>
+                        Cargar más piezas (<t t-esc="Math.max(0, (state.totalMatching || 0) - state.items.length)"/> restantes)
+                    </button>
+                </div>
+            </div>
+
+            <!-- ==================== DETAIL MODAL (WITH MELEE PIECE/CARAT MODE) ==================== -->
+            <div t-if="state.detailItem" class="o_gem_backdrop" t-on-click="closeDetail">
+                <div class="o_gem_modal card shadow-lg" t-on-click.stop="">
+                    <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge text-bg-warning fw-bold" t-esc="state.detailItem.name"/>
+                            <span class="fw-bold">
+                                <t t-esc="state.detailItem.shape || state.detailItem.subfamily || state.detailItem.kind_label"/>
+                                <t t-if="state.detailItem.carat"> · <t t-esc="state.detailItem.carat.toFixed(2)"/> ct</t>
+                            </span>
+                            <span t-attf-class="badge #{stateBadgeClass(state.detailItem.state)}" t-esc="state.detailItem.state_label"/>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="closeDetail">
+                            <i class="fa fa-times"/>
+                        </button>
+                    </div>
+                    <div class="card-body p-3 overflow-auto">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-5">
+                                <div class="o_gem_modal_media rounded overflow-hidden d-flex align-items-center justify-content-center mb-2">
+                                    <img t-if="state.detailItem.image_url" t-att-src="state.detailItem.image_url" class="o_gem_thumb" alt="Gema"/>
+                                    <div t-else="" class="text-center p-4">
+                                        <i class="fa fa-diamond fa-3x mb-2 opacity-50"/>
+                                        <div class="small" t-esc="state.detailItem.shape || state.detailItem.kind_label"/>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a t-if="state.detailItem.video_url" t-att-href="state.detailItem.video_url" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-info flex-fill">
+                                        <i class="fa fa-play-circle me-1"/>Video 360°
+                                    </a>
+                                    <a t-if="state.detailItem.cert_verify_url" t-att-href="state.detailItem.cert_verify_url" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary flex-fill">
+                                        <i class="fa fa-certificate me-1"/>Verificar <t t-esc="state.detailItem.lab"/>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-7">
+                                <div class="o_gem_price_box rounded p-2 px-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <div>
+                                        <div class="small text-muted">
+                                            <t t-if="state.detailItem.is_memo">Precio Fijo MEMO</t>
+                                            <t t-elif="state.detailItem.is_melee">Precio por Quilate (<t t-esc="state.filters.price_tier.toUpperCase()"/>)</t>
+                                            <t t-else="">Precio Lista <t t-esc="state.filters.price_tier.toUpperCase()"/></t>
+                                        </div>
+                                        <div class="fs-4 fw-bold text-primary" t-esc="fmtSalePrice(state.detailItem.price_display)"/>
+                                    </div>
+                                    <div t-if="!state.detailItem.is_memo &amp;&amp; state.detailItem.price_aaa &gt; 0" class="text-end">
+                                        <div class="small text-muted">Precio AAA</div>
+                                        <div class="fw-semibold" t-esc="fmtMoney(state.detailItem.price_aaa)"/>
+                                    </div>
+                                    <div t-if="state.isManager &amp;&amp; state.detailItem.cost_unit !== null" class="text-end">
+                                        <div class="small text-muted">Costo (Interno)</div>
+                                        <div class="fw-semibold text-danger" t-esc="fmtMoney(state.detailItem.cost_unit)"/>
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 small mb-3">
+                                    <div class="col-6"><strong>Certificado:</strong> <span class="font-monospace" t-esc="state.detailItem.cert_number || '—'"/></div>
+                                    <div class="col-6"><strong>Laboratorio:</strong> <span t-esc="state.detailItem.lab || '—'"/></div>
+                                    <div class="col-6"><strong>Color:</strong> <span t-esc="state.detailItem.color || '—'"/></div>
+                                    <div class="col-6"><strong>Claridad:</strong> <span t-esc="state.detailItem.clarity || '—'"/></div>
+                                    <div t-if="state.detailItem.cut" class="col-6"><strong>Corte:</strong> <span t-esc="state.detailItem.cut"/></div>
+                                    <div t-if="state.detailItem.polish || state.detailItem.symmetry" class="col-6"><strong>Pulido / Simetría:</strong> <span t-esc="(state.detailItem.polish || '—') + ' / ' + (state.detailItem.symmetry || '—')"/></div>
+                                    <div t-if="state.detailItem.fluorescence" class="col-6"><strong>Fluorescencia:</strong> <span t-esc="state.detailItem.fluorescence"/></div>
+                                    <div t-if="state.detailItem.origin" class="col-6"><strong>Origen:</strong> <span t-esc="state.detailItem.origin"/></div>
+                                    <div t-if="state.detailItem.measurements" class="col-6"><strong>Medidas:</strong> <span t-esc="state.detailItem.measurements"/></div>
+                                    <div t-if="state.detailItem.ratio" class="col-6"><strong>Ratio:</strong> <span t-esc="state.detailItem.ratio.toFixed(2)"/></div>
+                                    <div class="col-6"><strong>Saldo:</strong> <span t-esc="state.detailItem.qty_available + ' ' + state.detailItem.uom_name"/></div>
+                                    <div t-if="state.isManager" class="col-6"><strong>Ubicación:</strong> <span t-esc="state.detailItem.location || '—'"/></div>
+                                    <div t-if="state.detailItem.metal || state.detailItem.gold_color" class="col-6"><strong>Oro / Metal:</strong> <span t-esc="state.detailItem.metal || (state.detailItem.gold_color + ' ' + state.detailItem.gold_karat)"/></div>
+                                    <div t-if="state.detailItem.ring_size" class="col-6"><strong>Talla:</strong> <span t-esc="state.detailItem.ring_size"/></div>
+                                </div>
+
+                                <!-- Melee: Por pieza vs Por quilate selector -->
+                                <div t-if="state.detailItem.is_melee" class="o_gem_price_box rounded p-3">
+                                    <div class="btn-group w-100 mb-2">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm #{state.meleeModalMode === 'piece' ? 'btn-primary' : 'btn-outline-secondary'}"
+                                                t-on-click="() => { state.meleeModalMode = 'piece'; state.meleeModalQty = 10; }">
+                                            Por pieza
+                                        </button>
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm #{state.meleeModalMode === 'carat' ? 'btn-primary' : 'btn-outline-secondary'}"
+                                                t-on-click="() => { state.meleeModalMode = 'carat'; state.meleeModalQty = 1; }">
+                                            Por quilate
+                                        </button>
+                                    </div>
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-6">
+                                            <label class="form-label small text-muted mb-1">
+                                                <t t-if="state.meleeModalMode === 'piece'">Piezas:</t>
+                                                <t t-else="">Quilates (ct):</t>
+                                            </label>
+                                            <input type="number" step="0.01" min="0.01" class="form-control form-control-sm" t-model="state.meleeModalQty"/>
+                                        </div>
+                                        <div class="col-6 text-end">
+                                            <div class="small text-muted">Peso total: <strong t-esc="meleeModalTotalCarats.toFixed(3)"/> ct</div>
+                                            <div class="fs-5 fw-bold text-primary" t-esc="fmtMoney(meleeModalEstimatedTotal)"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3">
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-success" t-on-click="() => this.copyShareText(state.detailItem)">
+                                <i class="fa fa-copy me-1"/>Copiar Info
+                            </button>
+                            <button type="button" class="btn btn-sm btn-success" t-on-click="() => this.openWhatsAppShare(state.detailItem)">
+                                <i class="fa fa-whatsapp me-1"/>WhatsApp
+                            </button>
+                            <button t-if="state.isManager" type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.openLotForm(state.detailItem.id)">
+                                <i class="fa fa-pencil me-1"/>Editar
+                            </button>
+                        </div>
+                        <button t-if="state.detailItem.is_melee"
+                                type="button"
+                                class="btn btn-sm btn-primary fw-bold"
+                                t-on-click="addMeleeFromModal">
+                            <i class="fa fa-shopping-bag me-1"/>Agregar al Carrito (<t t-esc="meleeModalTotalCarats.toFixed(2)"/> ct)
+                        </button>
+                        <button t-else=""
+                                type="button"
+                                t-attf-class="btn btn-sm fw-bold #{isSelected(state.detailItem.id) ? 'btn-success' : 'btn-primary'}"
+                                t-att-disabled="state.detailItem.state === 'sold' || state.detailItem.state === 'reserved'"
+                                t-on-click="() => this.toggleSelect(state.detailItem)">
+                            <t t-if="isSelected(state.detailItem.id)"><i class="fa fa-check me-1"/>En Paquete</t>
+                            <t t-else=""><i class="fa fa-shopping-bag me-1"/>Agregar al Paquete</t>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== CART / PAQUETE DRAWER ==================== -->
+            <div t-if="state.showCartDrawer" class="o_gem_backdrop" t-on-click="closeCartDrawer">
+                <div class="o_gem_drawer card shadow-lg h-100 d-flex flex-column" t-on-click.stop="">
+                    <div class="card-header d-flex align-items-center justify-content-between py-3 px-3">
+                        <div class="fw-bold fs-5">
+                            <i class="fa fa-shopping-bag text-primary me-2"/>
+                            <t t-if="saleOrderId">Paquete para <t t-esc="saleOrderName"/></t>
+                            <t t-else="">Carrito / Paquete de Venta</t>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="closeCartDrawer">
+                            <i class="fa fa-times"/>
+                        </button>
+                    </div>
+
+                    <div class="card-body p-3 overflow-auto flex-fill">
+                        <div t-if="selectedCount === 0" class="text-center text-muted py-5">
+                            <i class="fa fa-shopping-bag fa-2x mb-2 opacity-50"/>
+                            <div>Tu paquete está vacío.</div>
+                            <div class="small mt-1">Haz clic en «Agregar» en cualquier pieza del catálogo.</div>
+                        </div>
+
+                        <div t-else="" class="d-flex flex-column gap-2">
+                            <t t-foreach="selectedList" t-as="entry" t-key="entry.lot_id">
+                                <div class="o_gem_cart_item p-2 rounded">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                        <div>
+                                            <span class="badge text-bg-warning me-1" t-esc="entry.name"/>
+                                            <strong class="small" t-esc="entry.shape"/>
+                                            <span t-if="entry.carat" class="small text-muted"> · <t t-esc="entry.carat.toFixed(2)"/> ct</span>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" t-on-click="() => this.removeFromCart(entry.lot_id)">
+                                            <i class="fa fa-trash"/>
+                                        </button>
+                                    </div>
+                                    <div class="small text-muted mb-2">
+                                        <t t-if="entry.cert_number">Cert: <t t-esc="entry.cert_number"/> · </t>
+                                        <t t-if="entry.color"><t t-esc="entry.color"/></t>
+                                        <t t-if="entry.clarity"> / <t t-esc="entry.clarity"/></t>
+                                    </div>
+                                    <div class="row g-1 align-items-center">
+                                        <div t-if="entry.is_melee" class="col-5">
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">ct</span>
+                                                <input type="number" step="0.01" min="0.01" class="form-control"
+                                                       t-att-value="entry.qty"
+                                                       t-on-input="(ev) => this.onMeleeQtyChange(entry.lot_id, ev)"/>
+                                            </div>
+                                        </div>
+                                        <div t-attf-class="#{entry.is_melee ? 'col-7' : 'col-12'}">
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">MXN</span>
+                                                <input type="number" step="10" min="0" class="form-control"
+                                                       t-att-value="entry.price_unit"
+                                                       t-on-input="(ev) => this.onCartPriceChange(entry.lot_id, ev)"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+
+                        <div t-if="!saleOrderId &amp;&amp; selectedCount &gt; 0" class="mt-3 pt-3 border-top">
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold mb-1">Cliente para la Cotización *</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control"
+                                           placeholder="Buscar cliente por nombre, correo o teléfono..."
+                                           t-att-value="state.partnerQuery"
+                                           t-on-input="onPartnerQueryInput"/>
+                                    <button t-if="state.selectedPartner" type="button" class="btn btn-outline-secondary" t-on-click="clearSelectedPartner">
+                                        <i class="fa fa-times"/>
+                                    </button>
+                                </div>
+                                <div t-if="state.selectedPartner" class="small text-success mt-1">
+                                    <i class="fa fa-check-circle me-1"/>Seleccionado: <strong t-esc="state.selectedPartner.name"/>
+                                </div>
+                                <div t-if="!state.selectedPartner &amp;&amp; state.partnerResults.length &gt; 0" class="o_gem_partner_list list-group mt-1">
+                                    <t t-foreach="state.partnerResults" t-as="p" t-key="p.id">
+                                        <button type="button" class="list-group-item list-group-item-action py-1 px-2 small" t-on-click="() => this.selectPartner(p)">
+                                            <div class="fw-semibold" t-esc="p.name"/>
+                                            <div t-if="p.email || p.phone" class="text-muted" style="font-size: 11px;">
+                                                <t t-esc="p.phone"/> <t t-if="p.email"> · <t t-esc="p.email"/></t>
+                                            </div>
+                                        </button>
+                                    </t>
+                                </div>
+                            </div>
+
+                            <div t-if="state.companies.length &gt; 1" class="mb-2">
+                                <label class="form-label small fw-semibold mb-1">Empresa</label>
+                                <select class="form-select form-select-sm" t-model="state.checkoutCompanyId">
+                                    <t t-foreach="state.companies" t-as="c" t-key="c.id">
+                                        <option t-att-value="c.id" t-esc="c.name"/>
+                                    </t>
+                                </select>
+                            </div>
+
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold mb-1">Nota interna / condiciones (opcional)</label>
+                                <textarea rows="2" class="form-control form-control-sm" placeholder="Ej. Cliente solicita envío asegurado..." t-model="state.checkoutNote"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-footer p-3">
+                        <div class="d-flex justify-content-between align-items-baseline mb-2">
+                            <span class="text-muted small">Total estimado (<t t-esc="selectedCount"/> pieza/s)</span>
+                            <span class="fs-5 fw-bold text-primary" t-esc="fmtMoney(selectedTotal)"/>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button t-if="saleOrderId"
+                                    type="button"
+                                    class="btn btn-success fw-bold"
+                                    t-att-disabled="selectedCount === 0 || state.submitting"
+                                    t-on-click="confirmAddToSaleOrder">
+                                <i class="fa fa-check me-1"/>Agregar a <t t-esc="saleOrderName"/>
+                            </button>
+                            <button t-else=""
+                                    type="button"
+                                    class="btn btn-success fw-bold"
+                                    t-att-disabled="selectedCount === 0 || !state.selectedPartner || state.submitting"
+                                    t-on-click="createQuotationFromCart">
+                                <i class="fa fa-file-text-o me-1"/>Confirmar Venta
+                            </button>
+                            <div t-if="!saleOrderId &amp;&amp; selectedCount &gt; 0" class="d-flex gap-2">
+                                <button type="button"
+                                        class="btn btn-sm btn-warning fw-semibold flex-fill"
+                                        t-att-disabled="state.submitting"
+                                        t-on-click="() => this.sendCartToPurchases('hold')">
+                                    <i class="fa fa-clock-o me-1"/>Solicitar Hold
+                                </button>
+                                <button type="button"
+                                        class="btn btn-sm btn-info fw-semibold flex-fill"
+                                        t-att-disabled="state.submitting"
+                                        t-on-click="() => this.sendCartToPurchases('quote')">
+                                    <i class="fa fa-calculator me-1"/>Cotizar Compras
+                                </button>
+                            </div>
+                            <button t-if="selectedCount &gt; 0" type="button" class="btn btn-sm btn-outline-secondary" t-on-click="clearCart">
+                                Vaciar paquete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== MIS CARRITOS (HOLDS Y COTIZACIONES) DRAWER ==================== -->
+            <div t-if="state.showMyCartsDrawer" class="o_gem_backdrop" t-on-click="closeMyCartsDrawer" style="background:rgba(15,23,42,.58);backdrop-filter:blur(4px);">
+                <div class="o_gem_sales_modal card bg-view text-body" style="width: min(1080px, 96vw); max-height: 92vh; display: flex; flex-direction: column;" t-on-click.stop="">
+                    <!-- Flagship Header -->
+                    <div class="o_gem_carts_header border-bottom d-flex align-items-center justify-content-between gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="d-flex align-items-center justify-content-center rounded-4 bg-primary-subtle text-primary shadow-sm" style="width:44px;height:44px;">
+                                <i class="fa fa-bookmark fa-lg"/>
+                            </div>
+                            <div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <h4 class="m-0 fw-bold lh-1">Mis Carritos</h4>
+                                    <span class="badge rounded-pill text-bg-primary px-2" t-esc="state.myCartRequests.length"/>
+                                </div>
+                                <div class="small text-muted mt-1">Holds y Cotizaciones con Compras · Ajusta precios, libera holds o confirma venta en 1 clic</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-sm btn-light border rounded-circle d-flex align-items-center justify-content-center" style="width:34px;height:34px;padding:0;" title="Actualizar" t-on-click="loadMyCartRequests">
+                                <i t-attf-class="fa fa-refresh text-muted #{state.loadingMyCarts ? 'fa-spin' : ''}"/>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light border rounded-circle d-flex align-items-center justify-content-center" style="width:34px;height:34px;padding:0;" t-on-click="closeMyCartsDrawer">
+                                <i class="fa fa-times text-muted"/>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-4 overflow-auto">
+                        <!-- Interactive Status Filter Pills -->
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button type="button" t-attf-class="btn o_gem_sales_pill #{state.myCartsStateFilter === 'all' ? 'active' : ''}" t-on-click="() => this.setMyCartsStateFilter('all')">Activos</button>
+                            <button type="button" t-attf-class="btn o_gem_sales_pill #{state.myCartsStateFilter === 'requested' ? 'active' : ''}" t-on-click="() => this.setMyCartsStateFilter('requested')">Solicitado a Compras</button>
+                            <button type="button" t-attf-class="btn o_gem_sales_pill #{state.myCartsStateFilter === 'requested_supplier' ? 'active' : ''}" t-on-click="() => this.setMyCartsStateFilter('requested_supplier')">Solicitado a Proveedor</button>
+                            <button type="button" t-attf-class="btn o_gem_sales_pill #{state.myCartsStateFilter === 'approved' ? 'active' : ''}" t-on-click="() => this.setMyCartsStateFilter('approved')">Aprobado por Proveedor</button>
+                            <button type="button" t-attf-class="btn o_gem_sales_pill #{state.myCartsStateFilter === 'rejected' ? 'active' : ''}" t-on-click="() => this.setMyCartsStateFilter('rejected')">Rechazados</button>
+                        </div>
+
+                        <!-- Clean Search Row -->
+                        <div class="row g-2 mb-4 align-items-center">
+                            <div class="col-12 col-md-7">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="fa fa-search"/></span>
+                                    <input type="text" class="form-control border-start-0"
+                                           placeholder="Buscar por folio HOLD/COT, cliente o pieza..."
+                                           t-model="state.myCartsSearch"
+                                           t-on-change="loadMyCartRequests"/>
+                                </div>
+                            </div>
+                            <div class="col-auto ms-auto">
+                                <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold" t-on-click="loadMyCartRequests">
+                                    <i class="fa fa-search me-1"/>Buscar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Loading / Empty -->
+                        <div t-if="state.loadingMyCarts" class="text-center py-5 text-muted">
+                            <i class="fa fa-spinner fa-spin fa-2x mb-2 text-primary"/>
+                            <div>Cargando solicitudes...</div>
+                        </div>
+                        <div t-elif="state.myCartRequests.length === 0" class="text-center py-5 text-muted rounded-4 bg-body-tertiary">
+                            <i class="fa fa-inbox fa-2x mb-2 opacity-50"/>
+                            <div class="fw-bold">No hay carritos con estos filtros</div>
+                            <div class="small mt-1">Selecciona piezas del catálogo para crear un Hold o Cotización a Compras.</div>
+                        </div>
+
+                        <!-- Luxury Cart Cards -->
+                        <div t-else="" class="d-flex flex-column gap-3">
+                            <t t-foreach="state.myCartRequests" t-as="cart" t-key="cart.id">
+                                <div t-attf-class="o_gem_cart_card card shadow-sm cstripe-#{cart.state}">
+                                    <!-- Card Header -->
+                                    <div class="card-header bg-transparent py-3 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <span t-attf-class="badge rounded-pill px-3 py-2 font-monospace #{cart.request_type === 'hold' ? 'text-bg-warning' : 'text-bg-info'}" style="font-size:13px;" t-esc="cart.name"/>
+                                            <span t-if="cart.partner_name" class="fs-6 fw-bold" t-esc="cart.partner_name"/>
+                                            <span class="badge rounded-pill text-bg-light border text-dark" t-esc="cart.request_type_label"/>
+                                            <span class="small text-muted">
+                                                · <i class="fa fa-calendar-o me-1"/><t t-esc="cart.create_date"/>
+                                            </span>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            <span t-if="cart.expires_at" t-attf-class="badge rounded-pill px-3 py-2 #{cart.is_expired ? 'text-bg-danger' : 'text-bg-light border text-dark'}">
+                                                <i class="fa fa-clock-o me-1"/>
+                                                <t t-if="cart.is_expired">Vencido (<t t-esc="cart.expires_at"/>)</t>
+                                                <t t-else="">Vence: <t t-esc="cart.expires_at"/></t>
+                                            </span>
+                                            <span t-attf-class="badge rounded-pill px-3 py-2 #{cartStateBadge(cart.state)}">
+                                                <i t-if="cart.state === 'approved'" class="fa fa-check-circle me-1"/>
+                                                <i t-elif="cart.state === 'requested_supplier'" class="fa fa-paper-plane me-1"/>
+                                                <i t-elif="cart.state === 'rejected'" class="fa fa-times-circle me-1"/>
+                                                <i t-else="" class="fa fa-clock-o me-1"/>
+                                                <t t-esc="cart.state_label"/>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Card Body -->
+                                    <div class="card-body p-3">
+                                        <!-- Compras Note Banner (context-colored!) -->
+                                        <div t-if="cart.buyer_note"
+                                             t-attf-class="alert py-2 px-3 small mb-3 rounded-3 d-flex align-items-center gap-2 #{cart.state === 'rejected' ? 'alert-danger' : 'alert-success'}">
+                                            <i t-attf-class="fa #{cart.state === 'rejected' ? 'fa-exclamation-triangle' : 'fa-commenting-o'}"/>
+                                            <div><strong>Compras:</strong> <t t-esc="cart.buyer_note"/></div>
+                                        </div>
+
+                                        <!-- Clean Rounded Lines Container -->
+                                        <div class="o_cart_lines_box mb-3">
+                                            <t t-foreach="cart.lines" t-as="ln" t-key="ln.id">
+                                                <div class="o_cart_line_row d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                                        <span class="badge rounded-pill text-bg-secondary font-monospace px-2" t-esc="ln.lot_name"/>
+                                                        <span class="fw-semibold small">
+                                                            <t t-esc="ln.shape"/>
+                                                            <t t-if="ln.carat"> · <t t-esc="ln.carat.toFixed(2)"/> ct</t>
+                                                            <t t-if="ln.color"> · <t t-esc="ln.color"/></t>
+                                                            <t t-if="ln.clarity"> · <t t-esc="ln.clarity"/></t>
+                                                        </span>
+                                                        <span t-if="ln.supplier_available &amp;&amp; cart.state === 'approved'" class="badge rounded-pill text-bg-success-subtle text-success border border-success-subtle" style="font-size:11px;">
+                                                            <i class="fa fa-check me-1"/>Disponible
+                                                        </span>
+                                                        <span t-if="!ln.supplier_available" class="badge rounded-pill text-bg-danger-subtle text-danger border border-danger-subtle" style="font-size:11px;">
+                                                            No disponible
+                                                        </span>
+                                                        <span t-if="ln.approved_at" class="text-muted" style="font-size:11px;">
+                                                            (Aprob. <t t-esc="ln.approved_at"/>)
+                                                        </span>
+                                                    </div>
+
+                                                    <div class="d-flex align-items-center gap-2 text-nowrap ms-auto">
+                                                        <t t-if="!ln.supplier_available">
+                                                            <span class="text-danger fst-italic small">Sin precio</span>
+                                                        </t>
+                                                        <t t-elif="cart.state === 'approved' || cart.state === 'requested' || cart.state === 'requested_supplier'">
+                                                            <t t-if="ln.has_counter_price">
+                                                                <span class="text-decoration-line-through text-muted small" t-esc="fmtMoney(ln.old_price_mxn)"/>
+                                                            </t>
+                                                            <div class="input-group input-group-sm" style="width: 145px;">
+                                                                <span class="input-group-text rounded-start-pill bg-body-tertiary">$</span>
+                                                                <input type="number" step="10" min="0" class="form-control text-end fw-bold rounded-end-pill"
+                                                                       t-att-value="state.cartPriceEdits[ln.id] ?? ln.effective_price_mxn ?? 0"
+                                                                       t-on-input="(ev) => this.onCartPriceInput(ln.id, ev)"/>
+                                                            </div>
+                                                        </t>
+                                                        <t t-else="">
+                                                            <strong class="text-primary fs-6" t-esc="fmtMoney(ln.effective_price_mxn)"/>
+                                                        </t>
+                                                        <button t-if="cart.state === 'requested' || cart.state === 'requested_supplier' || cart.state === 'approved'"
+                                                                type="button"
+                                                                class="btn btn-sm btn-outline-danger rounded-circle d-flex align-items-center justify-content-center"
+                                                                style="width:28px;height:28px;padding:0;"
+                                                                title="Quitar pieza del carrito"
+                                                                t-att-disabled="state.submitting"
+                                                                t-on-click="() => this.removeCartLine(cart, ln)">
+                                                            <i class="fa fa-trash-o" style="font-size:12px;"/>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </div>
+
+                                        <!-- Clean Actions Footer -->
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <button t-if="cart.state === 'requested' || cart.state === 'requested_supplier' || cart.state === 'approved'"
+                                                        type="button"
+                                                        class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold"
+                                                        t-att-disabled="state.submitting"
+                                                        t-on-click="() => this.saveCartPrices(cart)">
+                                                    <i class="fa fa-save me-1"/>Guardar Precios
+                                                </button>
+                                                <button t-if="cart.state === 'requested' || cart.state === 'requested_supplier' || cart.state === 'approved'"
+                                                        type="button"
+                                                        class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold"
+                                                        t-att-disabled="state.submitting"
+                                                        t-on-click="() => this.releaseCartRequest(cart)">
+                                                    <i class="fa fa-unlock me-1"/>Liberar Hold
+                                                </button>
+                                            </div>
+                                            <div class="d-flex gap-2 ms-auto">
+                                                <button t-if="cart.state === 'approved'"
+                                                        type="button"
+                                                        class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-sm"
+                                                        t-att-disabled="state.submitting || cart.is_expired"
+                                                        t-on-click="() => this.confirmSaleFromCart(cart)">
+                                                    <i class="fa fa-check-circle me-1"/>
+                                                    <t t-if="cart.is_expired">Carrito Vencido</t>
+                                                    <t t-else="">Confirmar Venta</t>
+                                                </button>
+                                                <button t-if="cart.sale_order_id"
+                                                        type="button"
+                                                        class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                                                        t-on-click="() => this.openSaleOrderForm(cart.sale_order_id)">
+                                                    <i class="fa fa-external-link me-1"/>Ver Orden <t t-esc="cart.sale_order_name"/>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== MIS VENTAS (ÓRDENES CONFIRMADAS CONSOLIDADAS) ==================== -->
+            <div t-if="state.showMySalesModal" class="o_gem_backdrop" t-on-click="closeMySalesModal" style="background:rgba(15,23,42,.58);backdrop-filter:blur(4px);">
+                <div class="o_gem_sales_modal card bg-view text-body" style="width: min(1180px, 96vw); max-height: 92vh; display: flex; flex-direction: column;" t-on-click.stop="">
+                    <!-- Flagship Header -->
+                    <div class="o_gem_sales_header border-bottom d-flex align-items-center justify-content-between gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="d-flex align-items-center justify-content-center rounded-4 bg-success-subtle text-success shadow-sm" style="width:44px;height:44px;">
+                                <i class="fa fa-line-chart fa-lg"/>
+                            </div>
+                            <div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <h4 class="m-0 fw-bold lh-1">Mis Ventas</h4>
+                                    <span class="badge rounded-pill text-bg-success px-2" t-esc="state.mySalesSummary.count"/>
+                                </div>
+                                <div class="small text-muted mt-1">Órdenes consolidadas, cobranza en tiempo real y seguimiento de Compras</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-light border rounded-circle d-flex align-items-center justify-content-center" style="width:34px;height:34px;padding:0;" t-on-click="closeMySalesModal">
+                            <i class="fa fa-times text-muted"/>
+                        </button>
+                    </div>
+
+                    <div class="card-body p-4 overflow-auto">
+                        <!-- Luxury 4-KPI Row -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-6 col-md-3">
+                                <div class="o_gem_sales_kpi bg-body-tertiary h-100 d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="small text-muted fw-semibold">Órdenes</div>
+                                        <div class="fs-3 fw-bold lh-sm mt-1" t-esc="state.mySalesSummary.count"/>
+                                    </div>
+                                    <div class="o_kpi_icon bg-dark-subtle text-body"><i class="fa fa-shopping-bag"/></div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="o_gem_sales_kpi bg-body-tertiary h-100 d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="small text-muted fw-semibold">Total Vendido</div>
+                                        <div class="fs-4 fw-bold text-primary lh-sm mt-1" t-esc="fmtMoney(state.mySalesSummary.total_amount)"/>
+                                    </div>
+                                    <div class="o_kpi_icon bg-primary-subtle text-primary"><i class="fa fa-diamond"/></div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="o_gem_sales_kpi bg-body-tertiary h-100">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div>
+                                            <div class="small text-muted fw-semibold">Cobrado</div>
+                                            <div class="fs-4 fw-bold text-success lh-sm mt-1" t-esc="fmtMoney(state.mySalesSummary.total_paid)"/>
+                                        </div>
+                                        <div class="o_kpi_icon bg-success-subtle text-success"><i class="fa fa-check-circle"/></div>
+                                    </div>
+                                    <div class="progress mt-2" style="height:4px;">
+                                        <div class="progress-bar bg-success" t-attf-style="width: #{summaryPaidPct()}%;"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="o_gem_sales_kpi bg-body-tertiary h-100 d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="small text-muted fw-semibold">Saldo Pendiente</div>
+                                        <div class="fs-4 fw-bold text-danger lh-sm mt-1" t-esc="fmtMoney(state.mySalesSummary.total_due)"/>
+                                    </div>
+                                    <div class="o_kpi_icon bg-danger-subtle text-danger"><i class="fa fa-clock-o"/></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Status Filter Pills -->
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button type="button" t-attf-class="btn o_gem_sales_pill #{state.mySalesFilters.status === 'all' ? 'active' : ''}" t-on-click="() => this.setMySalesStatus('all')">Todas</button>
+                            <button type="button" t-attf-class="btn o_gem_sales_pill #{state.mySalesFilters.status === 'pending_payment' ? 'active' : ''}" t-on-click="() => this.setMySalesStatus('pending_payment')">Pendiente Pago</button>
+                            <button type="button" t-attf-class="btn o_gem_sales_pill #{state.mySalesFilters.status === 'pending_validation' ? 'active' : ''}" t-on-click="() => this.setMySalesStatus('pending_validation')">En Validación</button>
+                            <button type="button" t-attf-class="btn o_gem_sales_pill #{state.mySalesFilters.status === 'partial' ? 'active' : ''}" t-on-click="() => this.setMySalesStatus('partial')">Pend. Liquidación</button>
+                            <button type="button" t-attf-class="btn o_gem_sales_pill #{state.mySalesFilters.status === 'paid' ? 'active' : ''}" t-on-click="() => this.setMySalesStatus('paid')">Liquidado</button>
+                            <button type="button" t-attf-class="btn o_gem_sales_pill #{state.mySalesFilters.status === 'delivered' ? 'active' : ''}" t-on-click="() => this.setMySalesStatus('delivered')">Entregado</button>
+                        </div>
+
+                        <!-- Clean Single-Row Search & Controls Bar -->
+                        <div class="row g-2 mb-4 align-items-center">
+                            <div class="col-12 col-md-5">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="fa fa-search"/></span>
+                                    <input type="text" class="form-control border-start-0"
+                                           placeholder="Buscar orden, cliente, folio o certificado..."
+                                           t-model="state.mySalesFilters.search"
+                                           t-on-change="loadMySales"/>
+                                </div>
+                            </div>
+                            <div t-if="state.isManager &amp;&amp; state.mySalesSellers.length &gt; 0" class="col-6 col-md-3">
+                                <select class="form-select form-select-sm rounded-pill px-3" t-model="state.mySalesFilters.user_id" t-on-change="loadMySales">
+                                    <option value="">Todas las vendedoras</option>
+                                    <t t-foreach="state.mySalesSellers" t-as="s" t-key="s.id">
+                                        <option t-att-value="s.id" t-esc="s.name"/>
+                                    </t>
+                                </select>
+                            </div>
+                            <div class="col-auto ms-auto d-flex align-items-center gap-3">
+                                <div class="form-check form-switch mb-0 small">
+                                    <input class="form-check-input" type="checkbox" id="chkIncDraft"
+                                           t-model="state.mySalesFilters.include_draft" t-on-change="loadMySales"/>
+                                    <label class="form-check-label text-muted" for="chkIncDraft">Cotizaciones</label>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold" t-on-click="loadMySales">
+                                    <i class="fa fa-search me-1"/>Buscar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Loading / Empty -->
+                        <div t-if="state.loadingMySales" class="text-center py-5 text-muted">
+                            <i class="fa fa-spinner fa-spin fa-2x mb-2 text-primary"/>
+                            <div>Cargando ventas consolidadas...</div>
+                        </div>
+                        <div t-elif="state.mySalesOrders.length === 0" class="text-center py-5 text-muted rounded-4 bg-body-tertiary">
+                            <i class="fa fa-shopping-bag fa-2x mb-2 opacity-50"/>
+                            <div class="fw-bold">No se encontraron órdenes con estos filtros</div>
+                            <button t-if="state.mySalesFilters.status !== 'all'" type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 mt-2" t-on-click="() => this.setMySalesStatus('all')">
+                                Ver todas las ventas
+                            </button>
+                        </div>
+
+                        <!-- Luxury Order Cards -->
+                        <div t-else="" class="d-flex flex-column gap-3">
+                            <t t-foreach="state.mySalesOrders" t-as="ord" t-key="ord.id">
+                                <div t-attf-class="o_gem_sale_card card shadow-sm stripe-#{ord.payment_status}">
+                                    <!-- Order Header -->
+                                    <div class="card-header bg-transparent py-3 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom-0">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <span class="badge rounded-pill text-bg-dark font-monospace px-3 py-2" style="font-size:13px;" t-esc="ord.name"/>
+                                            <span class="fs-6 fw-bold" t-esc="ord.partner_name"/>
+                                            <span class="small text-muted">
+                                                · <i class="fa fa-user-o me-1"/><t t-esc="ord.user_name"/>
+                                                · <i class="fa fa-calendar-o me-1"/><t t-esc="ord.date_order"/>
+                                            </span>
+                                            <span t-if="ord.cart_name" class="badge rounded-pill text-bg-info-subtle text-info border border-info-subtle" t-esc="ord.cart_name"/>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            <span t-attf-class="badge rounded-pill px-3 py-2 #{payStatusBadge(ord.payment_status)}">
+                                                <i t-if="ord.payment_status === 'paid'" class="fa fa-check-circle me-1"/>
+                                                <i t-elif="ord.payment_status === 'pending_validation'" class="fa fa-hourglass-half me-1"/>
+                                                <i t-elif="ord.payment_status === 'partial'" class="fa fa-pie-chart me-1"/>
+                                                <i t-else="" class="fa fa-exclamation-circle me-1"/>
+                                                <t t-esc="ord.payment_label"/>
+                                            </span>
+                                            <span t-attf-class="badge rounded-pill px-3 py-2 #{ord.delivery_status === 'delivered' ? 'text-bg-success' : 'text-bg-light border text-dark'}">
+                                                <i t-if="ord.delivery_status === 'delivered'" class="fa fa-truck me-1"/>
+                                                <t t-esc="ord.delivery_label"/>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Stripe-style Payment Progress Bar -->
+                                    <div class="o_sale_progress">
+                                        <div t-if="ord.payment_status === 'paid'" class="h-100 bg-success" style="width:100%;"/>
+                                        <div t-elif="ord.payment_status === 'pending_validation'" class="h-100 bg-info" style="width:100%;opacity:0.65;"/>
+                                        <div t-else="" class="h-100 bg-warning" t-attf-style="width: #{orderPaidPct(ord)}%;"/>
+                                    </div>
+
+                                    <!-- Body: Lines + Financial Footer -->
+                                    <div class="card-body p-3">
+                                        <div class="o_sale_lines_wrap mb-3">
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-hover align-middle small mb-0">
+                                                    <thead class="table-light">
+                                                        <tr>
+                                                            <th class="ps-3">Folio</th>
+                                                            <th>Especificaciones</th>
+                                                            <th>Certificado</th>
+                                                            <th>Seguimiento Compras</th>
+                                                            <th class="text-end">Cant.</th>
+                                                            <th class="text-end pe-3">Subtotal</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <t t-foreach="ord.lines" t-as="ln" t-key="ln.id">
+                                                            <tr>
+                                                                <td class="ps-3"><span class="badge rounded-pill text-bg-secondary font-monospace px-2" t-esc="ln.lot_name"/></td>
+                                                                <td class="fw-medium" t-esc="ln.specs || '—'"/>
+                                                                <td class="font-monospace text-muted">
+                                                                    <t t-if="ln.cert_number"><t t-esc="ln.lab"/> <t t-esc="ln.cert_number"/></t>
+                                                                    <t t-else="">—</t>
+                                                                </td>
+                                                                <td class="small text-nowrap">
+                                                                    <span t-if="ln.po_name" class="badge rounded-pill text-bg-info me-1" t-esc="ln.po_name"/>
+                                                                    <span t-attf-class="badge rounded-pill #{ln.po_stage === 'received' ? 'text-bg-success' : (ln.po_name ? 'text-bg-primary' : 'text-bg-light border text-dark')}" t-esc="ln.po_stage_label"/>
+                                                                    <div t-if="ln.po_eta" class="text-muted" style="font-size:0.75em;">ETA: <t t-esc="ln.po_eta"/></div>
+                                                                </td>
+                                                                <td class="text-end" t-esc="ln.qty"/>
+                                                                <td class="text-end fw-bold pe-3" t-esc="fmtMoney(ln.price_subtotal)"/>
+                                                            </tr>
+                                                        </t>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        <!-- Financial & Actions Footer -->
+                                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                            <div class="d-flex flex-wrap gap-3 small align-items-center">
+                                                <div class="px-2 py-1 rounded-3 bg-body-tertiary">
+                                                    <span class="text-muted">Total:</span> <strong class="text-primary ms-1" t-esc="fmtMoney(ord.amount_total)"/>
+                                                </div>
+                                                <div class="px-2 py-1 rounded-3 bg-body-tertiary">
+                                                    <span class="text-muted">Cobrado:</span> <strong class="text-success ms-1" t-esc="fmtMoney(ord.amount_paid)"/>
+                                                </div>
+                                                <div class="px-2 py-1 rounded-3 bg-body-tertiary">
+                                                    <span class="text-muted">Saldo:</span> <strong t-attf-class="ms-1 #{ord.amount_due &gt; 0.01 ? 'text-danger' : 'text-success'}" t-esc="fmtMoney(ord.amount_due)"/>
+                                                </div>
+                                                <span t-if="ord.pending_validation_amount &gt; 0" class="badge rounded-pill text-bg-info px-3 py-2">
+                                                    <i class="fa fa-hourglass-half me-1"/>En validación (<t t-esc="ord.pending_validator"/>): <t t-esc="fmtMoney(ord.pending_validation_amount)"/>
+                                                </span>
+                                            </div>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <button t-if="ord.amount_due &gt; 0.01 &amp;&amp; (ord.state === 'sale' || ord.state === 'done')"
+                                                        type="button"
+                                                        t-attf-class="btn btn-sm rounded-pill px-3 fw-semibold #{ord.payment_status === 'pending_validation' ? 'btn-outline-info' : 'btn-primary'}"
+                                                        t-on-click="() => this.openPaymentModal(ord)">
+                                                    <i class="fa fa-upload me-1"/><t t-esc="ord.payment_status === 'pending_validation' ? 'Cargar Otro Pago' : 'Cargar Pago'"/>
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold" t-on-click="() => this.openVoucherModal(ord)">
+                                                    <i class="fa fa-file-text-o me-1"/>Voucher
+                                                </button>
+                                                <a t-att-href="ord.pdf_url" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                                                    <i class="fa fa-file-pdf-o me-1"/>PDF
+                                                </a>
+                                                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3" t-on-click="() => this.openSaleOrderForm(ord.id)">
+                                                    <i class="fa fa-external-link me-1"/>Abrir
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== VOUCHER / CUADRITO RESUMEN PARA WHATSAPP ==================== -->
+            <div t-if="state.voucherOrder" class="o_gem_backdrop" style="z-index: 1080;" t-on-click="closeVoucherModal">
+                <div class="card shadow-lg border-0" style="width: min(520px, 95vw);" t-on-click.stop="">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-3 pb-2 border-bottom">
+                            <div>
+                                <div class="text-uppercase small text-muted fw-semibold" t-esc="state.voucherOrder.company_name || 'CORPDIAM'"/>
+                                <h5 class="mb-0 fw-bold">Resumen de Compra</h5>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge text-bg-dark fs-6 font-monospace" t-esc="state.voucherOrder.name"/>
+                                <div class="small text-muted mt-1" t-esc="state.voucherOrder.date_order"/>
+                            </div>
+                        </div>
+                        <div class="mb-3 small">
+                            <div><strong>Cliente:</strong> <t t-esc="state.voucherOrder.partner_name"/></div>
+                            <div><strong>Asesora:</strong> <t t-esc="state.voucherOrder.user_name"/></div>
+                        </div>
+                        <table class="table table-sm small mb-3">
+                            <thead>
+                                <tr>
+                                    <th>Pieza</th>
+                                    <th>Certificado</th>
+                                    <th class="text-end">Importe</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.voucherOrder.lines" t-as="ln" t-key="ln.id">
+                                    <tr>
+                                        <td>
+                                            <strong t-esc="ln.lot_name"/>
+                                            <div class="text-muted" style="font-size:0.85em;" t-esc="ln.specs"/>
+                                        </td>
+                                        <td class="font-monospace">
+                                            <t t-if="ln.cert_number"><t t-esc="ln.lab"/> <t t-esc="ln.cert_number"/></t>
+                                            <t t-else="">—</t>
+                                        </td>
+                                        <td class="text-end fw-semibold" t-esc="fmtMoney(ln.price_subtotal)"/>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <div class="p-2 px-3 rounded bg-body-tertiary d-flex flex-column gap-1 mb-3">
+                            <div class="d-flex justify-content-between fw-bold fs-6">
+                                <span>Total</span>
+                                <span t-esc="fmtMoney(state.voucherOrder.amount_total)"/>
+                            </div>
+                            <div t-if="state.voucherOrder.amount_paid &gt; 0" class="d-flex justify-content-between small text-success">
+                                <span>Pagado</span>
+                                <span t-esc="fmtMoney(state.voucherOrder.amount_paid)"/>
+                            </div>
+                            <div t-if="state.voucherOrder.amount_due &gt; 0.01" class="d-flex justify-content-between small text-danger fw-semibold">
+                                <span>Saldo pendiente</span>
+                                <span t-esc="fmtMoney(state.voucherOrder.amount_due)"/>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 d-print-none">
+                            <a t-att-href="state.voucherOrder.pdf_url" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                <i class="fa fa-file-pdf-o me-1"/>PDF Oficial
+                            </a>
+                            <button type="button" class="btn btn-sm btn-primary" t-on-click="printVoucher">
+                                <i class="fa fa-print me-1"/>Imprimir
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" t-on-click="closeVoucherModal">Cerrar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- ==================== CARGAR COMPROBANTE DE PAGO (BLOQUE 2) ==================== -->
+            <div t-if="state.paymentModal" class="o_gem_backdrop" style="z-index: 1090;" t-on-click="closePaymentModal">
+                <div class="card shadow-lg" style="width: min(520px, 95vw);" t-on-click.stop="">
+                    <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
+                        <div class="fw-bold">
+                            <i class="fa fa-upload me-1 text-primary"/>Cargar Comprobante de Pago · <span t-esc="state.paymentModal.order_name"/>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="closePaymentModal">
+                            <i class="fa fa-times"/>
+                        </button>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="small text-muted mb-3">
+                            <strong>Cliente:</strong> <t t-esc="state.paymentModal.partner_name"/> ·
+                            <strong>Saldo:</strong> <strong class="text-danger" t-esc="fmtMoney(state.paymentModal.amount_due)"/>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold mb-1">Cuenta Bancaria / Caja</label>
+                            <select class="form-select form-select-sm" t-model="state.paymentModal.journal_id">
+                                <t t-foreach="state.paymentJournals" t-as="j" t-key="j.id">
+                                    <option t-att-value="j.id">
+                                        <t t-esc="j.name"/>
+                                        <t t-if="j.auto_iva"> (Aplica IVA 16%)</t>
+                                        <t t-else=""> (Sin IVA extra)</t>
+                                    </option>
+                                </t>
+                            </select>
+                            <div t-if="selectedPaymentJournal" class="mt-1">
+                                <span t-if="selectedPaymentJournal.auto_iva" class="badge text-bg-info">
+                                    <i class="fa fa-percent me-1"/>Esta cuenta aplica IVA 16% automático
+                                </span>
+                                <span t-else="" class="badge text-bg-secondary">
+                                    Sin IVA adicional (mantiene regla por origen)
+                                </span>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold mb-1">Monto Pagado (MXN)</label>
+                                <input type="number" step="0.01" min="0" class="form-control form-control-sm" t-model="state.paymentModal.amount"/>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold mb-1">Referencia / Folio</label>
+                                <input type="text" class="form-control form-control-sm" placeholder="Ej. SPEI 4829..." t-model="state.paymentModal.reference"/>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold mb-1">Comprobante (Foto o PDF)</label>
+                            <input type="file" accept="image/*,.pdf" class="form-control form-control-sm" t-on-change="onPaymentFileChange"/>
+                            <div t-if="state.paymentModal.file_name" class="small text-success mt-1">
+                                <i class="fa fa-paperclip me-1"/><t t-esc="state.paymentModal.file_name"/>
+                            </div>
+                        </div>
+                        <div t-if="state.isAdminIva" class="mb-3 p-2 rounded border bg-body-tertiary">
+                            <label class="form-label small fw-semibold mb-1">
+                                <i class="fa fa-shield me-1 text-warning"/>Override Admin de IVA (16%)
+                            </label>
+                            <select class="form-select form-select-sm" t-model="state.paymentModal.force_iva_mode">
+                                <option value="auto">Automático (según cuenta / origen)</option>
+                                <option value="yes">Forzar CON IVA 16%</option>
+                                <option value="no">Forzar SIN IVA (0%)</option>
+                            </select>
+                        </div>
+                        <div class="alert alert-info py-2 px-3 small mb-3">
+                            <i class="fa fa-info-circle me-1"/>
+                            La factura se creará en <strong>Borrador</strong> (sin asiento contable) y se enviará a validación de Finanzas (Brenda). Al aprobar, se confirmará automáticamente.
+                        </div>
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="button" class="btn btn-sm btn-secondary" t-on-click="closePaymentModal">Cancelar</button>
+                            <button type="button" class="btn btn-sm btn-success fw-bold" t-att-disabled="state.submitting" t-on-click="submitPaymentProof">
+                                <i t-if="state.submitting" class="fa fa-spinner fa-spin me-1"/>
+                                <i t-else="" class="fa fa-paper-plane me-1"/>Enviar a Validación (Finanzas)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ==================== LIGHTBOX: FOTO HD / VIDEO 360° / CERTIFICADO ==================== -->
+            <div t-if="state.feedMediaModal"
+                 class="o_gem_backdrop"
+                 t-on-click="closeFeedMediaModal"
+                 style="position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:1070;display:flex;align-items:center;justify-content:center;padding:16px;">
+                <div class="card shadow-lg bg-view text-body rounded-4 overflow-hidden" style="max-width:960px;width:96%;max-height:92vh;display:flex;flex-direction:column;" t-on-click.stop="">
+                    <!-- Header -->
+                    <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span t-attf-class="badge rounded-pill #{feedProviderBadge(state.feedMediaModal.item.source_code)}" t-esc="state.feedMediaModal.item.supplier_name"/>
+                            <strong class="fs-6">
+                                <t t-esc="state.feedMediaModal.item.shape"/>
+                                <t t-if="state.feedMediaModal.item.carat"> · <t t-esc="state.feedMediaModal.item.carat.toFixed(2)"/> ct</t>
+                            </strong>
+                            <span class="small text-muted font-monospace" t-esc="state.feedMediaModal.item.supplier_sku"/>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="btn-group btn-group-sm">
+                                <button t-if="state.feedMediaModal.item.photo_url" type="button"
+                                        t-attf-class="btn #{state.feedMediaModal.tab === 'photo' ? 'btn-dark' : 'btn-outline-secondary'}"
+                                        t-on-click="() => this.setLightboxTab('photo')">
+                                    <i class="fa fa-image me-1"/>Foto HD
+                                </button>
+                                <button t-if="state.feedMediaModal.item.video_url" type="button"
+                                        t-attf-class="btn #{state.feedMediaModal.tab === 'video' ? 'btn-primary' : 'btn-outline-secondary'}"
+                                        t-on-click="() => this.setLightboxTab('video')">
+                                    <i class="fa fa-play me-1"/>Video 360°
+                                </button>
+                                <button t-if="state.feedMediaModal.item.cert_url" type="button"
+                                        t-attf-class="btn #{state.feedMediaModal.tab === 'cert' ? 'btn-danger' : 'btn-outline-secondary'}"
+                                        t-on-click="() => this.setLightboxTab('cert')">
+                                    <i class="fa fa-file-pdf-o me-1"/>Certificado
+                                </button>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" style="width:30px;height:30px;padding:0;" t-on-click="closeFeedMediaModal">
+                                <i class="fa fa-times"/>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Media Stage -->
+                    <div class="card-body p-0 position-relative d-flex align-items-center justify-content-center overflow-auto" style="min-height: 440px; max-height: 68vh; background: #0f172a;">
+                        <!-- Smooth Loading Overlay while external 360° server streams -->
+                        <div t-if="state.feedMediaModal.mediaLoading"
+                             class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white"
+                             style="background: rgba(15, 23, 42, 0.88); z-index: 5; pointer-events: none;">
+                            <i class="fa fa-spinner fa-spin fa-2x text-info mb-2"/>
+                            <div class="fw-semibold small">Cargando vista del proveedor externo...</div>
+                            <div class="text-white-50 mt-1" style="font-size: 11px;">Los visores 360° externos pueden tardar unos segundos</div>
+                        </div>
+
+                        <!-- TAB: PHOTO -->
+                        <t t-if="state.feedMediaModal.tab === 'photo'">
+                            <img t-if="state.feedMediaModal.item.photo_url"
+                                 t-att-src="state.feedMediaModal.item.photo_url"
+                                 t-att-alt="state.feedMediaModal.item.shape"
+                                 style="max-width:100%;max-height:66vh;object-fit:contain;background:#ffffff;border-radius:8px;"/>
+                            <div t-else="" class="text-center text-white-50 p-5">
+                                <i class="fa fa-diamond fa-4x mb-2 opacity-50"/>
+                                <div>Sin fotografía disponible para esta pieza.</div>
+                            </div>
+                        </t>
+
+                        <!-- TAB: VIDEO 360 -->
+                        <t t-elif="state.feedMediaModal.tab === 'video'">
+                            <video t-if="isDirectVideoUrl(state.feedMediaModal.item.video_url)"
+                                   t-att-src="state.feedMediaModal.item.video_url"
+                                   preload="auto" muted="muted"
+                                   controls="controls" autoplay="autoplay" loop="loop" playsinline="playsinline"
+                                   t-on-canplay="onLightboxMediaLoaded"
+                                   t-on-loadeddata="onLightboxMediaLoaded"
+                                   t-on-error="onLightboxMediaLoaded"
+                                   style="width:100%;max-height:66vh;background:#000;"/>
+                            <iframe t-elif="state.feedMediaModal.item.video_url"
+                                    t-att-src="state.feedMediaModal.item.video_url"
+                                    allow="autoplay; fullscreen"
+                                    t-on-load="onLightboxMediaLoaded"
+                                    style="width:100%;height:64vh;border:0;background:#ffffff;"/>
+                            <div t-else="" class="text-center text-white-50 p-5">Sin video disponible.</div>
+                        </t>
+
+                        <!-- TAB: CERT -->
+                        <t t-elif="state.feedMediaModal.tab === 'cert'">
+                            <img t-if="isDirectImageUrl(state.feedMediaModal.item.cert_url)"
+                                 t-att-src="state.feedMediaModal.item.cert_url"
+                                 t-on-load="onLightboxMediaLoaded"
+                                 t-on-error="onLightboxMediaLoaded"
+                                 style="max-width:100%;max-height:66vh;object-fit:contain;background:#ffffff;"/>
+                            <div t-elif="isIframeBlockedCertUrl(state.feedMediaModal.item.cert_url)"
+                                 class="text-center text-white p-5">
+                                <div class="mb-3">
+                                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger bg-opacity-25 text-danger" style="width:68px;height:68px;">
+                                        <i class="fa fa-certificate fa-2x"/>
+                                    </span>
+                                </div>
+                                <h5 class="fw-bold mb-1">Certificado Oficial <t t-esc="state.feedMediaModal.item.lab || 'Laboratorio'"/></h5>
+                                <div t-if="state.feedMediaModal.item.cert_number" class="font-monospace fs-5 text-info mb-2" t-esc="state.feedMediaModal.item.cert_number"/>
+                                <div class="small text-white-50 mb-4" style="max-width:420px;margin:0 auto;">
+                                    Por política de seguridad del laboratorio (IGI / GIA), el certificado oficial se abre en su portal directo.
+                                </div>
+                                <a t-att-href="state.feedMediaModal.item.cert_url" target="_blank" rel="noopener noreferrer"
+                                   class="btn btn-danger rounded-pill px-4 py-2 fw-bold shadow">
+                                    <i class="fa fa-external-link me-2"/>Abrir Certificado Oficial
+                                </a>
+                            </div>
+                            <iframe t-elif="state.feedMediaModal.item.cert_url"
+                                    t-att-src="state.feedMediaModal.item.cert_url"
+                                    t-on-load="onLightboxMediaLoaded"
+                                    style="width:100%;height:64vh;border:0;background:#ffffff;"/>
+                            <div t-else="" class="text-center text-white-50 p-5">Sin certificado enlazado.</div>
+                        </t>
+                    </div>
+
+                    <!-- Footer with Specs, External Link Fallback & Add to Cart -->
+                    <div class="card-footer py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2 small">
+                            <span t-if="state.feedMediaModal.isCatalogLot" class="fw-bold fs-6 text-primary" t-esc="fmtSalePrice(state.feedMediaModal.item.price_mxn_display)"/>
+                            <span t-else="" class="fw-bold fs-6 text-primary" t-esc="fmtUsd(state.feedMediaModal.item.price_usd)"/>
+                            <span t-if="state.feedMediaModal.item.color" class="o_gem_feed_spec_chip">Color: <t t-esc="state.feedMediaModal.item.color"/></span>
+                            <span t-if="state.feedMediaModal.item.clarity" class="o_gem_feed_spec_chip"><t t-esc="state.feedMediaModal.item.clarity"/></span>
+                            <span t-if="state.feedMediaModal.item.cert_number" class="o_gem_feed_spec_chip font-monospace"><t t-esc="state.feedMediaModal.item.lab"/> <t t-esc="state.feedMediaModal.item.cert_number"/></span>
+                            <span t-if="state.feedMediaModal.item.measurements" class="text-muted"><t t-esc="state.feedMediaModal.item.measurements"/></span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <a t-if="state.feedMediaModal.tab === 'photo' &amp;&amp; state.feedMediaModal.item.photo_url"
+                               t-att-href="state.feedMediaModal.item.photo_url" target="_blank" rel="noopener noreferrer"
+                               class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                                <i class="fa fa-external-link me-1"/>Abrir aparte
+                            </a>
+                            <a t-if="state.feedMediaModal.tab === 'video' &amp;&amp; state.feedMediaModal.item.video_url"
+                               t-att-href="state.feedMediaModal.item.video_url" target="_blank" rel="noopener noreferrer"
+                               class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                                <i class="fa fa-external-link me-1"/>Abrir aparte
+                            </a>
+                            <a t-if="state.feedMediaModal.tab === 'cert' &amp;&amp; state.feedMediaModal.item.cert_url"
+                               t-att-href="state.feedMediaModal.item.cert_url" target="_blank" rel="noopener noreferrer"
+                               class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                                <i class="fa fa-external-link me-1"/>Abrir aparte
+                            </a>
+                            <button t-if="state.feedMediaModal.isCatalogLot"
+                                    type="button"
+                                    class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                    t-on-click="() => { const r = state.feedMediaModal.rawLot; this.closeFeedMediaModal(); this.openDetail(r); }">
+                                <i class="fa fa-eye me-1"/>Ver Ficha
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold"
+                                    t-att-disabled="state.submitting"
+                                    t-on-click="onLightboxAddToCart">
+                                <i class="fa fa-plus me-1"/>Al Carrito
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </t>
+</templates>

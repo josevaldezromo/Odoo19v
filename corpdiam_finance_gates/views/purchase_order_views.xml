@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_order_form_inherit_corpdiam_finance_gates" model="ir.ui.view">
+        <field name="name">purchase.order.form.corpdiam.finance.gates</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <!-- Botones para Compras (cero callejones sin salida) -->
+                <button name="action_open_finance_purchase_exception_wizard"
+                        string="Solicitar Excepción de Compra"
+                        type="object"
+                        class="btn-warning"
+                        invisible="not finance_gates_enabled or not finance_missing_auth_sales or finance_missing_has_pending_approval or state == 'cancel'"/>
+                <button name="action_finance_remind_purchase_approvers"
+                        string="Recordar a Finanzas"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="not finance_gates_enabled or not finance_missing_auth_sales or not finance_missing_has_pending_approval or state == 'cancel'"/>
+                <!-- Botones de 1 clic para Finanzas / Aprobador -->
+                <button name="action_finance_quick_approve_purchase"
+                        string="Autorizar Compra (Finanzas)"
+                        type="object"
+                        class="btn-success"
+                        groups="corpdiam_finance_gates.group_finance_gates_approver"
+                        invisible="not finance_gates_enabled or not finance_missing_auth_sales or state == 'cancel'"/>
+                <button name="action_finance_quick_approve_reapproval"
+                        string="Re-aprobar Costo (Finanzas)"
+                        type="object"
+                        class="btn-success"
+                        groups="corpdiam_finance_gates.group_finance_gates_approver"
+                        invisible="not finance_gates_enabled or not finance_reapproval_pending"/>
+                <button name="action_finance_quick_refuse_reapproval"
+                        string="Rechazar Cambio de Costo"
+                        type="object"
+                        class="btn-outline-danger"
+                        groups="corpdiam_finance_gates.group_finance_gates_approver"
+                        invisible="not finance_gates_enabled or not finance_reapproval_pending"/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <field name="finance_gates_enabled" invisible="1"/>
+                <field name="finance_purchase_authorized_ok" invisible="1"/>
+                <field name="finance_missing_has_pending_approval" invisible="1"/>
+                <field name="finance_reapproval_pending" invisible="1"/>
+            </xpath>
+            <xpath expr="//sheet/div[@name='button_box']" position="after">
+                <div class="alert alert-warning" role="alert"
+                     invisible="not finance_gates_enabled or not finance_missing_auth_sales or finance_missing_has_pending_approval">
+                    <strong>Compuerta Financiera:</strong> En espera de autorización de Finanzas para:
+                    <field name="finance_missing_auth_sales" readonly="1" nolabel="1" class="ms-1"/>.
+                    Usa <strong>«Solicitar Excepción de Compra»</strong> para enviar aviso inmediato a Aprobaciones.
+                </div>
+                <div class="alert alert-info" role="alert"
+                     invisible="not finance_gates_enabled or not finance_missing_auth_sales or not finance_missing_has_pending_approval">
+                    <strong>Solicitud enviada a Finanzas:</strong> Esperando autorización de compra para:
+                    <field name="finance_missing_auth_sales" readonly="1" nolabel="1" class="ms-1"/>.
+                </div>
+                <div class="alert alert-info" role="alert"
+                     invisible="not finance_gates_enabled or not finance_reapproval_pending">
+                    <strong>Re-aprobación Pendiente:</strong> Se detectaron cambios posteriores a la confirmación. Finanzas debe re-aprobar el nuevo costo.
+                </div>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_finance_reapprovals"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-refresh"
+                        groups="corpdiam_finance_gates.group_finance_gates_user"
+                        invisible="finance_reapproval_count == 0">
+                    <field name="finance_reapproval_count" widget="statinfo" string="Re-aprob. Fin."/>
+                </button>
+            </xpath>
+            <xpath expr="//group[@name='other_info']" position="inside">
+                <field name="finance_origin_sale_order_id"
+                       invisible="not finance_gates_enabled"/>
+                <field name="finance_purchase_authorized_ok"
+                       readonly="1"
+                       invisible="not finance_gates_enabled"/>
+                <field name="finance_approved_total"
+                       readonly="1"
+                       invisible="not finance_gates_enabled or state != 'purchase'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_workshop_calendar" model="ir.ui.view">
+        <field name="name">res.config.settings.workshop.calendar</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="corpdiam_folio.res_config_settings_view_form_folio"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='corpdiam_workshop_company']" position="inside">
+                <setting id="workshop_calendar_enabled" company_dependent="1"
+                         help="Cupo por día (contado por la meta interna), planeación fija de quien planea y plan por joyero. Se configura en la empresa Taller.">
+                    <field name="workshop_calendar_enabled"/>
+                    <div class="mt-2" invisible="not workshop_calendar_enabled">
+                        <div><field name="workshop_cap_fabrication" class="o_light_label" style="width: 3rem;"/> fabricaciones por día
+                            (saturado desde <field name="workshop_cap_saturated" class="o_light_label" style="width: 3rem;"/>)</div>
+                        <div><field name="workshop_cap_service" class="o_light_label" style="width: 3rem;"/> servicios por día</div>
+                    </div>
+                </setting>
+                <setting id="workshop_lead_days_enabled" company_dependent="1"
+                         help="Al autorizar se propone el taller del tipo de trabajo y la meta interna a sus días de programación (Folios > Configuración > Tipos de trabajo y Talleres). Exprés no cambia.">
+                    <field name="workshop_lead_days_enabled"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,49 @@
+// Desarrollado por Carolina Ruiz (Corpdiam).
+$wavail-dark: $o-webclient-color-scheme == dark; // se compila para modo claro y oscuro
+.o_wavail {
+    border: 1px solid $border-color;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    max-width: 460px;
+    .o_wavail_head { margin-bottom: 6px; }
+    .o_wavail_grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+    }
+    .o_wavail_wd { text-align: center; font-size: 11px; color: $text-muted; font-weight: 600; }
+    .o_wavail_day {
+        position: relative;
+        height: 40px;
+        border-radius: 6px;
+        border: 1px solid $border-color;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        line-height: 1.1;
+        user-select: none;
+        &:hover { box-shadow: 0 0 0 2px rgba($primary, .35); }
+    }
+    .o_wavail_num { font-weight: 600; }
+    .o_wavail_month { font-size: 10px; text-transform: uppercase; opacity: .75; }
+    .o_wavail_bolt { position: absolute; top: 2px; right: 3px; font-size: 9px; opacity: .6; }
+    .o_wavail_free { background: $o-view-background-color; }
+    .o_wavail_filling { background: if($wavail-dark, rgba(240, 211, 107, 0.2), #fff3c4); border-color: if($wavail-dark, rgba(240, 211, 107, 0.55), #f0d36b); }
+    .o_wavail_full, .o_wavail_express { background: if($wavail-dark, $o-gray-300, #d9d9d9); border-color: if($wavail-dark, $o-gray-400, #c4c4c4); color: if($wavail-dark, $o-gray-700, #6b6b6b); }
+    .o_wavail_closed { background: if($wavail-dark, $o-gray-100, #ececec); color: if($wavail-dark, $o-gray-500, #b0b0b0); cursor: default; &:hover { box-shadow: none; } }
+    .o_wavail_selected { box-shadow: 0 0 0 2px $primary !important; font-weight: 700; }
+    .o_wavail_legend {
+        display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; color: $text-muted;
+        span { display: inline-flex; align-items: center; }
+    }
+    .o_wavail_dot {
+        display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px;
+        border: 1px solid $border-color;
+    }
+    .o_wavail_pick { margin-top: 8px; padding: 6px 8px; border-radius: 6px; background: if($wavail-dark, rgba(43, 148, 103, 0.18), #eef6ee); }
+    .o_wavail_pick_filling { background: if($wavail-dark, rgba(240, 211, 107, 0.2), #fff3c4); }
+    .o_wavail_pick_full, .o_wavail_pick_express { background: if($wavail-dark, rgba(207, 70, 70, 0.2), #fde2e1); }
+}

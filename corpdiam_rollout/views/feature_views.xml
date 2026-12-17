@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Por función -->
+    <record id="corpdiam_feature_view_list" model="ir.ui.view">
+        <field name="name">corpdiam.feature.list</field>
+        <field name="model">corpdiam.feature</field>
+        <field name="arch" type="xml">
+            <list string="Funciones de Corpdiam" create="0">
+                <header>
+                    <button name="action_fill_companies" type="object" string="Poner renglón por empresa (con lo de hoy)"
+                            help="Crea los renglones que falten con lo que está encendido hoy. No cambia nada de la operación."/>
+                </header>
+                <field name="sequence" widget="handle"/>
+                <field name="area"/>
+                <field name="name"/>
+                <field name="today_label"/>
+                <field name="module" optional="hide"/>
+                <field name="module_installed" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="corpdiam_feature_view_form" model="ir.ui.view">
+        <field name="name">corpdiam.feature.form</field>
+        <field name="model">corpdiam.feature</field>
+        <field name="arch" type="xml">
+            <form string="Función de Corpdiam" create="0">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <div class="text-muted mb-3"><field name="description" nolabel="1"/></div>
+                    <div class="alert alert-info" role="status" invisible="not module_installed">
+                        Sin renglón para una empresa, todo sigue como hoy. Hoy está encendida en:
+                        <b><field name="today_label" class="d-inline"/></b>
+                    </div>
+                    <div class="alert alert-warning" role="status" invisible="module_installed">
+                        El módulo de esta función no está instalado en esta base: los renglones no hacen nada.
+                    </div>
+                    <field name="line_ids" context="{'default_feature_id': id}">
+                        <list editable="bottom">
+                            <field name="company_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="mode" widget="radio" options="{'horizontal': true}"/>
+                            <field name="allow_pilot" column_invisible="1"/>
+                            <field name="user_ids" widget="many2many_tags_avatar"
+                                   invisible="mode != 'pilot'" required="mode == 'pilot'"
+                                   options="{'no_create': True}"/>
+                            <field name="note" optional="show"/>
+                        </list>
+                    </field>
+                    <group string="Técnico" groups="base.group_no_one">
+                        <field name="code"/>
+                        <field name="area"/>
+                        <field name="module"/>
+                        <field name="company_field"/>
+                        <field name="allow_pilot"/>
+                        <field name="menu_xmlids"/>
+                        <field name="extra_menu_ids" widget="many2many_tags"/>
+                        <field name="menu_ids" widget="many2many_tags"/>
+                        <field name="module_installed"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="corpdiam_feature_view_search" model="ir.ui.view">
+        <field name="name">corpdiam.feature.search</field>
+        <field name="model">corpdiam.feature</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <group>
+                    <filter name="group_area" string="Área" context="{'group_by': 'area'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="corpdiam_feature_action" model="ir.actions.act_window">
+        <field name="name">Funciones de Corpdiam</field>
+        <field name="res_model">corpdiam.feature</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_area': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aquí se enciende cada función por empresa.</p>
+        </field>
+    </record>
+
+    <!-- Por empresa: el mapa completo -->
+    <record id="corpdiam_feature_company_view_list" model="ir.ui.view">
+        <field name="name">corpdiam.feature.company.list</field>
+        <field name="model">corpdiam.feature.company</field>
+        <field name="arch" type="xml">
+            <list string="Mapa por empresa" editable="bottom">
+                <field name="company_id" options="{'no_create': True, 'no_open': True}"/>
+                <field name="area"/>
+                <field name="feature_id" options="{'no_create': True}"/>
+                <field name="mode" widget="badge" decoration-muted="mode == 'off'"
+                       decoration-warning="mode == 'pilot'" decoration-success="mode == 'all'"/>
+                <field name="allow_pilot" column_invisible="1"/>
+                <field name="user_ids" widget="many2many_tags_avatar" invisible="mode != 'pilot'"
+                       required="mode == 'pilot'" options="{'no_create': True}"/>
+                <field name="note" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="corpdiam_feature_company_view_search" model="ir.ui.view">
+        <field name="name">corpdiam.feature.company.search</field>
+        <field name="model">corpdiam.feature.company</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="feature_id"/>
+                <field name="company_id"/>
+                <field name="user_ids" string="Persona"/>
+                <filter name="pilot" string="En piloto" domain="[('mode', '=', 'pilot')]"/>
+                <filter name="off" string="Apagadas" domain="[('mode', '=', 'off')]"/>
+                <filter name="all" string="Para todas" domain="[('mode', '=', 'all')]"/>
+                <group>
+                    <filter name="group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
+                    <filter name="group_area" string="Área" context="{'group_by': 'area'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="corpdiam_feature_company_action" model="ir.actions.act_window">
+        <field name="name">Mapa por empresa</field>
+        <field name="res_model">corpdiam.feature.company</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_company': 1, 'search_default_group_area': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aún no hay renglones: todo funciona como hoy.</p>
+            <p>En «Funciones», el botón «Poner renglón por empresa» los crea con lo que está encendido hoy.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_corpdiam_rollout_root" name="Funciones Corpdiam" parent="base.menu_administration"
+              sequence="3" groups="base.group_system"/>
+    <menuitem id="menu_corpdiam_rollout_features" name="Funciones" parent="menu_corpdiam_rollout_root"
+              sequence="1" action="corpdiam_feature_action"/>
+    <menuitem id="menu_corpdiam_rollout_map" name="Mapa por empresa" parent="menu_corpdiam_rollout_root"
+              sequence="2" action="corpdiam_feature_company_action"/>
+</odoo>

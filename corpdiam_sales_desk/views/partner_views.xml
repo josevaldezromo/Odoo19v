@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Ficha de clienta, con el acomodo de HubSpot =====================
+         Izquierda: tarjeta con botones rápidos y «Acerca de este contacto». Centro: actividades.
+         Derecha: sus ventas (con valor, fecha y etapa) y sus pagos. -->
+    <record id="res_partner_view_form_desk" model="ir.ui.view">
+        <field name="name">res.partner.form.desk</field>
+        <field name="model">res.partner</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <form string="Clienta" class="o_cd_hub_form">
+                <field name="desk_currency_id" invisible="1"/>
+                <field name="avatar_128" invisible="1"/>
+                <field name="desk_is_manager" invisible="1"/>
+                <sheet>
+                    <div class="o_cd_hub_left">
+                        <div class="o_cd_card o_cd_record">
+                            <div class="o_cd_record_title">
+                                <field name="image_1920" widget="image" class="o_cd_avatar"
+                                       options="{'preview_image': 'avatar_128', 'size': [56, 56]}"/>
+                                <div class="min-w-0">
+                                    <h2 class="m-0"><field name="name" placeholder="Nombre completo" required="1"/></h2>
+                                    <field name="email" widget="email" placeholder="Correo" class="small"/>
+                                </div>
+                            </div>
+                            <div class="o_cd_actions">
+                                <button name="action_desk_new_sale" type="object" class="o_cd_action">
+                                    <i class="fa fa-plus" title="Nueva venta"/><span>Venta</span>
+                                </button>
+                                <button name="action_desk_sales" type="object" class="o_cd_action">
+                                    <i class="fa fa-shopping-bag" title="Ventas"/><span>Ventas</span>
+                                </button>
+                                <button name="action_desk_schedule_activity" type="object" class="o_cd_action">
+                                    <i class="fa fa-calendar-check-o" title="Tarea"/><span>Tarea</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="o_cd_card">
+                            <div class="o_cd_card_head"><span>Acerca de este contacto</span></div>
+                            <div class="o_cd_props">
+                                <label for="name" string="Nombre"/>
+                                <field name="name" required="1"/>
+                                <label for="phone" string="Número de móvil"/>
+                                <field name="phone" widget="phone"/>
+                                <label for="email" string="Correo"/>
+                                <field name="email" widget="email"/>
+                                <label for="desk_channel_id"/>
+                                <field name="desk_channel_id" options="{'no_create': True, 'no_open': True}"/>
+                                <label for="desk_referred_by_id"/>
+                                <field name="desk_referred_by_id" options="{'no_create': True}"/>
+                                <label for="user_id" string="Propietaria del contacto"/>
+                                <field name="user_id" widget="many2one_avatar_user" options="{'no_create': True}"
+                                       readonly="not desk_is_manager"/>
+                                <label for="desk_piece_id"/>
+                                <field name="desk_piece_id" options="{'no_create': True, 'no_open': True}"/>
+                                <label for="desk_instagram"/>
+                                <field name="desk_instagram"/>
+                                <label for="desk_identifier"/>
+                                <field name="desk_identifier"/>
+                                <label for="desk_last_sale_date"/>
+                                <field name="desk_last_sale_date"/>
+                            </div>
+                        </div>
+                        <div class="o_cd_card">
+                            <div class="o_cd_card_head"><span>Dirección y datos fiscales</span></div>
+                            <div class="o_cd_props">
+                                <label for="street" string="Calle"/>
+                                <field name="street"/>
+                                <label for="city" string="Ciudad"/>
+                                <field name="city"/>
+                                <label for="state_id" string="Estado"/>
+                                <field name="state_id" options="{'no_create': True}"/>
+                                <label for="zip" string="C.P."/>
+                                <field name="zip"/>
+                                <label for="country_id" string="País"/>
+                                <field name="country_id" options="{'no_create': True}"/>
+                                <label for="vat" string="RFC"/>
+                                <field name="vat"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <chatter/>
+
+                    <div class="o_cd_hub_right">
+                        <div class="o_cd_card">
+                            <div class="o_cd_card_head">
+                                <span>Ventas (<field name="desk_sale_count" class="d-inline"/>)</span>
+                                <button name="action_desk_new_sale" type="object" class="btn btn-link p-0" string="+ Agregar"/>
+                            </div>
+                            <div class="small text-muted px-1 pb-1">
+                                Vendido <field name="desk_sale_total" widget="monetary" class="d-inline"
+                                               options="{'currency_field': 'desk_currency_id'}"/>
+                            </div>
+                            <field name="desk_sale_ids" mode="kanban" readonly="1" nolabel="1" class="o_cd_assoc_list">
+                                <kanban can_open="0" class="o_cd_mini_kanban" default_order="date_order desc">
+                                    <field name="currency_id"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <a name="action_desk_open" type="object" class="fw-semibold">
+                                                <field name="desk_title"/>
+                                            </a>
+                                            <div class="small"><span class="text-muted">Valor:</span>
+                                                <field name="amount_total" widget="monetary"/></div>
+                                            <div class="small"><span class="text-muted">Fecha:</span>
+                                                <field name="date_order" widget="date"/></div>
+                                            <div class="small"><span class="text-muted">Etapa:</span>
+                                                <field name="desk_stage" widget="badge"
+                                                       decoration-success="desk_stage == 'delivered'"
+                                                       decoration-info="desk_stage in ('ready', 'in_transit', 'released')"
+                                                       decoration-warning="desk_stage in ('new', 'payment')"/></div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </div>
+                        <div class="o_cd_card">
+                            <div class="o_cd_card_head"><span>Pagos (<field name="desk_payment_count" class="d-inline"/>)</span></div>
+                            <field name="desk_payment_ids" mode="kanban" readonly="1" nolabel="1" class="o_cd_assoc_list">
+                                <kanban can_open="0" class="o_cd_mini_kanban" default_order="date desc">
+                                    <field name="currency_id"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <div class="d-flex justify-content-between">
+                                                <field name="amount" widget="monetary" class="fw-semibold text-primary"/>
+                                                <field name="state" widget="badge" decoration-success="state == 'confirmed'"
+                                                       decoration-warning="state == 'pending'" decoration-danger="state == 'rejected'"/>
+                                            </div>
+                                            <div class="small text-muted"><field name="date"/> · <field name="order_id"/></div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="res_partner_view_list_desk" model="ir.ui.view">
+        <field name="name">res.partner.list.desk</field>
+        <field name="model">res.partner</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <list string="Mis clientes">
+                <field name="name"/>
+                <field name="phone"/>
+                <field name="email" optional="show"/>
+                <field name="desk_channel_id" optional="show"/>
+                <field name="desk_piece_id" optional="show"/>
+                <field name="desk_sale_count"/>
+                <field name="desk_last_sale_date" optional="show"/>
+                <field name="user_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="res_partner_view_search_desk" model="ir.ui.view">
+        <field name="name">res.partner.search.desk</field>
+        <field name="model">res.partner</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="display_name" string="Clienta, correo o teléfono"
+                       filter_domain="[('display_name', 'ilike', self)]"/>
+                <field name="desk_channel_id"/>
+                <field name="desk_piece_id"/>
+                <field name="user_id" string="Vendedora"/>
+                <filter name="with_sales" string="Ya compraron" domain="[('sale_order_ids.state', '=', 'sale')]"/>
+                <group>
+                    <filter name="group_seller" string="Vendedora" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_channel" string="Canal" context="{'group_by': 'desk_channel_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- En el buscador normal de Contactos también se encuentra por teléfono. -->
+    <record id="view_res_partner_filter_desk_phone" model="ir.ui.view">
+        <field name="name">res.partner.search.desk.phone</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="desk_phone_digits" string="Teléfono"
+                       filter_domain="[('display_name', 'ilike', self)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_partner_action_desk_clients" model="ir.actions.act_window">
+        <field name="name">Mis clientes</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="res_partner_view_search_desk"/>
+        <field name="context">{'desk_clients_scope': 1, 'default_user_id': uid}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('res_partner_view_list_desk')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('res_partner_view_form_desk')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no tienes clientes</p>
+            <p>Se dan de alta solos en «Nueva venta», o la gerente los importa de HubSpot.</p>
+        </field>
+    </record>
+
+    <!-- Usuarios: vendedoras que atiende la asistente. -->
+    <record id="view_users_form_desk_sellers" model="ir.ui.view">
+        <field name="name">res.users.form.desk.sellers</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Mis ventas" name="desk">
+                    <group>
+                        <field name="desk_seller_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Histórico compacto: los folios seleccionados en la lista, uno por renglón, con la descripción
+         en una línea. Hoja carta horizontal para que quepan más columnas. -->
+    <record id="paperformat_folio_landscape" model="report.paperformat">
+        <field name="name">Folios · carta horizontal</field>
+        <field name="format">Letter</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">10</field>
+        <field name="margin_left">8</field>
+        <field name="margin_right">8</field>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_folio_history" model="ir.actions.report">
+        <field name="name">Histórico compacto</field>
+        <field name="model">folio.folio</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">corpdiam_folio.report_folio_history</field>
+        <field name="report_file">corpdiam_folio.report_folio_history</field>
+        <field name="print_report_name">'Folios %s' % time.strftime('%Y-%m-%d')</field>
+        <field name="paperformat_id" ref="paperformat_folio_landscape"/>
+        <field name="binding_model_id" ref="model_folio_folio"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_folio_history">
+        <t t-call="web.html_container">
+            <t t-call="web.basic_layout">
+                <div class="page" style="font-size: 10px;">
+                    <h4 style="margin: 0 0 6px 0;">Folios · <t t-out="len(docs)"/>
+                        <span style="color: #777; font-weight: normal;"> · impreso el
+                            <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M')"/></span>
+                    </h4>
+                    <table class="table table-sm table-bordered" style="width: 100%;">
+                        <thead>
+                            <tr style="background: #eef2f6;">
+                                <th style="width: 7%;">Folio</th>
+                                <th style="width: 9%;">Empresa</th>
+                                <th>Pieza</th>
+                                <th style="width: 10%;">Etapa</th>
+                                <th style="width: 8%;">Taller</th>
+                                <th style="width: 7%;">Compromiso</th>
+                                <th style="width: 7%;">Entregado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="docs.sorted(lambda f: f.code or '')" t-as="doc">
+                                <td><b t-out="doc.code"/><t t-if="doc.is_express"> <span style="color: #cf4646;">EXPRÉS</span></t></td>
+                                <td t-out="doc.company_id.name"/>
+                                <td t-out="doc.summary or '—'"/>
+                                <td t-out="doc.stage_id.name"/>
+                                <td t-out="doc.workshop_id.name or ''"/>
+                                <td t-out="doc.commitment_date and doc.commitment_date.strftime('%d/%m/%Y') or ''"/>
+                                <td t-out="doc.delivered_date and doc.delivered_date.strftime('%d/%m/%Y') or ''"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

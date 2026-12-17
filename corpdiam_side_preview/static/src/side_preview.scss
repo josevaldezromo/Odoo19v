@@ -1,0 +1,283 @@
+// Desarrollado por Carolina Ruiz (Corpdiam).
+// Vista rápida como hoja flotante: ocupa todo el alto de la pantalla a la derecha, con esquinas
+// redondeadas, y oscurece un poco lo de atrás para que resalte (sin aplastar la lista).
+
+$sp-radius: 18px;
+$sp-gap: 12px;
+$sp-ease: cubic-bezier(0.32, 0.72, 0, 1);   // curva suave tipo «resorte»
+$sp-bg: $o-view-background-color;
+$sp-text: $o-main-text-color;
+$sp-muted: rgba($o-main-text-color, 0.55);
+$sp-hairline: rgba($o-main-text-color, 0.09);
+$sp-fill: rgba($o-main-text-color, 0.06);
+$sp-fill-hover: rgba($o-main-text-color, 0.11);
+
+// Encima de la barra de menús, debajo de las ventanas de Odoo (asistentes, confirmaciones).
+.o_side_preview_backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    background: rgba(10, 12, 16, 0.16);
+    animation: o_sp_fade 0.25s ease-out both;
+}
+
+.o_side_preview {
+    position: fixed;
+    z-index: 1041;
+    top: $sp-gap;
+    right: $sp-gap;
+    bottom: $sp-gap;
+    width: clamp(480px, 46vw, 880px);
+    max-width: calc(100vw - #{2 * $sp-gap});
+    border-radius: $sp-radius;
+    overflow: hidden;
+    background: $sp-bg;
+    color: $sp-text;
+    box-shadow: 0 0 0 1px $sp-hairline, 0 12px 28px rgba(0, 0, 0, 0.12), 0 32px 80px rgba(0, 0, 0, 0.22);
+    animation: o_sp_slide 0.38s $sp-ease both;
+
+    .o_side_preview_header {
+        position: relative;
+        z-index: 2;
+        min-height: 56px;
+        padding: 10px 12px 10px 14px;
+        border-bottom: 1px solid $sp-hairline;
+        background: rgba($sp-bg, 0.82);
+        backdrop-filter: saturate(180%) blur(20px);
+    }
+
+    .o_side_preview_position {
+        margin-left: 6px;
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+        color: $sp-muted;
+    }
+
+    // Botones redondos discretos (flechas, cerrar).
+    .o_side_preview_icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: $sp-muted;
+        transition: background-color 0.15s, color 0.15s;
+
+        &:hover:not(:disabled) {
+            background: $sp-fill-hover;
+            color: $sp-text;
+        }
+        &:disabled {
+            opacity: 0.3;
+        }
+    }
+    .o_side_preview_close {
+        background: $sp-fill;
+        margin-left: 4px;
+    }
+
+    // Botones tipo píldora.
+    .o_side_preview_pill {
+        height: 32px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 999px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        white-space: nowrap;
+        transition: background-color 0.15s, filter 0.15s;
+    }
+    .o_side_preview_pill_ghost {
+        background: $sp-fill;
+        color: $sp-text;
+
+        &:hover {
+            background: $sp-fill-hover;
+        }
+    }
+    .o_side_preview_pill_primary {
+        background: $o-action;
+        color: #fff;
+
+        &:hover {
+            filter: brightness(1.08);
+        }
+    }
+
+    .o_side_preview_body {
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+
+        // El formulario dentro de la hoja: sin el ancho mínimo ni los márgenes de pantalla completa.
+        .o_form_view .o_form_sheet_bg {
+            padding: 0;
+            height: auto;
+            background: transparent;
+        }
+        .o_form_view .o_form_sheet {
+            margin: 0;
+            min-width: 0;
+            max-width: none;
+            padding: 20px 28px 28px;
+            border: 0;
+            box-shadow: none;
+            background: transparent;
+        }
+        // La barra de estado del formulario, limpia y sin fondo gris; sus botones (que en pantalla
+        // completa son grandes) aquí van como píldoras del mismo tamaño.
+        .o_form_view .o_form_statusbar {
+            padding: 10px 20px;
+            gap: 6px;
+            border-bottom: 1px solid $sp-hairline;
+            background: transparent;
+
+            // Un solo renglón: si no caben, se desliza de lado (con un desvanecido al final).
+            .o_statusbar_buttons {
+                gap: 6px;
+                flex-wrap: nowrap !important;
+                overflow-x: auto;
+                scrollbar-width: none;
+                mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+            }
+            .btn {
+                flex-shrink: 0;
+                height: 30px;
+                padding: 0 12px;
+                border-radius: 999px;
+                font-size: 0.875rem;
+                font-weight: 500;
+                line-height: 30px;
+                box-shadow: none;
+            }
+            .btn-secondary,
+            .btn-light {
+                border-color: transparent;
+                background: $sp-fill;
+                &:hover {
+                    background: $sp-fill-hover;
+                }
+            }
+        }
+        // El título (folio, nombre) un poco más contenido que en pantalla completa.
+        .o_form_view .oe_title h1,
+        .o_form_view .oe_title .o_field_widget[name] .fs-1 {
+            font-size: 2.25rem;
+            letter-spacing: -0.02em;
+        }
+        // Hoja y chat uno debajo del otro, a su altura natural; la hoja es la que se desplaza.
+        .o_form_view .o_content {
+            height: auto;
+            overflow: visible;
+        }
+        .o_form_view .o_form_renderer {
+            display: block !important;
+            height: auto !important;
+        }
+        .o_form_view .o-mail-Form-chatter.o-aside {
+            width: auto;
+            max-width: none;
+            border-left: 0;
+            border-top: 1px solid $sp-hairline;
+        }
+    }
+}
+
+@keyframes o_sp_slide {
+    from {
+        transform: translateX(calc(100% + #{$sp-gap}));
+    }
+    to {
+        transform: none;
+    }
+}
+
+@keyframes o_sp_fade {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_side_preview,
+    .o_side_preview_backdrop {
+        animation: none;
+    }
+}
+
+// Botón de vista rápida en la lista y en las tarjetas: discreto, se marca al pasar el mouse.
+.o_side_preview_button {
+    opacity: 0.45;
+    transition: opacity 0.15s, color 0.15s;
+
+    &:hover,
+    &.active {
+        opacity: 1;
+        color: $o-action;
+    }
+}
+
+.o_list_renderer .o_data_row:hover .o_side_preview_button {
+    opacity: 1;
+}
+
+// El renglón que está abierto en la vista rápida queda marcado.
+.o_list_renderer .o_data_row:has(.o_side_preview_button.active) > td {
+    background-color: rgba($o-action, 0.08);
+}
+
+.o_list_renderer td.o_list_record_open_form_view:has(.o_side_preview_button) {
+    width: 2.5rem;
+}
+
+// La casilla y el botón caben juntos en la primera columna.
+.o_list_renderer .o_list_table:has(td.o_list_record_selector .o_side_preview_button) .o_list_record_selector {
+    width: 68px !important;
+    min-width: 68px;
+    white-space: nowrap;
+
+    .o-checkbox {
+        display: inline-block;
+        vertical-align: middle;
+    }
+}
+
+.o_kanban_record:has(> .o_side_preview_kanban_button) {
+    position: relative;
+}
+
+.o_side_preview_kanban_button {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 3;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    line-height: 1;
+    // Invisible hasta pasar el mouse por la tarjeta: así no se encima con el avatar u otros datos de la esquina.
+    opacity: 0 !important;
+    pointer-events: none;
+    background: $o-view-background-color;
+    border: 1px solid rgba($o-main-text-color, 0.12);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    transition: opacity 0.15s;
+}
+
+.o_kanban_record:hover > .o_side_preview_kanban_button,
+.o_kanban_record:focus-within > .o_side_preview_kanban_button,
+.o_side_preview_kanban_button.active {
+    opacity: 1 !important;
+    pointer-events: auto;
+}
+
+.o_kanban_record:has(> .o_side_preview_kanban_button.active) {
+    box-shadow: 0 0 0 2px $o-action;
+}

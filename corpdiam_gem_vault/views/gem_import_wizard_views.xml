@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corpdiam_gem_import_wizard_form" model="ir.ui.view">
+        <field name="name">corpdiam.gem.import.wizard.form</field>
+        <field name="model">corpdiam.gem.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Carga Masiva de Gemas (CSV)">
+                <div class="alert alert-info mb-3" role="alert">
+                    <strong>Columnas soportadas (CSV con encabezado):</strong><br/>
+                    <code>tipo,folio,certificado,lab,forma,quilates,color,claridad,corte,pulido,simetria,largo_mm,ancho_mm,alto_mm,costo_mxn,precio_oro,precio_aaa,ubicacion,cantidad,memo</code><br/>
+                    <span class="small">Valores de <code>tipo</code>: <code>diamond_nat</code> (001), <code>diamond_lab</code>, <code>gem</code> (002), <code>melee</code> (003), <code>jewelry</code> (004). Deja <code>folio</code> vacío para autogenerar secuencia F/G/M/J.</span>
+                </div>
+                <group>
+                    <field name="location_id"/>
+                    <field name="csv_file" filename="csv_filename"/>
+                    <field name="csv_filename" invisible="1"/>
+                </group>
+                <group>
+                    <field name="csv_text"
+                           placeholder="tipo,folio,certificado,lab,forma,quilates,color,claridad,largo_mm,ancho_mm,alto_mm,costo_mxn,precio_oro,ubicacion,cantidad,memo&#10;diamond_nat,F0101,GIA2486123456,GIA,Oval,1.52,E,VVS1,8.95,6.42,4.01,95000,145000,Caja Fuerte 1,1,0"/>
+                </group>
+                <footer>
+                    <button name="action_import_gems"
+                            string="Importar Gemas al Inventario"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_gem_import_wizard" model="ir.actions.act_window">
+        <field name="name">Carga Masiva CSV</field>
+        <field name="res_model">corpdiam.gem.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

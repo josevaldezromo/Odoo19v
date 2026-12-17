@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_corpdiam_logistics_incident" model="ir.sequence">
+            <field name="name">Incidencia Logística (INC-)</field>
+            <field name="code">corpdiam.logistics.incident</field>
+            <field name="prefix">INC-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_corpdiam_gem_loan" model="ir.sequence">
+            <field name="name">Préstamo a Cliente (PREST-)</field>
+            <field name="code">corpdiam.gem.loan</field>
+            <field name="prefix">PREST-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_corpdiam_client_shipment" model="ir.sequence">
+            <field name="name">Envío Outbound a Cliente (ENV-)</field>
+            <field name="code">corpdiam.client.shipment</field>
+            <field name="prefix">ENV-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_corpdiam_vault_movement" model="ir.sequence">
+            <field name="name">Control Seguridad Bóveda (NS-)</field>
+            <field name="code">corpdiam.vault.movement</field>
+            <field name="prefix">NS-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_corpdiam_laredo_delivery" model="ir.sequence">
+            <field name="name">Entrega Laredo (LAR-)</field>
+            <field name="code">corpdiam.laredo.delivery</field>
+            <field name="prefix">LAR-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_corpdiam_gem_hold" model="ir.sequence">
+            <field name="name">Hold / Apartado (HOLD-)</field>
+            <field name="code">corpdiam.gem.hold</field>
+            <field name="prefix">HOLD-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_corpdiam_gem_warranty" model="ir.sequence">
+            <field name="name">Garantía Proveedor (GAR-)</field>
+            <field name="code">corpdiam.gem.warranty</field>
+            <field name="prefix">GAR-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_corpdiam_internal_handover" model="ir.sequence">
+            <field name="name">Entrega Interna (ENT-)</field>
+            <field name="code">corpdiam.internal.handover</field>
+            <field name="prefix">ENT-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_corpdiam_delivery_request" model="ir.sequence">
+            <field name="name">Solicitud de Salida / Cita (SAL-)</field>
+            <field name="code">corpdiam.delivery.request</field>
+            <field name="prefix">SAL-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    
+        <record id="ir_cron_corpdiam_expired_holds_alarm" model="ir.cron">
+            <field name="name">CorpDiam: Alarma de Holds y Préstamos Vencidos a Ventas</field>
+            <field name="model_id" ref="model_corpdiam_gem_hold"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_check_expired_holds()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="active">True</field>
+        </record>
+    </data>
+</odoo>

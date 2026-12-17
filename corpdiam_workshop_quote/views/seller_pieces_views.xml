@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- «Mis piezas»: la vendedora ve solo sus piezas vendidas o por cotizar, con el estado en
+         palabras simples para decírselo a su cliente. Sin datos internos de Taller. -->
+    <record id="workshop_quote_request_view_kanban_seller" model="ir.ui.view">
+        <field name="name">workshop.quote.request.kanban.seller</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_kanban" default_group_by="seller_step" records_draggable="0" groups_draggable="0"
+                    group_create="0" group_delete="0" group_edit="0" quick_create="0" create="0"
+                    default_order="is_express desc, commitment_date asc, id desc">
+                <field name="is_express"/>
+                <field name="seller_progress"/>
+                <field name="seller_step"/>
+                <templates>
+                    <t t-name="card" class="p-0">
+                        <field name="cover_image" widget="image" class="w-100 o_workshop_card_img"
+                               options="{'img_class': 'w-100 object-fit-cover', 'size': [0, 150]}"/>
+                        <div class="p-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold fs-3">
+                                    <field name="folio_code" invisible="not folio_code"/>
+                                    <field name="sale_order_name" invisible="folio_code"/>
+                                </span>
+                                <span t-if="record.is_express.raw_value" class="badge text-bg-danger fs-6">EXPRÉS</span>
+                            </div>
+                            <field name="product_tmpl_id" class="fw-semibold"/>
+                            <div class="text-muted">
+                                <i class="fa fa-user me-1" title="Cliente"/><field name="customer_name"/>
+                                · <field name="sale_order_name"/>
+                            </div>
+                            <div class="progress mt-2 o_seller_progress" role="progressbar">
+                                <div class="progress-bar"
+                                     t-att-class="record.seller_step.raw_value == 'ready' ? 'bg-success' : 'bg-primary'"
+                                     t-attf-style="width: {{ record.seller_progress.raw_value }}%"/>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1 small">
+                                <field name="commitment_date" widget="remaining_days"/>
+                                <span class="text-muted" invisible="not last_update">
+                                    <i class="fa fa-clock-o me-1" title="Actualizado"/><field name="last_update" widget="relative_time"/>
+                                </span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_view_list_seller" model="ir.ui.view">
+        <field name="name">workshop.quote.request.list.seller</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <list string="Mis piezas" create="0" decoration-success="seller_step == 'ready'">
+                <field name="folio_code" class="fw-bold"/>
+                <field name="sale_order_name"/>
+                <field name="customer_name"/>
+                <field name="product_tmpl_id"/>
+                <field name="seller_step" widget="badge" decoration-success="seller_step == 'ready'"
+                       decoration-info="seller_step in ('design', 'production', 'quality')"
+                       decoration-warning="seller_step in ('quote', 'preparing')"/>
+                <field name="commitment_date" widget="remaining_days"/>
+                <field name="last_update" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_view_form_seller" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.seller</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <form string="Mi pieza" create="0" delete="0" duplicate="0" edit="0">
+                <header>
+                    <button name="action_open_sale_order" type="object" icon="fa-file-text-o"
+                            string="Ver mi cotización" class="btn-secondary"/>
+                    <field name="state" invisible="1"/>
+                    <field name="folio_id" invisible="1"/>
+                </header>
+                <sheet>
+                    <field name="is_express" invisible="1"/>
+                    <div class="o_cd_corner" invisible="not is_express"><span class="o_cd_pill o_cd_pill_danger"><i class="fa fa-bolt me-1" title="Exprés"/>Exprés</span></div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="folio_code" readonly="1" invisible="not folio_code"/>
+                            <field name="sale_order_name" readonly="1" invisible="folio_code"/>
+                        </h1>
+                        <h3><field name="product_tmpl_id" readonly="1" options="{'no_open': True}"/></h3>
+                    </div>
+                    <div class="o_cd_notice alert alert-light border my-3 p-3" role="status">
+                        <div class="fs-4 fw-bold mb-2">
+                            <field name="seller_step" readonly="1" class="d-inline"/>
+                        </div>
+                        <field name="seller_timeline" readonly="1" nolabel="1" class="d-block"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="customer_name"/>
+                            <field name="sale_order_name" string="Venta"/>
+                            <field name="commitment_date" widget="remaining_days" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="last_update" widget="relative_time"/>
+                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Fotos y descripción" name="piece">
+                            <field name="photo_ids" widget="folio_photos" readonly="1" nolabel="1"/>
+                            <group>
+                                <group string="Lo que pediste">
+                                    <field name="notes" nolabel="1" colspan="2" readonly="1"/>
+                                </group>
+                                <group string="Opciones">
+                                    <field name="specs" nolabel="1" colspan="2" readonly="1" class="o_fab_preview"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_view_search_seller" model="ir.ui.view">
+        <field name="name">workshop.quote.request.search.seller</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <search string="Mis piezas">
+                <field name="folio_code" string="Folio"/>
+                <field name="sale_order_name" string="Venta"/>
+                <field name="sale_order_id" string="Cliente" filter_domain="[('sale_order_id.partner_id', 'ilike', self)]"/>
+                <field name="product_tmpl_id"/>
+                <field name="tag_ids" string="Estilo o etiqueta"/>
+                <filter name="active_pieces" string="En proceso" domain="[('is_archived_piece', '=', False)]"/>
+                <filter name="archive" string="Archivo (entregadas)" domain="[('is_archived_piece', '=', True)]"/>
+                <separator/>
+                <filter name="ready" string="Listas para entregar" domain="[('seller_step', '=', 'ready')]"/>
+                <filter name="express" string="Exprés" domain="[('is_express', '=', True)]"/>
+                <group>
+                    <filter name="group_step" string="Estado" context="{'group_by': 'seller_step'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_action_my_pieces" model="ir.actions.act_window">
+        <field name="name">Mis piezas</field>
+        <field name="res_model">workshop.quote.request</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('user_id', '=', uid), ('state', 'not in', ('cancel', 'lost'))]</field>
+        <field name="context">{'search_default_active_pieces': 1}</field>
+        <field name="search_view_id" ref="workshop_quote_request_view_search_seller"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('workshop_quote_request_view_kanban_seller')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('workshop_quote_request_view_list_seller')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('workshop_quote_request_view_form_seller')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aquí verás tus piezas</p>
+            <p>Cuando agregues una fabricación a una cotización con «+ Fabricación», aparece aquí con su
+               estado: cotizando, preparando, en diseño, en fabricación, en calidad y lista para entregar.</p>
+        </field>
+    </record>
+
+    <record id="folio_stage_view_form_seller_step" model="ir.ui.view">
+        <field name="name">folio.stage.form.seller.step</field>
+        <field name="model">folio.stage</field>
+        <field name="inherit_id" ref="corpdiam_folio.folio_stage_view_list"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="seller_step"/>
+            </field>
+        </field>
+    </record>
+</odoo>

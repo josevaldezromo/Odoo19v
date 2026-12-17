@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_cost_rule_view_list_reentry" model="ir.ui.view">
+        <field name="name">workshop.cost.rule.list.reentry</field>
+        <field name="model">workshop.cost.rule</field>
+        <field name="inherit_id" ref="corpdiam_workshop_costing.workshop_cost_rule_view_list"/>
+        <field name="arch" type="xml">
+            <field name="trigger" position="before">
+                <field name="applies_to"/>
+            </field>
+        </field>
+    </record>
+</odoo>

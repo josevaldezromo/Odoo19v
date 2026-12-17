@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Etapas TEMPORALES. noupdate: al actualizar el módulo no se pisan los cambios
+     que Taller haga desde Folios > Configuración > Etapas.
+     (stage_workshop, stage_done y stage_delivered conservan su id de la versión anterior;
+     la migración 19.0.1.4.0 las renombra a Producción, Calidad y Entregas.) -->
+<odoo noupdate="1">
+    <record id="stage_assigned" model="folio.stage">
+        <field name="name">Asignado</field>
+        <field name="sequence">10</field>
+        <field name="is_capture" eval="True"/>
+        <field name="color">0</field>
+    </record>
+    <record id="stage_design" model="folio.stage">
+        <field name="name">Diseño / Render</field>
+        <field name="sequence">15</field>
+        <field name="is_capture" eval="True"/>
+        <field name="color">4</field>
+    </record>
+    <record id="stage_workshop" model="folio.stage">
+        <field name="name">Producción</field>
+        <field name="sequence">20</field>
+        <field name="is_queue" eval="True"/>
+        <field name="color">2</field>
+    </record>
+    <record id="stage_fabrication" model="folio.stage">
+        <field name="name">Fabricación</field>
+        <field name="sequence">30</field>
+        <field name="is_fabrication_start" eval="True"/>
+        <field name="color">3</field>
+    </record>
+    <record id="stage_printing" model="folio.stage">
+        <field name="name">Impresión / Resina</field>
+        <field name="sequence">25</field>
+        <field name="color">5</field>
+    </record>
+    <record id="stage_casting" model="folio.stage">
+        <field name="name">Casteo</field>
+        <field name="sequence">27</field>
+        <field name="color">7</field>
+    </record>
+    <record id="stage_setting" model="folio.stage">
+        <field name="name">Montados / Engastes</field>
+        <field name="sequence">50</field>
+        <field name="color">6</field>
+    </record>
+    <record id="stage_finishing" model="folio.stage">
+        <field name="name">Acabados</field>
+        <field name="sequence">55</field>
+        <field name="color">8</field>
+    </record>
+    <record id="stage_done" model="folio.stage">
+        <field name="name">Calidad</field>
+        <field name="sequence">60</field>
+        <field name="color">9</field>
+    </record>
+    <record id="stage_delivered" model="folio.stage">
+        <field name="name">Entregas</field>
+        <field name="sequence">70</field>
+        <field name="is_final" eval="True"/>
+        <field name="color">10</field>
+    </record>
+</odoo>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_corpdiam_pct" model="ir.ui.view">
+        <field name="name">res.config.settings.corpdiam.purchase.crm.tracking</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="purchase.res_config_settings_view_form_purchase"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='purchase']" position="inside">
+                <block title="Seguimiento de Compras, CRM y Aprobaciones (CorpDiam)"
+                       name="corpdiam_purchase_crm_tracking"
+                       groups="base.group_system">
+                    <setting id="pct_companies"
+                             string="Empresas con Seguimiento Compras/CRM activo"
+                             help="Activa el seguimiento de etapas e historial de compras, Hold Proveedor, seguimiento/Hold CRM y autocompletado de aprobaciones desde Ventas únicamente para las empresas seleccionadas.">
+                        <field name="purchase_crm_tracking_company_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_open': True}"/>
+                    </setting>
+
+                    <setting id="pct_purchase_hold_note" company_dependent="1"
+                             invisible="company_id not in purchase_crm_tracking_company_ids"
+                             string="Hold Proveedor al Confirmar OC"
+                             help="Nota incluida en la actividad 'Confirmar Hold Proveedor' (vence en 1 día para el Comprador) al confirmar la orden de compra.">
+                        <div class="content-group">
+                            <div class="mt8">
+                                <label for="purchase_hold_cutoff_note" class="me-2"/>
+                                <field name="purchase_hold_cutoff_note" class="w-100"/>
+                            </div>
+                        </div>
+                    </setting>
+
+                    <setting id="pct_crm_followup" company_dependent="1"
+                             invisible="company_id not in purchase_crm_tracking_company_ids"
+                             string="Seguimiento de Cotización en CRM (72h)"
+                             help="Configura la etapa de cotización enviada y los días para la actividad automática 'Dar seguimiento' asignada al vendedor.">
+                        <div class="content-group">
+                            <div class="mt8">
+                                <label for="crm_followup_stage_name" class="me-2"/>
+                                <field name="crm_followup_stage_name"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="crm_followup_days" class="me-2"/>
+                                <field name="crm_followup_days"/>
+                            </div>
+                        </div>
+                    </setting>
+
+                    <setting id="pct_crm_hold" company_dependent="1"
+                             invisible="company_id not in purchase_crm_tracking_company_ids"
+                             string="Hold de Productos en CRM (Compras e Inventario)"
+                             help="Configura la etapa de Hold y los usuarios responsables de Compras e Inventario que recibirán las actividades 'Hold: producto por comprar'.">
+                        <div class="content-group">
+                            <div class="mt8">
+                                <label for="crm_hold_stage_name" class="me-2"/>
+                                <field name="crm_hold_stage_name"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="crm_hold_purchase_user_id" class="me-2"/>
+                                <field name="crm_hold_purchase_user_id" options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="crm_hold_inventory_user_id" class="me-2"/>
+                                <field name="crm_hold_inventory_user_id" options="{'no_create': True}"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

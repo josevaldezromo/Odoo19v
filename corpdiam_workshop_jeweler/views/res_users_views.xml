@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_users_view_list_folio_jeweler" model="ir.ui.view">
+        <field name="name">res.users.list.folio.jeweler</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="corpdiam_folio.res_users_view_list_folio"/>
+        <field name="arch" type="xml">
+            <field name="folio_role" position="after">
+                <field name="workshop_is_jeweler" widget="boolean_toggle" groups="base.group_system"/>
+            </field>
+        </field>
+    </record>
+</odoo>

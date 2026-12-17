@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Etiquetas y palabras de EJEMPLO. noupdate: los cambios que haga el administrador
+     desde Folios > Configuración > Etiquetas no se pisan al actualizar el módulo.
+     Las palabras se comparan sin acentos, sin mayúsculas y por palabra completa.
+     Evitamos palabras ambiguas: "cadena" (un dije lleva cadena), "brillante" (también es
+     un acabado), "oro" solo (no dice el color). -->
+<odoo noupdate="1">
+    <!-- Tipo de pieza -->
+    <record id="tag_ring" model="folio.tag"><field name="name">Anillo</field><field name="category">piece</field><field name="color">4</field></record>
+    <record id="rule_ring" model="folio.tag.rule"><field name="tag_id" ref="tag_ring"/><field name="keywords">anillo, anillos, sortija, sortijas, argolla, argollas, churumbela, churumbelas</field></record>
+
+    <record id="tag_earring" model="folio.tag"><field name="name">Arete</field><field name="category">piece</field><field name="color">4</field></record>
+    <record id="rule_earring" model="folio.tag.rule"><field name="tag_id" ref="tag_earring"/><field name="keywords">arete, aretes, arracada, arracadas, broquel, broqueles</field></record>
+
+    <record id="tag_necklace" model="folio.tag"><field name="name">Collar</field><field name="category">piece</field><field name="color">4</field></record>
+    <record id="rule_necklace" model="folio.tag.rule"><field name="tag_id" ref="tag_necklace"/><field name="keywords">collar, collares, gargantilla, gargantillas</field></record>
+
+    <record id="tag_bracelet" model="folio.tag"><field name="name">Pulsera</field><field name="category">piece</field><field name="color">4</field></record>
+    <record id="rule_bracelet" model="folio.tag.rule"><field name="tag_id" ref="tag_bracelet"/><field name="keywords">pulsera, pulseras, brazalete, brazaletes, esclava, esclavas</field></record>
+
+    <record id="tag_pendant" model="folio.tag"><field name="name">Dije</field><field name="category">piece</field><field name="color">4</field></record>
+    <record id="rule_pendant" model="folio.tag.rule"><field name="tag_id" ref="tag_pendant"/><field name="keywords">dije, dijes, colgante, colgantes, medalla, medallas</field></record>
+
+    <!-- Metal -->
+    <record id="tag_yellow_gold" model="folio.tag"><field name="name">Oro amarillo</field><field name="category">metal</field><field name="color">3</field></record>
+    <record id="rule_yellow_gold" model="folio.tag.rule"><field name="tag_id" ref="tag_yellow_gold"/><field name="keywords">oro amarillo</field></record>
+
+    <record id="tag_white_gold" model="folio.tag"><field name="name">Oro blanco</field><field name="category">metal</field><field name="color">3</field></record>
+    <record id="rule_white_gold" model="folio.tag.rule"><field name="tag_id" ref="tag_white_gold"/><field name="keywords">oro blanco</field></record>
+
+    <record id="tag_rose_gold" model="folio.tag"><field name="name">Oro rosa</field><field name="category">metal</field><field name="color">3</field></record>
+    <record id="rule_rose_gold" model="folio.tag.rule"><field name="tag_id" ref="tag_rose_gold"/><field name="keywords">oro rosa, oro rosado</field></record>
+
+    <record id="tag_platinum" model="folio.tag"><field name="name">Platino</field><field name="category">metal</field><field name="color">3</field></record>
+    <record id="rule_platinum" model="folio.tag.rule"><field name="tag_id" ref="tag_platinum"/><field name="keywords">platino</field></record>
+
+    <record id="tag_silver" model="folio.tag"><field name="name">Plata</field><field name="category">metal</field><field name="color">3</field></record>
+    <record id="rule_silver" model="folio.tag.rule"><field name="tag_id" ref="tag_silver"/><field name="keywords">plata, plata 925, plata ley</field></record>
+
+    <!-- Quilataje (para comparar costos históricos por estilo) -->
+    <record id="tag_10k" model="folio.tag"><field name="name">10K</field><field name="category">karat</field><field name="color">2</field></record>
+    <record id="rule_10k" model="folio.tag.rule"><field name="tag_id" ref="tag_10k"/><field name="keywords">10k, 10 k, 10kt, 10 kt, 10 kilates</field></record>
+
+    <record id="tag_14k" model="folio.tag"><field name="name">14K</field><field name="category">karat</field><field name="color">2</field></record>
+    <record id="rule_14k" model="folio.tag.rule"><field name="tag_id" ref="tag_14k"/><field name="keywords">14k, 14 k, 14kt, 14 kt, 14 kilates</field></record>
+
+    <record id="tag_18k" model="folio.tag"><field name="name">18K</field><field name="category">karat</field><field name="color">2</field></record>
+    <record id="rule_18k" model="folio.tag.rule"><field name="tag_id" ref="tag_18k"/><field name="keywords">18k, 18 k, 18kt, 18 kt, 18 kilates</field></record>
+
+    <!-- Piedra -->
+    <record id="tag_diamond" model="folio.tag"><field name="name">Diamante</field><field name="category">stone</field><field name="color">10</field></record>
+    <record id="rule_diamond" model="folio.tag.rule"><field name="tag_id" ref="tag_diamond"/><field name="keywords">diamante, diamantes</field></record>
+
+    <record id="tag_emerald" model="folio.tag"><field name="name">Esmeralda</field><field name="category">stone</field><field name="color">10</field></record>
+    <record id="rule_emerald" model="folio.tag.rule"><field name="tag_id" ref="tag_emerald"/><field name="keywords">esmeralda, esmeraldas</field></record>
+
+    <record id="tag_sapphire" model="folio.tag"><field name="name">Zafiro</field><field name="category">stone</field><field name="color">10</field></record>
+    <record id="rule_sapphire" model="folio.tag.rule"><field name="tag_id" ref="tag_sapphire"/><field name="keywords">zafiro, zafiros</field></record>
+
+    <record id="tag_ruby" model="folio.tag"><field name="name">Rubí</field><field name="category">stone</field><field name="color">10</field></record>
+    <record id="rule_ruby" model="folio.tag.rule"><field name="tag_id" ref="tag_ruby"/><field name="keywords">rubí, rubíes, rubis</field></record>
+
+    <record id="tag_pearl" model="folio.tag"><field name="name">Perla</field><field name="category">stone</field><field name="color">10</field></record>
+    <record id="rule_pearl" model="folio.tag.rule"><field name="tag_id" ref="tag_pearl"/><field name="keywords">perla, perlas</field></record>
+
+    <record id="tag_moissanite" model="folio.tag"><field name="name">Moissanita</field><field name="category">stone</field><field name="color">10</field></record>
+    <record id="rule_moissanite" model="folio.tag.rule"><field name="tag_id" ref="tag_moissanite"/><field name="keywords">moissanita, moissanitas, moisanita</field></record>
+
+    <!-- Estilo (para buscar diseños parecidos al cotizar). Solo palabras inequívocas. -->
+    <record id="tag_style_solitaire" model="folio.tag"><field name="name">Solitario</field><field name="category">style</field><field name="color">7</field></record>
+    <record id="rule_style_solitaire" model="folio.tag.rule"><field name="tag_id" ref="tag_style_solitaire"/><field name="keywords">solitario, solitaire</field></record>
+
+    <record id="tag_style_halo" model="folio.tag"><field name="name">Halo</field><field name="category">style</field><field name="color">7</field></record>
+    <record id="rule_style_halo" model="folio.tag.rule"><field name="tag_id" ref="tag_style_halo"/><field name="keywords">halo, doble halo</field></record>
+
+    <record id="tag_style_three" model="folio.tag"><field name="name">Tres piedras</field><field name="category">style</field><field name="color">7</field></record>
+    <record id="rule_style_three" model="folio.tag.rule"><field name="tag_id" ref="tag_style_three"/><field name="keywords">tres piedras, trilogia, trinity</field></record>
+
+    <record id="tag_style_eternity" model="folio.tag"><field name="name">Eternidad</field><field name="category">style</field><field name="color">7</field></record>
+    <record id="rule_style_eternity" model="folio.tag.rule"><field name="tag_id" ref="tag_style_eternity"/><field name="keywords">eternidad, eternity, media eternidad</field></record>
+
+    <record id="tag_style_pave" model="folio.tag"><field name="name">Pavé</field><field name="category">style</field><field name="color">7</field></record>
+    <record id="rule_style_pave" model="folio.tag.rule"><field name="tag_id" ref="tag_style_pave"/><field name="keywords">pave</field></record>
+
+    <record id="tag_style_toi" model="folio.tag"><field name="name">Toi et moi</field><field name="category">style</field><field name="color">7</field></record>
+    <record id="rule_style_toi" model="folio.tag.rule"><field name="tag_id" ref="tag_style_toi"/><field name="keywords">toi et moi, tu y yo</field></record>
+
+    <record id="tag_style_vintage" model="folio.tag"><field name="name">Vintage</field><field name="category">style</field><field name="color">7</field></record>
+    <record id="rule_style_vintage" model="folio.tag.rule"><field name="tag_id" ref="tag_style_vintage"/><field name="keywords">vintage, art deco, milgrain</field></record>
+</odoo>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Folios > Incidencias: lo que salió mal en Taller, por tipo y por área. Solo lectura; cada
+         renglón abre su folio. La tabla dinámica arma el reporte semanal de incidencias por área. -->
+    <record id="folio_incident_view_list" model="ir.ui.view">
+        <field name="name">folio.incident.list</field>
+        <field name="model">folio.incident</field>
+        <field name="arch" type="xml">
+            <list string="Incidencias" create="0" edit="0" delete="0" open_form_view="0"
+                  decoration-danger="kind == 'lost'" decoration-warning="kind == 'rework'">
+                <field name="date"/>
+                <field name="folio_id" widget="many2one" class="fw-bold"/>
+                <field name="kind" widget="badge" decoration-danger="kind == 'lost'"
+                       decoration-warning="kind in ('rework', 'warranty')" decoration-info="kind == 'extra'"/>
+                <field name="check_id" optional="show"/>
+                <field name="area" optional="show"/>
+                <field name="description"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="company_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="folio_incident_view_pivot" model="ir.ui.view">
+        <field name="name">folio.incident.pivot</field>
+        <field name="model">folio.incident</field>
+        <field name="arch" type="xml">
+            <pivot string="Incidencias por área" disable_linking="0">
+                <field name="area" type="row"/>
+                <field name="kind" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="folio_incident_view_search" model="ir.ui.view">
+        <field name="name">folio.incident.search</field>
+        <field name="model">folio.incident</field>
+        <field name="arch" type="xml">
+            <search string="Incidencias">
+                <field name="folio_id"/>
+                <field name="description"/>
+                <field name="workcenter_id"/>
+                <field name="user_id"/>
+                <filter name="rework" string="Retrabajos" domain="[('kind', '=', 'rework')]"/>
+                <filter name="lost" string="Material perdido o roto" domain="[('kind', '=', 'lost')]"/>
+                <filter name="extra" string="Pidió más material" domain="[('kind', '=', 'extra')]"/>
+                <filter name="warranty" string="Garantías" domain="[('kind', '=', 'warranty')]"/>
+                <separator/>
+                <filter name="this_week" string="Últimos 7 días"
+                        domain="[('date', '&gt;=', (context_today() - relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <filter name="filter_date" string="Fecha" date="date"/>
+                <group>
+                    <filter name="group_kind" string="Tipo" context="{'group_by': 'kind'}"/>
+                    <filter name="group_area" string="Área" context="{'group_by': 'area'}"/>
+                    <filter name="group_check" string="Lo detectó" context="{'group_by': 'check_id'}"/>
+                    <filter name="group_week" string="Semana" context="{'group_by': 'date:week'}"/>
+                    <filter name="group_month" string="Mes" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="folio_incident_action" model="ir.actions.act_window">
+        <field name="name">Incidencias</field>
+        <field name="res_model">folio.incident</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="search_view_id" ref="folio_incident_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin incidencias</p>
+            <p>Aquí aparecen los retrabajos (un check que no pasó), el material perdido o roto, el material
+               extra que pidió Taller y las reentradas por garantía.</p>
+        </field>
+    </record>
+
+    <menuitem id="folio_menu_incidents" name="Incidencias" parent="corpdiam_folio.folio_menu_root"
+              action="folio_incident_action" sequence="22"
+              groups="corpdiam_folio.group_folio_taller,corpdiam_sale_quote_validity.group_quote_price"/>
+</odoo>

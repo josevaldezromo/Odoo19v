@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_fabrication_wizard_form_catalog" model="ir.ui.view">
+        <field name="name">workshop.fabrication.wizard.form.catalog</field>
+        <field name="model">workshop.fabrication.wizard</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_fabrication_wizard_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='line_ids']" position="after">
+                <div invisible="not catalog_enabled or not catalog_review" class="mt-2 o_fab_catalog_review">
+                    <field name="catalog_enabled" invisible="1"/>
+                    <field name="catalog_blocked" invisible="1"/>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="fs-5 fw-bold">Revisión de Taller</span>
+                        <field name="config_code" readonly="1" invisible="not config_code"
+                               class="badge text-bg-light font-monospace"/>
+                    </div>
+                    <field name="catalog_review" readonly="1" nolabel="1"/>
+                </div>
+            </xpath>
+            <xpath expr="//button[@name='action_add']" position="attributes">
+                <attribute name="invisible">not product_tmpl_id or catalog_blocked</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

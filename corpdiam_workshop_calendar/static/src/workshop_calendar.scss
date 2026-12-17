@@ -1,0 +1,760 @@
+// Desarrollado por Carolina Ruiz (Corpdiam).
+// Calendario de Taller: limpio, con aire, colores suaves (los mismos tonos de estado que el resto de Taller).
+
+$wc-text: $o-main-text-color;
+$wc-muted: rgba($o-main-text-color, 0.55);
+$wc-hair: rgba($o-main-text-color, 0.09);
+$wc-soft: rgba($o-main-text-color, 0.035);
+$wc-accent: $o-action;
+$wc-ok: #2b9467;
+$wc-near: #c98a1e;
+$wc-danger: #cf4646;
+$wc-radius: 12px;
+
+.o_wc {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: $o-view-background-color;
+    color: $wc-text;
+    overflow: hidden;
+}
+
+// ------------------------------------------------------------------ barra
+.o_wc_bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 12px 16px;
+    border-bottom: 1px solid $wc-hair;
+}
+.o_wc_segment {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 10px;
+    background: rgba($o-main-text-color, 0.06);
+
+    button {
+        border: 0;
+        background: transparent;
+        color: $wc-muted;
+        padding: 5px 12px;
+        border-radius: 8px;
+        font-weight: 500;
+        font-size: 0.875rem;
+
+        &.active {
+            background: $o-view-background-color;
+            color: $wc-text;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+        }
+    }
+    &.o_wc_small button {
+        padding: 4px 9px;
+        font-size: 0.8125rem;
+    }
+}
+.o_wc_nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.o_wc_icon,
+.o_wc_today {
+    border: 1px solid $wc-hair;
+    background: $o-view-background-color;
+    color: $wc-text;
+    border-radius: 999px;
+    height: 30px;
+    min-width: 30px;
+    padding: 0 10px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+
+    &:hover {
+        background: $wc-soft;
+    }
+}
+.o_wc_icon {
+    padding: 0;
+}
+.o_wc_title {
+    margin-left: 8px;
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+.o_wc_filters {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+.o_wc_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid $wc-hair;
+    background: transparent;
+    color: $wc-muted;
+    border-radius: 999px;
+    padding: 3px 11px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+
+    &.active {
+        color: $wc-text;
+        background: rgba($wc-accent, 0.1);
+        border-color: rgba($wc-accent, 0.35);
+    }
+}
+.o_wc_sep {
+    width: 1px;
+    height: 18px;
+    background: $wc-hair;
+    margin: 0 2px;
+}
+.o_wc_dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: $wc-muted;
+}
+.o_wc_dot_solid {
+    background: $wc-accent;
+}
+.o_wc_dot_outline {
+    background: transparent;
+    border: 1.5px solid $wc-accent;
+}
+
+// ------------------------------------------------------------------ cuerpo
+.o_wc_body {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+    transition: opacity 0.15s;
+
+    &.o_wc_busy {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+}
+.o_wc_side {
+    flex: 0 0 240px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid $wc-hair;
+    background: $wc-soft;
+    min-height: 0;
+
+    &.o_wc_drop {
+        background: rgba($wc-accent, 0.08);
+    }
+}
+.o_wc_side_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 14px 2px;
+    font-weight: 600;
+}
+.o_wc_count {
+    min-width: 24px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgba($o-main-text-color, 0.08);
+    font-size: 0.75rem;
+    text-align: center;
+}
+.o_wc_side_hint {
+    padding: 2px 14px 10px;
+    color: $wc-muted;
+    font-size: 0.75rem;
+    line-height: 1.35;
+}
+.o_wc_side_list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 0 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.o_wc_card {
+    --wc-color: #{$wc-muted};
+    background: $o-view-background-color;
+    border: 1px solid $wc-hair;
+    box-shadow: inset 3px 0 0 var(--wc-color);
+    border-radius: 10px;
+    padding: 7px 10px 7px 12px;
+    cursor: grab;
+    transition: box-shadow 0.15s, transform 0.15s;
+
+    &:hover {
+        box-shadow: inset 3px 0 0 var(--wc-color), 0 3px 10px rgba(0, 0, 0, 0.08);
+    }
+    &:active {
+        cursor: grabbing;
+    }
+}
+.o_wc_card_top {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.o_wc_card_sub {
+    color: $wc-muted;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.o_wc_ws {
+    margin-left: auto;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: $wc-muted;
+}
+.o_wc_empty {
+    color: $wc-muted;
+    font-size: 0.8125rem;
+    text-align: center;
+    padding: 16px 0;
+}
+.o_wc_empty_big {
+    padding: 48px 16px;
+    font-size: 0.9375rem;
+}
+
+.o_wc_main {
+    flex: 1 1 auto;
+    overflow: auto;
+    padding: 12px 16px 20px;
+}
+
+// ------------------------------------------------------------------ calendario
+.o_wc_grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.72fr));
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.o_wc_head {
+    position: sticky;
+    top: -12px;
+    z-index: 2;
+    margin: -12px 0 6px;
+    padding: 12px 0 6px;
+    background: $o-view-background-color;
+}
+.o_wc_wd {
+    color: $wc-muted;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding-left: 4px;
+}
+.o_wc_day {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 118px;
+    padding: 8px;
+    border: 1px solid $wc-hair;
+    border-radius: $wc-radius;
+    background: $o-view-background-color;
+    transition: background 0.15s, box-shadow 0.15s;
+
+    &.o_wc_weekend {
+        background: $wc-soft;
+    }
+    &.o_wc_past {
+        opacity: 0.62;
+    }
+    &.o_wc_today_cell {
+        border-color: rgba($wc-accent, 0.6);
+        box-shadow: 0 0 0 2px rgba($wc-accent, 0.18);
+
+        .o_wc_num {
+            color: $wc-accent;
+        }
+    }
+    &.o_wc_drop {
+        background: rgba($wc-accent, 0.08);
+        border-color: $wc-accent;
+    }
+}
+.o_wc_day_head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+}
+.o_wc_num {
+    font-size: 1.0625rem;
+    font-weight: 600;
+
+    small {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: $wc-muted;
+    }
+}
+.o_wc_load {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: $wc-muted;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.o_wc_serv_full {
+    color: $wc-danger;
+}
+
+// Barra de cupo: verde, ámbar al llenarse, rojo saturado.
+.o_wc_meter {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba($o-main-text-color, 0.07);
+    overflow: hidden;
+
+    > div {
+        height: 100%;
+        border-radius: 999px;
+        background: $wc-ok;
+        transition: width 0.25s;
+    }
+}
+.o_wc_level_near .o_wc_meter > div {
+    background: $wc-near;
+}
+.o_wc_level_full {
+    .o_wc_meter > div {
+        background: $wc-near;
+    }
+    .o_wc_load {
+        color: $wc-near;
+    }
+}
+.o_wc_day.o_wc_level_saturated {
+    background: rgba($wc-danger, 0.05);
+
+    .o_wc_meter > div {
+        background: $wc-danger;
+    }
+    .o_wc_load {
+        color: $wc-danger;
+    }
+}
+.o_wc_meter_mini {
+    display: inline-block;
+    width: 18px;
+    height: 4px;
+    border-radius: 999px;
+    vertical-align: middle;
+    margin-right: 4px;
+
+    &.o_wc_level_full {
+        background: $wc-near;
+    }
+    &.o_wc_level_saturated {
+        background: $wc-danger;
+    }
+}
+
+.o_wc_pieces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    color: $wc-muted;
+    font-size: 0.6875rem;
+    line-height: 1.3;
+}
+.o_wc_chips {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.o_wc_chip {
+    --wc-color: #{$wc-muted};
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 2px 7px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--wc-color) 16%, transparent);
+    border: 1px solid transparent;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &[draggable="true"] {
+        cursor: grab;
+    }
+    &:hover {
+        background: color-mix(in srgb, var(--wc-color) 26%, transparent);
+    }
+}
+.o_wc_chip_commit {
+    background: transparent;
+    border: 1px dashed color-mix(in srgb, var(--wc-color) 70%, transparent);
+    color: $wc-muted;
+}
+.o_wc_chip_late {
+    border: 1px solid $wc-danger !important;
+}
+.o_wc_chip_buffer {
+    border: 1px solid $wc-near !important;
+}
+.o_wc_chip_fixed {
+    opacity: 0.9;
+}
+.o_wc_chip_code {
+    font-weight: 600;
+}
+.o_wc_chip_piece {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: $wc-muted;
+}
+.o_wc_chip_icon {
+    font-size: 0.6875rem;
+}
+.o_wc_chip_lock {
+    margin-left: auto;
+    font-size: 0.625rem;
+    color: $wc-muted;
+}
+.o_wc_express {
+    color: $wc-danger;
+}
+.o_wc_more {
+    align-self: flex-start;
+    border: 0;
+    background: transparent;
+    color: $wc-accent;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0 2px;
+}
+.o_wc_legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 10px;
+    color: $wc-muted;
+    font-size: 0.75rem;
+
+    > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+}
+.o_wc_swatch {
+    display: inline-block;
+    width: 14px;
+    height: 10px;
+    border-radius: 3px;
+}
+.o_wc_swatch_late {
+    border: 1.5px solid $wc-danger;
+}
+.o_wc_swatch_buffer {
+    border: 1.5px solid $wc-near;
+}
+
+// ------------------------------------------------------------------ joyeros
+.o_wc_jgrid {
+    display: grid;
+    gap: 6px;
+    min-width: max-content;
+}
+.o_wc_jcorner,
+.o_wc_jday {
+    position: sticky;
+    top: -12px;
+    z-index: 2;
+    background: $o-view-background-color;
+    padding: 6px 4px;
+}
+.o_wc_jday {
+    font-size: 0.75rem;
+    color: $wc-muted;
+    text-align: center;
+
+    b {
+        color: $wc-text;
+        font-size: 0.9375rem;
+    }
+    &.o_wc_today_cell b {
+        color: $wc-accent;
+    }
+}
+.o_wc_jname {
+    position: sticky;
+    left: -16px;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6px 10px;
+    background: $o-view-background-color;
+    border-radius: 10px;
+
+    small {
+        color: $wc-muted;
+        font-size: 0.6875rem;
+    }
+}
+.o_wc_jcell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 64px;
+    padding: 18px 6px 6px;
+    border: 1px solid $wc-hair;
+    border-radius: 10px;
+
+    &.o_wc_weekend {
+        background: $wc-soft;
+    }
+    &.o_wc_drop {
+        background: rgba($wc-accent, 0.08);
+        border-color: $wc-accent;
+    }
+    &.o_wc_over {
+        border-color: rgba($wc-danger, 0.6);
+
+        .o_wc_jcount {
+            color: $wc-danger;
+        }
+    }
+}
+.o_wc_jcount {
+    position: absolute;
+    top: 3px;
+    right: 7px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: $wc-muted;
+}
+.o_wc_x {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: $wc-muted;
+    line-height: 1;
+    padding: 0 2px;
+
+    &:hover {
+        color: $wc-danger;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .o_wc_side {
+        display: none;
+    }
+    .o_wc_filters {
+        margin-left: 0;
+    }
+}
+
+// ------------------------------------------------------------------ entregas (calendario de Karen)
+// Fondo = color del taller; barra izquierda = color del tipo de trabajo (independientes).
+.o_wc_chip.o_wc_chip_delivery {
+    box-shadow: inset 4px 0 0 var(--wc-cat);
+    padding-left: 9px;
+    font-weight: 500;
+
+    .o_wc_chip_piece,
+    .o_wc_chip_lock {
+        color: inherit;
+        opacity: 0.8;
+    }
+    &:hover {
+        filter: brightness(0.96);
+    }
+    &.o_wc_chip_late {
+        outline: 2px solid $wc-danger;
+        outline-offset: -1px;
+    }
+}
+.o_wc_day {
+    cursor: default;
+}
+.o_wc_outside {
+    opacity: 0.45;
+}
+.o_wc_selected {
+    border-color: $wc-accent !important;
+    box-shadow: 0 0 0 2px rgba($wc-accent, 0.25);
+}
+// Semana: días altos, sin recorte de piezas.
+.o_wc_week .o_wc_day {
+    min-height: 420px;
+}
+
+.o_wc_legendbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 16px;
+    border-bottom: 1px solid $wc-hair;
+}
+.o_wc_legend_label {
+    color: $wc-muted;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 2px;
+}
+.o_wc_swatch_btn {
+    border: 0;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition: opacity 0.15s, box-shadow 0.15s;
+
+    &.active {
+        box-shadow: 0 0 0 2px $o-view-background-color, 0 0 0 4px $wc-accent;
+    }
+    &.dim {
+        opacity: 0.35;
+    }
+}
+
+// Detalle del día: panel a la derecha (mes/semana) o pantalla completa (día).
+.o_wc_drawer {
+    flex: 0 0 380px;
+    border-left: 1px solid $wc-hair;
+    overflow-y: auto;
+    background: $o-view-background-color;
+    animation: o_wc_in 0.2s ease-out;
+}
+@keyframes o_wc_in {
+    from { opacity: 0; transform: translateX(16px); }
+    to { opacity: 1; transform: none; }
+}
+.o_wc_detail {
+    padding: 14px 16px;
+}
+.o_wc_detail_head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.o_wc_detail_actions {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+.o_wc_detail_date {
+    font-size: 1.25rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+.o_wc_detail_totals {
+    margin-top: 2px;
+    font-size: 0.875rem;
+}
+.o_wc_detail_cap {
+    margin-top: 2px;
+    color: $wc-muted;
+    font-size: 0.75rem;
+
+    &.o_wc_level_full b { color: $wc-near; }
+    &.o_wc_level_saturated b { color: $wc-danger; }
+}
+.o_wc_detail_list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.o_wc_row {
+    --wc-cat: transparent;
+    padding: 9px 10px 9px 13px;
+    border: 1px solid $wc-hair;
+    border-radius: 10px;
+    box-shadow: inset 4px 0 0 var(--wc-cat);
+}
+.o_wc_row_main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+}
+.o_wc_row_code {
+    font-weight: 700;
+    color: $wc-text;
+}
+.o_wc_row_sub {
+    color: $wc-muted;
+    font-size: 0.75rem;
+}
+.o_wc_row_late {
+    color: $wc-danger;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.o_wc_tag {
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+.o_wc_row_edit {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin: 0;
+        color: $wc-muted;
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+    input[type="date"] {
+        width: 9.5rem;
+    }
+    .o_wc_note {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .o_wc_drawer {
+        position: fixed;
+        inset: auto 0 0 0;
+        max-height: 70vh;
+        border-left: 0;
+        border-top: 1px solid $wc-hair;
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.2);
+        z-index: 10;
+    }
+}
+
+// Marcas de la columna A (semipreciosa, externa, oro a entregar, grabado) como puntos en la etiqueta.
+.o_wc_mark {
+    display: inline-block; flex: none; width: .55rem; height: .55rem; border-radius: 50%;
+    background: var(--o-folio-mark); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25);
+}

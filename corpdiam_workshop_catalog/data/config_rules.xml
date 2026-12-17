@@ -1,0 +1,687 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Reglas del documento «Variables según el producto» (Taller, dic-2026). noupdate: lo que Taller
+         cambie en Odoo no se pisa al actualizar el módulo. -->
+    <data noupdate="1">
+        <record id="rule_s_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">1</field>
+            <field name="family_codes">S</field>
+            <field name="when">CBI</field>
+            <field name="check">in</field>
+            <field name="variable">DU</field>
+            <field name="codes">DU0</field>
+            <field name="severity">block</field>
+            <field name="message">Con boquilla bisel no lleva uñas (número de uñas «No aplica»)</field>
+        </record>
+        <record id="rule_s_r01_2" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">2</field>
+            <field name="family_codes">S</field>
+            <field name="when">CBI</field>
+            <field name="check">in</field>
+            <field name="variable">ETU</field>
+            <field name="codes">ETU0</field>
+            <field name="severity">block</field>
+            <field name="message">Con boquilla bisel no lleva tipo de uña («No aplica»)</field>
+        </record>
+        <record id="rule_s_r02" model="workshop.config.rule">
+            <field name="name">R-02</field>
+            <field name="sequence">3</field>
+            <field name="family_codes">S</field>
+            <field name="check">in</field>
+            <field name="variable">GP</field>
+            <field name="codes">GP0</field>
+            <field name="severity">block</field>
+            <field name="message">El solitario no lleva pavé</field>
+        </record>
+        <record id="rule_s_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">4</field>
+            <field name="family_codes">S</field>
+            <field name="check">in</field>
+            <field name="variable">HH</field>
+            <field name="codes">HH0</field>
+            <field name="severity">block</field>
+            <field name="message">El solitario no lleva halo</field>
+        </record>
+        <record id="rule_s_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">5</field>
+            <field name="family_codes">S</field>
+            <field name="check">in</field>
+            <field name="variable">ITP</field>
+            <field name="codes">ITP0</field>
+            <field name="severity">block</field>
+            <field name="message">El solitario no lleva montado especial</field>
+        </record>
+        <record id="rule_s_r05" model="workshop.config.rule">
+            <field name="name">R-05</field>
+            <field name="sequence">6</field>
+            <field name="family_codes">S</field>
+            <field name="when">BPZ</field>
+            <field name="check">photos</field>
+            <field name="severity">block</field>
+            <field name="message">Brazo personalizado necesita render o especificación aprobada (sube la referencia)</field>
+        </record>
+        <record id="rule_m_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">7</field>
+            <field name="family_codes">M</field>
+            <field name="when">HH!HH0</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Con halo hay que validar el espacio para el centro y los melees</field>
+        </record>
+        <record id="rule_m_r02" model="workshop.config.rule">
+            <field name="name">R-02</field>
+            <field name="sequence">8</field>
+            <field name="family_codes">M</field>
+            <field name="when">GP!GP0</field>
+            <field name="check">filled</field>
+            <field name="variable">TMP</field>
+            <field name="severity">block</field>
+            <field name="message">Con pavé hay que especificar el tamaño de los melees</field>
+        </record>
+        <record id="rule_m_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">9</field>
+            <field name="family_codes">M</field>
+            <field name="when">HH4</field>
+            <field name="check">min</field>
+            <field name="variable">FG</field>
+            <field name="number">2.3</field>
+            <field name="severity">warn</field>
+            <field name="message">Con doble halo se recomienda grosor de 2.3 mm o más</field>
+        </record>
+        <record id="rule_m_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">10</field>
+            <field name="family_codes">M</field>
+            <field name="when">GP9</field>
+            <field name="check">min</field>
+            <field name="variable">FG</field>
+            <field name="number">2.0</field>
+            <field name="severity">warn</field>
+            <field name="message">Con pavé infinito se recomienda grosor de 2.0 mm o más</field>
+        </record>
+        <record id="rule_m_r05" model="workshop.config.rule">
+            <field name="name">R-05</field>
+            <field name="sequence">11</field>
+            <field name="family_codes">M</field>
+            <field name="when">ITP2</field>
+            <field name="check">not_in</field>
+            <field name="variable">GP</field>
+            <field name="codes">GP0</field>
+            <field name="severity">warn</field>
+            <field name="message">El montado compartido solo aplica con melees laterales o pavé</field>
+        </record>
+        <record id="rule_tre_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">12</field>
+            <field name="family_codes">TRE</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">El diseño lleva siempre tres piedras principales</field>
+        </record>
+        <record id="rule_tre_r02" model="workshop.config.rule">
+            <field name="name">R-02</field>
+            <field name="sequence">13</field>
+            <field name="family_codes">TRE</field>
+            <field name="when">CPZ</field>
+            <field name="check">photos</field>
+            <field name="severity">block</field>
+            <field name="message">Boquilla personalizada necesita render o referencia aprobada (sube la referencia)</field>
+        </record>
+        <record id="rule_tre_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">14</field>
+            <field name="family_codes">TRE</field>
+            <field name="when">BPV</field>
+            <field name="check">filled</field>
+            <field name="variable">TMP</field>
+            <field name="severity">block</field>
+            <field name="message">Con brazo pavé hay que especificar tamaño y cantidad de melees</field>
+        </record>
+        <record id="rule_tre_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">15</field>
+            <field name="family_codes">TRE</field>
+            <field name="when">CT&gt;1</field>
+            <field name="check">in</field>
+            <field name="variable">CB</field>
+            <field name="codes">CCA</field>
+            <field name="severity">warn</field>
+            <field name="message">Con piedras de más de 1 ct se recomienda boquilla canasta</field>
+        </record>
+        <record id="rule_tre_r05" model="workshop.config.rule">
+            <field name="name">R-05</field>
+            <field name="sequence">16</field>
+            <field name="family_codes">TRE</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Si las tres piedras son del mismo tamaño, validar estructura (comodidad y balance)</field>
+        </record>
+        <record id="rule_ti_r02" model="workshop.config.rule">
+            <field name="name">R-02</field>
+            <field name="sequence">17</field>
+            <field name="family_codes">TI</field>
+            <field name="check">in</field>
+            <field name="variable">DU</field>
+            <field name="codes">DU4,DU6</field>
+            <field name="severity">block</field>
+            <field name="message">El Tiffany solo lleva 4 o 6 uñas</field>
+        </record>
+        <record id="rule_ti_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">18</field>
+            <field name="family_codes">TI</field>
+            <field name="when">CT&gt;2</field>
+            <field name="check">in</field>
+            <field name="variable">DU</field>
+            <field name="codes">DU6</field>
+            <field name="severity">warn</field>
+            <field name="message">Con centro de más de 2 ct se recomiendan 6 uñas</field>
+        </record>
+        <record id="rule_ti_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">19</field>
+            <field name="family_codes">TI</field>
+            <field name="when">GP!GP0</field>
+            <field name="check">filled</field>
+            <field name="variable">TMP</field>
+            <field name="severity">block</field>
+            <field name="message">Con pavé hay que especificar tamaño y distribución de los melees</field>
+        </record>
+        <record id="rule_ti_r05" model="workshop.config.rule">
+            <field name="name">R-05</field>
+            <field name="sequence">20</field>
+            <field name="family_codes">TI</field>
+            <field name="when">ITP2</field>
+            <field name="check">not_in</field>
+            <field name="variable">GP</field>
+            <field name="codes">GP0</field>
+            <field name="severity">warn</field>
+            <field name="message">El montado compartido solo aplica con melees laterales</field>
+        </record>
+        <record id="rule_ti_r06" model="workshop.config.rule">
+            <field name="name">R-06</field>
+            <field name="sequence">21</field>
+            <field name="family_codes">TI</field>
+            <field name="when">FG&lt;1.8</field>
+            <field name="check">note</field>
+            <field name="severity">warn</field>
+            <field name="message">Brazo de menos de 1.8 mm solo para centros pequeños y diseños ligeros</field>
+        </record>
+        <record id="rule_h_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">22</field>
+            <field name="family_codes">H</field>
+            <field name="check">in</field>
+            <field name="variable">CB</field>
+            <field name="codes">CHL</field>
+            <field name="severity">block</field>
+            <field name="message">Todo anillo Halo usa boquilla Halo</field>
+        </record>
+        <record id="rule_h_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">23</field>
+            <field name="family_codes">H</field>
+            <field name="when">HH4</field>
+            <field name="check">min</field>
+            <field name="variable">FG</field>
+            <field name="number">1.8</field>
+            <field name="severity">warn</field>
+            <field name="message">Con doble halo el grosor mínimo es 1.8 mm</field>
+        </record>
+        <record id="rule_h_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">24</field>
+            <field name="family_codes">H</field>
+            <field name="when">GP9,GP7</field>
+            <field name="check">min</field>
+            <field name="variable">FG</field>
+            <field name="number">2.0</field>
+            <field name="severity">warn</field>
+            <field name="message">Con pavé infinito o triple pavé se recomienda grosor de 2.0 mm o más</field>
+        </record>
+        <record id="rule_h_r05" model="workshop.config.rule">
+            <field name="name">R-05</field>
+            <field name="sequence">25</field>
+            <field name="family_codes">H</field>
+            <field name="when">ITP2</field>
+            <field name="check">not_in</field>
+            <field name="variable">GP</field>
+            <field name="codes">GP0</field>
+            <field name="severity">warn</field>
+            <field name="message">El montado compartido solo aplica con melees laterales o pavé</field>
+        </record>
+        <record id="rule_h_r06" model="workshop.config.rule">
+            <field name="name">R-06</field>
+            <field name="sequence">26</field>
+            <field name="family_codes">H</field>
+            <field name="when">HH2</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Hidden halo necesita validar la altura de la piedra central</field>
+        </record>
+        <record id="rule_h_r07" model="workshop.config.rule">
+            <field name="name">R-07</field>
+            <field name="sequence">27</field>
+            <field name="family_codes">H</field>
+            <field name="when">GP!GP0</field>
+            <field name="check">filled</field>
+            <field name="variable">TMP</field>
+            <field name="severity">block</field>
+            <field name="message">Con pavé hay que especificar el tamaño de los melees</field>
+        </record>
+        <record id="rule_p_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">28</field>
+            <field name="family_codes">P</field>
+            <field name="when">CBI</field>
+            <field name="check">in</field>
+            <field name="variable">DU</field>
+            <field name="codes">DU0</field>
+            <field name="severity">block</field>
+            <field name="message">Con boquilla bisel no lleva uñas (número de uñas «No aplica»)</field>
+        </record>
+        <record id="rule_p_r01_2" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">29</field>
+            <field name="family_codes">P</field>
+            <field name="when">CBI</field>
+            <field name="check">in</field>
+            <field name="variable">ETU</field>
+            <field name="codes">ETU0</field>
+            <field name="severity">block</field>
+            <field name="message">Con boquilla bisel no lleva tipo de uña («No aplica»)</field>
+        </record>
+        <record id="rule_p_r02" model="workshop.config.rule">
+            <field name="name">R-02</field>
+            <field name="sequence">30</field>
+            <field name="family_codes">P</field>
+            <field name="check">not_in</field>
+            <field name="variable">GP</field>
+            <field name="codes">GP0</field>
+            <field name="severity">block</field>
+            <field name="message">Todo anillo Pavé tiene que elegir su pavé</field>
+        </record>
+        <record id="rule_p_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">31</field>
+            <field name="family_codes">P</field>
+            <field name="when">GP9</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Pavé infinito necesita validar la talla antes de producción</field>
+        </record>
+        <record id="rule_p_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">32</field>
+            <field name="family_codes">P</field>
+            <field name="when">GP10</field>
+            <field name="check">filled</field>
+            <field name="variable">TMP</field>
+            <field name="severity">block</field>
+            <field name="message">Pavé canal necesita el tamaño exacto de los diamantes</field>
+        </record>
+        <record id="rule_p_r05" model="workshop.config.rule">
+            <field name="name">R-05</field>
+            <field name="sequence">33</field>
+            <field name="family_codes">P</field>
+            <field name="when">GP3</field>
+            <field name="check">min</field>
+            <field name="variable">FG</field>
+            <field name="number">1.8</field>
+            <field name="severity">warn</field>
+            <field name="message">Triple línea de pavé recomienda grosor de 1.8 mm o más (según los brillantes)</field>
+        </record>
+        <record id="rule_p_r06" model="workshop.config.rule">
+            <field name="name">R-06</field>
+            <field name="sequence">34</field>
+            <field name="family_codes">P</field>
+            <field name="when">GP8</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Pavé en U necesita validar profundidad para asegurar los diamantes</field>
+        </record>
+        <record id="rule_ld_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">35</field>
+            <field name="family_codes">LD</field>
+            <field name="check">not_in</field>
+            <field name="variable">HH</field>
+            <field name="codes">HH0</field>
+            <field name="severity">block</field>
+            <field name="message">Todo anillo Lady Di lleva halo</field>
+        </record>
+        <record id="rule_ld_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">36</field>
+            <field name="family_codes">LD</field>
+            <field name="when">HH4</field>
+            <field name="check">min</field>
+            <field name="variable">FG</field>
+            <field name="number">2.0</field>
+            <field name="severity">warn</field>
+            <field name="message">Con doble halo se recomienda grosor de 2.0 mm o más</field>
+        </record>
+        <record id="rule_ld_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">37</field>
+            <field name="family_codes">LD</field>
+            <field name="when">GP9</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Pavé infinito necesita validar la talla final antes</field>
+        </record>
+        <record id="rule_ld_r05" model="workshop.config.rule">
+            <field name="name">R-05</field>
+            <field name="sequence">38</field>
+            <field name="family_codes">LD</field>
+            <field name="when">CT&gt;2</field>
+            <field name="check">in</field>
+            <field name="variable">DU</field>
+            <field name="codes">DU6</field>
+            <field name="severity">warn</field>
+            <field name="message">Con centro de más de 2 ct evaluar 6 uñas</field>
+        </record>
+        <record id="rule_ld_r06" model="workshop.config.rule">
+            <field name="name">R-06</field>
+            <field name="sequence">39</field>
+            <field name="family_codes">LD</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">El halo respeta la forma de la piedra principal</field>
+        </record>
+        <record id="rule_ca_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">40</field>
+            <field name="family_codes">CA</field>
+            <field name="when">CBI</field>
+            <field name="check">in</field>
+            <field name="variable">DU</field>
+            <field name="codes">DU0</field>
+            <field name="severity">block</field>
+            <field name="message">Con boquilla bisel no lleva uñas (número de uñas «No aplica»)</field>
+        </record>
+        <record id="rule_ca_r01_2" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">41</field>
+            <field name="family_codes">CA</field>
+            <field name="when">CBI</field>
+            <field name="check">in</field>
+            <field name="variable">ETU</field>
+            <field name="codes">ETU0</field>
+            <field name="severity">block</field>
+            <field name="message">Con boquilla bisel no lleva tipo de uña («No aplica»)</field>
+        </record>
+        <record id="rule_ca_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">42</field>
+            <field name="family_codes">CA</field>
+            <field name="when">HH!HH0</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Con halo validar que la altura de la catedral deje espacio para el halo</field>
+        </record>
+        <record id="rule_ca_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">43</field>
+            <field name="family_codes">CA</field>
+            <field name="when">HH4</field>
+            <field name="check">min</field>
+            <field name="variable">FG</field>
+            <field name="number">2.0</field>
+            <field name="severity">warn</field>
+            <field name="message">Con doble halo se recomienda grosor de 2.0 mm o más</field>
+        </record>
+        <record id="rule_ca_r05" model="workshop.config.rule">
+            <field name="name">R-05</field>
+            <field name="sequence">44</field>
+            <field name="family_codes">CA</field>
+            <field name="when">GP9</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Pavé infinito necesita validar la talla final antes de producción</field>
+        </record>
+        <record id="rule_pe_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">45</field>
+            <field name="family_codes">PE</field>
+            <field name="when">CBI</field>
+            <field name="check">in</field>
+            <field name="variable">DU</field>
+            <field name="codes">DU0</field>
+            <field name="severity">block</field>
+            <field name="message">Con boquilla bisel no lleva uñas (número de uñas «No aplica»)</field>
+        </record>
+        <record id="rule_pe_r01_2" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">46</field>
+            <field name="family_codes">PE</field>
+            <field name="when">CBI</field>
+            <field name="check">in</field>
+            <field name="variable">ETU</field>
+            <field name="codes">ETU0</field>
+            <field name="severity">block</field>
+            <field name="message">Con boquilla bisel no lleva tipo de uña («No aplica»)</field>
+        </record>
+        <record id="rule_pe_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">47</field>
+            <field name="family_codes">PE</field>
+            <field name="when">CT&gt;2</field>
+            <field name="check">min</field>
+            <field name="variable">FG</field>
+            <field name="number">1.8</field>
+            <field name="severity">warn</field>
+            <field name="message">Con centro de más de 2 ct se recomienda grosor de 1.8 mm o más</field>
+        </record>
+        <record id="rule_pe_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">48</field>
+            <field name="family_codes">PE</field>
+            <field name="when">GP9</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Pavé infinito necesita validar la resistencia del brazo</field>
+        </record>
+        <record id="rule_pe_r06" model="workshop.config.rule">
+            <field name="name">R-06</field>
+            <field name="sequence">49</field>
+            <field name="family_codes">PE</field>
+            <field name="check">not_in</field>
+            <field name="variable">HH</field>
+            <field name="codes">HH4</field>
+            <field name="severity">warn</field>
+            <field name="message">No se recomienda doble halo en Petite (proporción del diseño)</field>
+        </record>
+        <record id="rule_tyy_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">50</field>
+            <field name="family_codes">TYY</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Lleva dos piedras principales; si son de distinto tamaño validar el balance</field>
+        </record>
+        <record id="rule_tyy_r02" model="workshop.config.rule">
+            <field name="name">R-02</field>
+            <field name="sequence">51</field>
+            <field name="family_codes">TYY</field>
+            <field name="when">CBI</field>
+            <field name="check">in</field>
+            <field name="variable">DU</field>
+            <field name="codes">DU0</field>
+            <field name="severity">block</field>
+            <field name="message">Con boquilla bisel no lleva uñas (número de uñas «No aplica»)</field>
+        </record>
+        <record id="rule_tyy_r02_2" model="workshop.config.rule">
+            <field name="name">R-02</field>
+            <field name="sequence">52</field>
+            <field name="family_codes">TYY</field>
+            <field name="when">CBI</field>
+            <field name="check">in</field>
+            <field name="variable">ETU</field>
+            <field name="codes">ETU0</field>
+            <field name="severity">block</field>
+            <field name="message">Con boquilla bisel no lleva tipo de uña («No aplica»)</field>
+        </record>
+        <record id="rule_tyy_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">53</field>
+            <field name="family_codes">TYY</field>
+            <field name="when">CT&gt;1</field>
+            <field name="check">min</field>
+            <field name="variable">FG</field>
+            <field name="number">2.0</field>
+            <field name="severity">warn</field>
+            <field name="message">Con piedras de más de 1 ct se recomienda grosor de 2.0 mm o más</field>
+        </record>
+        <record id="rule_tyy_r05" model="workshop.config.rule">
+            <field name="name">R-05</field>
+            <field name="sequence">54</field>
+            <field name="family_codes">TYY</field>
+            <field name="when">GP!GP0</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Con pavé validar el espacio entre las dos piedras y el brazo</field>
+        </record>
+        <record id="rule_tyy_r06" model="workshop.config.rule">
+            <field name="name">R-06</field>
+            <field name="sequence">55</field>
+            <field name="family_codes">TYY</field>
+            <field name="when">HH2</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Hidden halo se adapta a cada piedra principal</field>
+        </record>
+        <record id="rule_d_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">56</field>
+            <field name="family_codes">D,DIS</field>
+            <field name="check">photos</field>
+            <field name="severity">block</field>
+            <field name="message">Toda pieza de diseño necesita referencia visual (sube fotos o render)</field>
+        </record>
+        <record id="rule_d_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">57</field>
+            <field name="family_codes">D</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Validar con producción; si es compleja, render 3D antes de fabricar</field>
+        </record>
+        <record id="rule_ch_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">58</field>
+            <field name="family_codes">CH</field>
+            <field name="when">CP3</field>
+            <field name="check">filled</field>
+            <field name="variable">TALLA</field>
+            <field name="severity">block</field>
+            <field name="message">Churumbela completa se fabrica con la talla final (elige la talla)</field>
+        </record>
+        <record id="rule_ch_r02" model="workshop.config.rule">
+            <field name="name">R-02</field>
+            <field name="sequence">59</field>
+            <field name="family_codes">CH</field>
+            <field name="when">CA</field>
+            <field name="check">filled</field>
+            <field name="variable">TP</field>
+            <field name="severity">block</field>
+            <field name="message">Churumbela canal necesita el tamaño exacto de las piedras</field>
+        </record>
+        <record id="rule_ch_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">60</field>
+            <field name="family_codes">CH</field>
+            <field name="when">U</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Churumbela en U necesita validación estructural de las piedras</field>
+        </record>
+        <record id="rule_ch_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">61</field>
+            <field name="family_codes">CH</field>
+            <field name="when">D</field>
+            <field name="check">photos</field>
+            <field name="severity">block</field>
+            <field name="message">Churumbela de diseño necesita referencia visual o render (sube la referencia)</field>
+        </record>
+        <record id="rule_ar_r01" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">62</field>
+            <field name="family_codes">AR</field>
+            <field name="when">DI</field>
+            <field name="check">filled</field>
+            <field name="variable">DIA</field>
+            <field name="severity">block</field>
+            <field name="message">Argolla incrustada necesita el tamaño de los diamantes</field>
+        </record>
+        <record id="rule_ar_r01_2" model="workshop.config.rule">
+            <field name="name">R-01</field>
+            <field name="sequence">63</field>
+            <field name="family_codes">AR</field>
+            <field name="when">DI</field>
+            <field name="check">filled</field>
+            <field name="variable">CANT</field>
+            <field name="severity">block</field>
+            <field name="message">Argolla incrustada necesita la cantidad de diamantes</field>
+        </record>
+        <record id="rule_ar_r02" model="workshop.config.rule">
+            <field name="name">R-02</field>
+            <field name="sequence">64</field>
+            <field name="family_codes">AR</field>
+            <field name="when">MG,DD,CU</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Milgrain, Didiamant y Torno Diseño llevan proceso de torno</field>
+        </record>
+        <record id="rule_ar_r03" model="workshop.config.rule">
+            <field name="name">R-03</field>
+            <field name="sequence">65</field>
+            <field name="family_codes">AR</field>
+            <field name="when">DS</field>
+            <field name="check">photos</field>
+            <field name="severity">block</field>
+            <field name="message">Argolla de diseño necesita referencia visual o render (sube la referencia)</field>
+        </record>
+        <record id="rule_ar_r04" model="workshop.config.rule">
+            <field name="name">R-04</field>
+            <field name="sequence">66</field>
+            <field name="family_codes">AR</field>
+            <field name="when">CN</field>
+            <field name="check">filled</field>
+            <field name="variable">DIA</field>
+            <field name="severity">block</field>
+            <field name="message">Argolla con canal necesita el tamaño de las piedras</field>
+        </record>
+        <record id="rule_mat_m02" model="workshop.config.rule">
+            <field name="name">M-02</field>
+            <field name="sequence">67</field>
+            <field name="when">OBA??,ORB??,ORA??,OBAR*,O?14O?18,O?18O?14</field>
+            <field name="check">note</field>
+            <field name="severity">warn</field>
+            <field name="message">Dos o tres colores de oro: describe qué parte va de cada color</field>
+        </record>
+        <record id="rule_mat_m03" model="workshop.config.rule">
+            <field name="name">M-03</field>
+            <field name="sequence">68</field>
+            <field name="when">O?14O?18,O?18O?14,OBARM*</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Oro mixto 14K y 18K: validar con producción</field>
+        </record>
+        <record id="rule_mat_m05" model="workshop.config.rule">
+            <field name="name">M-05</field>
+            <field name="sequence">69</field>
+            <field name="when">PT</field>
+            <field name="check">note</field>
+            <field name="severity">info</field>
+            <field name="message">Platino: se cotiza y fabrica con su proceso propio</field>
+        </record>
+    </data>
+</odoo>

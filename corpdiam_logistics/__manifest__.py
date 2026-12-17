@@ -1,0 +1,37 @@
+{
+    "name": "CorpDiam - Logística, Tráfico, Envíos, Pedimentos, Bóveda y Préstamos",
+    "version": "19.0.4.0.0",
+    "category": "Inventory/Logistics",
+    "summary": "Suite completa de Logística e Inventario (110 reqs): Sin Tracking/Facturas, Guías con ETA Laredo/MTY y regla 7pm, Entregas Laredo 1.5%/mínimo por empresa, Expediente DICEX PDF, Recepción en lote + Doble Etiqueta + Traspaso Vale, Salidas/Citas DHL, Holds 10d, Préstamos PDF, Seguridad Bóveda NS- y Dashboards KPIs.",
+    "author": "Raymundo Valdez",
+    "license": "LGPL-3",
+    "depends": [
+        "corpdiam_gem_vault",
+        "stock",
+        "purchase_stock",
+        "sale_management",
+        "account",
+        "mail",
+    ],
+    "data": [
+        "security/security.xml",
+        "security/ir.model.access.csv",
+        "data/logistics_data.xml",
+        "report/gem_loan_agreement_report.xml",
+        "report/gem_double_label_report.xml",
+        "report/dicex_packet_report.xml",
+        "views/logistics_incident_views.xml",
+        "views/gem_loan_views.xml",
+        "views/logistics_block_a_views.xml",
+        "views/logistics_itzel_views.xml",
+        "views/menu_views.xml",
+    ],
+    "assets": {
+        "web.assets_backend": [
+            "corpdiam_logistics/static/src/logistics_center/logistics_center_action.xml",
+            "corpdiam_logistics/static/src/logistics_center/logistics_center_action.js",
+        ],
+    },
+    "installable": True,
+    "application": True,
+}

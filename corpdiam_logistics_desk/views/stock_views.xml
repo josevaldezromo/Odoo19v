@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Recepciones: Taller · Corpdiam · proveedores ===================== -->
+    <record id="stock_picking_view_kanban_logistics" model="ir.ui.view">
+        <field name="name">stock.picking.kanban.logistics</field>
+        <field name="model">stock.picking</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_kanban" default_group_by="logistics_origin" records_draggable="0" groups_draggable="0"
+                    group_create="0" group_delete="0" group_edit="0" quick_create="0" create="0"
+                    default_order="scheduled_date asc, id">
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <field name="name" class="fw-bold fs-5"/>
+                            <field name="state" widget="badge" decoration-success="state == 'assigned'"
+                                   decoration-warning="state in ('confirmed', 'waiting')"/>
+                        </div>
+                        <field name="partner_id" class="fw-semibold"/>
+                        <div class="small text-muted"><field name="origin"/></div>
+                        <div class="small">
+                            <i class="fa fa-map-marker me-1" title="Entra a"/><field name="location_dest_id"/>
+                        </div>
+                        <div class="d-flex justify-content-between small mt-1">
+                            <field name="scheduled_date" widget="remaining_days"/>
+                            <field name="company_id" widget="badge"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="stock_picking_action_logistics_receipts" model="ir.actions.act_window">
+        <field name="name">Recepciones</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('picking_type_code', '=', 'incoming'), ('state', 'not in', ('done', 'cancel', 'draft'))]</field>
+        <field name="context">{'contact_display': 'partner_address', 'restricted_picking_type_code': 'incoming'}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('stock_picking_view_kanban_logistics')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('stock.vpicktree')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('stock.view_picking_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hay nada por recibir</p>
+            <p>Lo que te mandan Taller, Corpdiam (Itzel) y los proveedores aparece aquí, cada uno en su columna.
+               Ábrelo, revisa y pulsa «Validar».</p>
+        </field>
+    </record>
+
+    <!-- «Pasar a Existencias» abre la operación de la empresa activa (la crea al encender Recepciones por origen). -->
+    <record id="action_server_logistics_putaway" model="ir.actions.server">
+        <field name="name">Pasar a Existencias</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="state">code</field>
+        <field name="code">action = env.company.action_logistics_putaway()</field>
+    </record>
+</odoo>

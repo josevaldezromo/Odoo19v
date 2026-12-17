@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_workshop_catalog" model="ir.ui.view">
+        <field name="name">res.config.settings.workshop.catalog</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="corpdiam_folio.res_config_settings_view_form_folio"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='corpdiam_workshop_company']" position="inside">
+                <setting id="workshop_catalog_rules_enabled" company_dependent="1"
+                         help="En «+ Fabricación» la vendedora ve la revisión del catálogo de Taller (familias, códigos y reglas R-xx). Lo que bloquea no deja agregar la pieza; recomendaciones y notas llegan a la solicitud y al folio. Se prende en cada empresa que vende.">
+                    <field name="workshop_catalog_rules_enabled"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

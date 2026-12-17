@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Corre en cada instalación/actualización: íconos para menús del grupo que no traen el suyo. -->
+    <function model="ir.ui.menu" name="_corpdiam_set_group_menu_icons"/>
+</odoo>

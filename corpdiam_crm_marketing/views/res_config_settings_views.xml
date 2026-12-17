@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_crm_mkt" model="ir.ui.view">
+        <field name="name">res.config.settings.crm.mkt</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="crm.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='crm']" position="inside">
+                <block title="Marketing" name="corpdiam_crm_mkt">
+                    <setting id="corpdiam_crm_mkt_enabled" string="Marketing en CRM"
+                             help="Budget, clasificación por rango, tipo de lead, canal, pieza de interés y estado en esta empresa. Cada persona lo ve si tiene el grupo «Marketing» (Ajustes > Usuarios).">
+                        <field name="crm_mkt_enabled"/>
+                        <div class="mt-2" invisible="not crm_mkt_enabled">
+                            <button name="%(corpdiam_crm_marketing.crm_mkt_tier_action)d" type="action" icon="oi-arrow-right"
+                                    string="Rangos de budget" class="btn-link"/>
+                            <button name="%(corpdiam_crm_marketing.crm_mkt_option_action)d" type="action" icon="oi-arrow-right"
+                                    string="Opciones de marketing" class="btn-link"/>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

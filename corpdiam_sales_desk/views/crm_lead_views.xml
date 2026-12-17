@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Mis prospectos (los leads que pasa Marketing) ===================== -->
+    <record id="crm_lead_view_kanban_desk" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.desk</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_kanban" default_group_by="mkt_status_id" group_create="0" group_delete="0"
+                    group_edit="0" quick_create="0" create="0" default_order="mkt_entry_date desc, id desc">
+                <field name="mkt_tier_color"/>
+                <field name="company_currency"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <span class="fw-semibold text-truncate">
+                                <t t-if="record.contact_name.raw_value"><field name="contact_name"/></t>
+                                <t t-else=""><field name="name"/></t>
+                            </span>
+                            <field name="mkt_tier_id" widget="badge" invisible="not mkt_tier_id"/>
+                        </div>
+                        <div class="small text-muted"><field name="phone"/></div>
+                        <div class="small mt-1" invisible="not mkt_budget">
+                            <span class="text-muted">Budget</span> <field name="mkt_budget" widget="monetary"
+                                options="{'currency_field': 'company_currency'}"/>
+                        </div>
+                        <div class="small text-muted"><field name="mkt_channel_id"/><t t-if="record.mkt_piece_id.raw_value"> · <field name="mkt_piece_id"/></t></div>
+                        <footer class="pt-1">
+                            <field name="mkt_entry_date" class="small text-muted"/>
+                            <div class="ms-auto"><field name="user_id" widget="many2one_avatar_user"/></div>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_list_desk" model="ir.ui.view">
+        <field name="name">crm.lead.list.desk</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <list string="Mis prospectos" create="0">
+                <field name="mkt_entry_date"/>
+                <field name="contact_name"/>
+                <field name="name" optional="hide"/>
+                <field name="phone"/>
+                <field name="mkt_channel_id" optional="show"/>
+                <field name="mkt_piece_id" optional="show"/>
+                <field name="mkt_budget" optional="show"/>
+                <field name="company_currency" column_invisible="1"/>
+                <field name="mkt_tier_id" widget="badge" optional="show"/>
+                <field name="mkt_status_id" widget="badge"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_search_desk" model="ir.ui.view">
+        <field name="name">crm.lead.search.desk</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Prospecto, teléfono o correo"
+                       filter_domain="['|', '|', '|', ('name', 'ilike', self), ('contact_name', 'ilike', self),
+                                       ('phone', 'ilike', self), ('email_from', 'ilike', self)]"/>
+                <field name="mkt_channel_id"/>
+                <field name="mkt_tier_id"/>
+                <field name="user_id" string="Vendedora"/>
+                <filter name="mine" string="Míos" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="with_budget" string="Con budget" domain="[('mkt_budget', '>', 0)]"/>
+                <filter name="entry" string="Fecha de entrada" date="mkt_entry_date"/>
+                <group>
+                    <filter name="group_status" string="Estado" context="{'group_by': 'mkt_status_id'}"/>
+                    <filter name="group_tier" string="Clasificación" context="{'group_by': 'mkt_tier_id'}"/>
+                    <filter name="group_seller" string="Vendedora" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_month" string="Mes" context="{'group_by': 'mkt_entry_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Ficha del prospecto con el acomodo de HubSpot. -->
+    <record id="crm_lead_view_form_desk" model="ir.ui.view">
+        <field name="name">crm.lead.form.desk</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <form string="Prospecto" class="o_cd_hub_form" create="0">
+                <field name="company_currency" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <sheet>
+                    <div class="o_cd_hub_left">
+                        <div class="o_cd_card o_cd_record">
+                            <div class="o_cd_record_title">
+                                <span class="o_cd_record_icon"><i class="fa fa-user-plus" title="Prospecto"/></span>
+                                <div class="min-w-0">
+                                    <h2 class="m-0"><field name="contact_name" placeholder="Nombre"/></h2>
+                                    <field name="name" class="small text-muted"/>
+                                </div>
+                            </div>
+                            <div class="o_cd_record_facts">
+                                <div><span>Budget:</span> <field name="mkt_budget" widget="monetary"
+                                        options="{'currency_field': 'company_currency'}"/></div>
+                                <div><span>Clasificación:</span> <field name="mkt_tier_id" widget="badge"/></div>
+                                <div><span>Estado:</span> <field name="mkt_status_id" options="{'no_create': True, 'no_open': True}"/></div>
+                            </div>
+                            <div class="o_cd_actions">
+                                <button name="action_desk_sell" type="object" class="o_cd_action o_cd_action_primary">
+                                    <i class="fa fa-check" title="Vender"/><span>Vender</span>
+                                </button>
+                                <button name="action_desk_quote" type="object" class="o_cd_action">
+                                    <i class="fa fa-file-text-o" title="Cotizar"/><span>Cotizar</span>
+                                </button>
+                                <button name="action_desk_schedule_activity" type="object" class="o_cd_action">
+                                    <i class="fa fa-calendar-check-o" title="Tarea"/><span>Tarea</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="o_cd_card">
+                            <div class="o_cd_card_head"><span>Acerca de este prospecto</span></div>
+                            <div class="o_cd_props">
+                                <label for="phone" string="Teléfono"/>
+                                <field name="phone" widget="phone"/>
+                                <label for="email_from" string="Correo"/>
+                                <field name="email_from" widget="email"/>
+                                <label for="mkt_channel_id"/>
+                                <field name="mkt_channel_id" options="{'no_create': True, 'no_open': True}"/>
+                                <label for="mkt_lead_type_id"/>
+                                <field name="mkt_lead_type_id" options="{'no_create': True, 'no_open': True}"/>
+                                <label for="mkt_piece_id"/>
+                                <field name="mkt_piece_id" options="{'no_create': True, 'no_open': True}"/>
+                                <label for="mkt_entry_date" string="Llegó el"/>
+                                <field name="mkt_entry_date" readonly="1"/>
+                                <label for="user_id" string="Vendedora"/>
+                                <field name="user_id" widget="many2one_avatar_user" readonly="1"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <chatter/>
+
+                    <div class="o_cd_hub_right">
+                        <div class="o_cd_card" invisible="not partner_id">
+                            <div class="o_cd_card_head"><span>Clienta</span></div>
+                            <field name="partner_id" readonly="1" class="fw-semibold"
+                                   context="{'form_view_ref': 'corpdiam_sales_desk.res_partner_view_form_desk'}"/>
+                        </div>
+                        <div class="o_cd_card">
+                            <div class="o_cd_card_head">
+                                <span>Ventas y cotizaciones</span>
+                                <button name="action_desk_sell" type="object" class="btn btn-link p-0" string="+ Agregar"/>
+                            </div>
+                            <field name="order_ids" mode="kanban" readonly="1" nolabel="1" class="o_cd_assoc_list">
+                                <kanban can_open="0" class="o_cd_mini_kanban">
+                                    <field name="currency_id"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <a name="action_desk_open" type="object" class="fw-semibold"><field name="name"/></a>
+                                            <div class="small"><span class="text-muted">Valor:</span>
+                                                <field name="amount_total" widget="monetary"/></div>
+                                            <div class="small"><span class="text-muted">Etapa:</span>
+                                                <field name="desk_stage" widget="badge"/></div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="crm_lead_action_desk" model="ir.actions.act_window">
+        <field name="name">Mis prospectos</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="crm_lead_view_search_desk"/>
+        <field name="context">{'desk_leads_scope': 1}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('crm_lead_view_kanban_desk')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('crm_lead_view_list_desk')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('crm_lead_view_form_desk')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no tienes prospectos</p>
+            <p>Aquí llegan los contactos que Marketing te asigna. Desde cada uno: «Vender» o «Cotizar».</p>
+        </field>
+    </record>
+</odoo>

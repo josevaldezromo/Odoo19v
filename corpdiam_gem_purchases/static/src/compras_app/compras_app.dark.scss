@@ -1,0 +1,60 @@
+/* ============================================================================
+   COMPRAS CORPDIAM — VAULT LUXURY STANDALONE APP (DARK MODE)
+   ============================================================================ */
+.cp_shell { background: #0d1017; color: #e5e7eb; }
+.cp_sidebar { background: #131722; border-right-color: #232838; }
+.cp_sidebar_brand, .cp_sidebar_footer { border-color: #232838; }
+.cp_brand_dot { background: linear-gradient(135deg, #c8a97e, #8b7355); color: #131722; }
+.cp_brand_title { color: #f8fafc; }
+.cp_brand_sub { color: #c8a97e; }
+.cp_nav_item { color: #9ca3af; }
+.cp_nav_item:hover { background: #1c2231; color: #ffffff; }
+.cp_nav_item.active { background: #c8a97e; color: #131722; }
+.cp_nav_item.active i { color: #131722; }
+.cp_nav_pill { background: #1e2433; color: #cbd5e1; }
+.cp_header { background: #0d1017; border-bottom-color: #232838; }
+.cp_title, .cp_folio, .cp_vendor_row, .cp_amount { color: #f8fafc; }
+.cp_count_pill, .cp_state_micro { background: #1e2433; color: #cbd5e1; }
+.cp_search_input, .cp_input_sm { background: #131722; border-color: #282f42; color: #f8fafc; }
+.cp_view_toggle { background: #1a1f2d; }
+.cp_view_toggle button { color: #9ca3af; }
+.cp_view_toggle button.active { background: #2c3449; color: #ffffff; }
+.cp_metric, .cp_card, .cp_table_wrap, .cp_empty { background: #131722; border-color: #232838; color: #e5e7eb; }
+.cp_card:hover { border-color: #3a445e; box-shadow: 0 12px 28px rgba(0,0,0,0.45); }
+.cp_card_foot { border-top-color: #232838; }
+.cp_line_chip, .cp_piece_card { background: #0f131d; border-color: #232838; }
+.cp_pill { background: #131722; border-color: #282f42; color: #cbd5e1; }
+.cp_pill.active { background: #c8a97e; border-color: #c8a97e; color: #131722; }
+.cp_btn_primary, .cp_btn_primary_sm { background: #c8a97e; color: #131722; }
+.cp_btn_ghost_sm { background: #1a1f2d; border-color: #2c3449; color: #e5e7eb; }
+.cp_table th { background: #0f131d; color: #9ca3af; border-bottom-color: #232838; }
+.cp_table td { border-bottom-color: #1e2433; }
+.cp_table tr:hover td { background: #191f2e; }
+.cp_drawer, .cp_modal { background: #131722; color: #e5e7eb; }
+.cp_drawer_head, .cp_drawer_foot, .cp_modal_head, .cp_modal_foot { background: #0f131d; border-color: #232838; }
+.cp_tl_row, .cp_radio_row, .cp_pick_item { background: #0f131d; border-color: #232838; color: #e5e7eb; }
+.cp_tl_row.current, .cp_radio_row.active { border-color: #c8a97e; background: #1d2230; }
+.cp_alert_amber { background: #261d0f; border-color: #78350f; color: #fde68a; }
+
+.cp_accordion_card { background: #131722; border-color: #232838; }
+.cp_accordion_head { background: #131722; }
+.cp_accordion_head:hover { background: #191f2e; }
+.cp_accordion_body { border-top-color: #232838; }
+
+.cp_tl_card { background: #0f131d; border-color: #232838; }
+.cp_timeline_rail::before { background: #262c3e; }
+.cp_tl_node:hover { background: #191f2e; }
+.cp_tl_node.current { background: #1a2030; border-color: #c8a97e; }
+.cp_tl_dot { background: #131722; border-color: #3a445e; }
+.cp_tl_node.current .cp_tl_dot { background: #c8a97e; border-color: #c8a97e; color: #131722; }
+.cp_tl_label { color: #cbd5e1; }
+.cp_tl_node.current .cp_tl_label { color: #ffffff; }
+.cp_modal_icon { background: linear-gradient(135deg, #c8a97e, #8b7355); color: #131722; }
+.cp_prefix_input { background: #0f131d; border-color: #282f42; }
+.cp_prefix_input span { background: #161b28; border-right-color: #232838; color: #9ca3af; }
+.cp_prefix_input input { color: #f8fafc; }
+.cp_dropzone { background: #0f131d; border-color: #333b52; }
+.cp_dropzone:hover { border-color: #c8a97e; background: #161c2a; }
+.cp_dropzone_icon { background: #161b28; border-color: #282f42; color: #c8a97e; }
+.cp_dropzone_title { color: #f8fafc; }
+.cp_file_pill { background: #0f131d; border-color: #282f42; color: #f8fafc; }

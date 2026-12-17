@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="folio_workshop_view_list" model="ir.ui.view">
+        <field name="name">folio.workshop.list</field>
+        <field name="model">folio.workshop</field>
+        <field name="arch" type="xml">
+            <list string="Talleres" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="color" widget="color_picker"/>
+                <field name="needs_transport"/>
+                <field name="works_18k"/>
+                <field name="suggested_for"/>
+                <field name="folio_count"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="folio_workshop_action" model="ir.actions.act_window">
+        <field name="name">Talleres</field>
+        <field name="res_model">folio.workshop</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+</odoo>

@@ -1,0 +1,1603 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_gem_purchases.ComprasProApp">
+        <div class="cp_shell h-100 d-flex overflow-hidden position-relative">
+
+            <!-- ================= LEFT VAULT SIDEBAR ================= -->
+            <aside t-attf-class="cp_sidebar d-flex flex-column #{state.sidebarCollapsed ? 'cp_sidebar_collapsed' : ''}">
+                <div class="cp_sidebar_brand d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2 overflow-hidden">
+                        <div class="cp_brand_dot"><i class="fa fa-diamond"/></div>
+                        <div t-if="!state.sidebarCollapsed" class="text-truncate">
+                            <div class="cp_brand_title">Sourcing</div>
+                            <div class="cp_brand_sub" t-esc="state.activeCompanyName || 'CORPDIAM'"/>
+                        </div>
+                    </div>
+                    <button type="button" class="cp_icon_btn" title="Colapsar menú" t-on-click="() => state.sidebarCollapsed = !state.sidebarCollapsed">
+                        <i t-attf-class="fa #{state.sidebarCollapsed ? 'fa-angle-double-right' : 'fa-angle-double-left'}"/>
+                    </button>
+                </div>
+
+                <div class="cp_sidebar_nav flex-grow-1 overflow-auto">
+                    <div t-if="!state.sidebarCollapsed" class="cp_nav_group">Operación</div>
+                    <button type="button" t-attf-class="cp_nav_item #{state.activeSection === 'pipeline' ? 'active' : ''}" t-on-click="() => this.setSection('pipeline')">
+                        <i class="fa fa-columns"/>
+                        <span t-if="!state.sidebarCollapsed" class="flex-grow-1 text-start">Pipeline</span>
+                        <span t-if="!state.sidebarCollapsed" class="cp_nav_pill" t-esc="state.kpis.active_count"/>
+                    </button>
+                    <button type="button" t-attf-class="cp_nav_item #{state.activeSection === 'sourcing' ? 'active' : ''}" t-on-click="() => this.setSection('sourcing')">
+                        <i class="fa fa-shopping-bag"/>
+                        <span t-if="!state.sidebarCollapsed" class="flex-grow-1 text-start">Pendiente de Compra</span>
+                        <span t-if="!state.sidebarCollapsed and state.sourcingQueue.length &gt; 0" class="cp_nav_pill cp_pill_amber" t-esc="state.sourcingQueue.length"/>
+                    </button>
+                    <button type="button" t-attf-class="cp_nav_item #{state.activeSection === 'holds' ? 'active' : ''}" t-on-click="() => this.setSection('holds')">
+                        <i class="fa fa-clock-o"/>
+                        <span t-if="!state.sidebarCollapsed" class="flex-grow-1 text-start">Holds &amp; Cotiz.</span>
+                        <span t-if="!state.sidebarCollapsed and pendingHoldsCount &gt; 0" class="cp_nav_pill cp_pill_amber" t-esc="pendingHoldsCount"/>
+                    </button>
+
+                    <div t-if="!state.sidebarCollapsed" class="cp_nav_group mt-3">Abastecimiento</div>
+                    <button type="button" t-attf-class="cp_nav_item #{state.activeSection === 'batches' ? 'active' : ''}" t-on-click="() => this.setSection('batches')">
+                        <i class="fa fa-cubes"/>
+                        <span t-if="!state.sidebarCollapsed" class="flex-grow-1 text-start">Lotes Masivos</span>
+                    </button>
+                    <button type="button" t-attf-class="cp_nav_item #{state.activeSection === 'shipments' ? 'active' : ''}" t-on-click="() => this.setSection('shipments')">
+                        <i class="fa fa-plane"/>
+                        <span t-if="!state.sidebarCollapsed" class="flex-grow-1 text-start">Guías &amp; Indirectos</span>
+                    </button>
+
+                    <div t-if="!state.sidebarCollapsed" class="cp_nav_group mt-3">Control</div>
+                    <button type="button" t-attf-class="cp_nav_item #{state.activeSection === 'memos' ? 'active' : ''}" t-on-click="() => this.setSection('memos')">
+                        <i class="fa fa-folder-open-o"/>
+                        <span t-if="!state.sidebarCollapsed" class="flex-grow-1 text-start">Consignación / Memo</span>
+                    </button>
+                    <button type="button" t-attf-class="cp_nav_item #{state.activeSection === 'returns' ? 'active' : ''}" t-on-click="() => this.setSection('returns')">
+                        <i class="fa fa-undo"/>
+                        <span t-if="!state.sidebarCollapsed" class="flex-grow-1 text-start">Devoluciones (RMA)</span>
+                    </button>
+                    <button type="button" t-attf-class="cp_nav_item #{state.activeSection === 'bills' ? 'active' : ''}" t-on-click="() => this.setSection('bills')">
+                        <i class="fa fa-file-text-o"/>
+                        <span t-if="!state.sidebarCollapsed" class="flex-grow-1 text-start">Facturas</span>
+                        <span t-if="!state.sidebarCollapsed and state.kpis.unpaid_bills_count &gt; 0" class="cp_nav_pill cp_pill_red" t-esc="state.kpis.unpaid_bills_count"/>
+                    </button>
+                    <button type="button" t-attf-class="cp_nav_item #{state.activeSection === 'vendors' ? 'active' : ''}" t-on-click="() => this.setSection('vendors')">
+                        <i class="fa fa-building-o"/>
+                        <span t-if="!state.sidebarCollapsed" class="flex-grow-1 text-start">Proveedores</span>
+                    </button>
+                    <button type="button" t-attf-class="cp_nav_item #{state.activeSection === 'api_providers' ? 'active' : ''}" t-on-click="() => this.setSection('api_providers')">
+                        <i class="fa fa-plug"/>
+                        <span t-if="!state.sidebarCollapsed" class="flex-grow-1 text-start">Proveedores API</span>
+                        <span t-if="!state.sidebarCollapsed and state.apiKpis.active &gt; 0" class="cp_nav_pill" t-esc="state.apiKpis.active"/>
+                    </button>
+                </div>
+
+                <div class="cp_sidebar_footer">
+                    <button type="button" class="cp_btn_primary w-100" t-on-click="openNewPoModal">
+                        <i class="fa fa-plus"/>
+                        <span t-if="!state.sidebarCollapsed" class="ms-2">Nueva Compra</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- ================= MAIN WORKSPACE ================= -->
+            <main class="cp_main flex-grow-1 d-flex flex-column overflow-hidden">
+
+                <!-- Minimal Top Header -->
+                <header class="cp_header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <h1 class="cp_title m-0" t-esc="sectionTitle"/>
+                        <span t-if="state.activeSection === 'pipeline'" class="cp_count_pill"><t t-esc="state.orders.length"/> órdenes</span>
+                        <span t-if="state.activeSection === 'holds'" class="cp_count_pill"><t t-esc="state.cartRequests.length"/> solicitudes</span>
+                        <span t-if="state.activeSection === 'sourcing'" class="cp_count_pill"><t t-esc="state.sourcingQueue.length"/> piezas</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <div t-if="state.activeSection === 'pipeline'" class="cp_search_wrap">
+                            <i class="fa fa-search"/>
+                            <input type="text" class="cp_search_input" placeholder="Buscar OC, proveedor, folio, cert..."
+                                   t-model="state.filters.search" t-on-change="() => this.loadCockpit()"/>
+                        </div>
+                        <div t-if="state.activeSection === 'pipeline'" class="cp_view_toggle">
+                            <button type="button" t-attf-class="#{state.viewMode === 'cards' ? 'active' : ''}" title="Tarjetas" t-on-click="() => state.viewMode = 'cards'"><i class="fa fa-th-large"/></button>
+                            <button type="button" t-attf-class="#{state.viewMode === 'table' ? 'active' : ''}" title="Tabla" t-on-click="() => state.viewMode = 'table'"><i class="fa fa-list"/></button>
+                        </div>
+                        <button t-if="state.activeSection === 'api_providers'" type="button" class="cp_btn_primary_sm" t-on-click="() => this.openApiProviderModal(null)">
+                            <i class="fa fa-plus me-1"/>Nuevo Proveedor API
+                        </button>
+                        <button t-if="state.activeSection === 'memos'" type="button" class="cp_btn_primary_sm" t-on-click="openNewMemoModal">
+                            <i class="fa fa-plus me-1"/>Nuevo Memo
+                        </button>
+                        <button t-if="state.activeSection === 'returns'" type="button" class="cp_btn_primary_sm" t-on-click="openNewRmaModal">
+                            <i class="fa fa-plus me-1"/>Nueva Devolución (RMA)
+                        </button>
+                        <button t-if="state.activeSection === 'vendors'" type="button" class="cp_btn_primary_sm" t-on-click="openNewVendorModal">
+                            <i class="fa fa-plus me-1"/>Nuevo Proveedor
+                        </button>
+                        <button type="button" class="cp_icon_btn" title="Actualizar" t-on-click="refreshCurrent">
+                            <i class="fa fa-refresh"/>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Undo Toast -->
+                <div t-if="state.undoPayload" class="cp_undo_bar d-flex align-items-center justify-content-between">
+                    <span><i class="fa fa-check-circle me-2"/><t t-esc="state.undoPayload.message"/></span>
+                    <button type="button" class="cp_btn_ghost_sm" t-on-click="undoLastAdvance"><i class="fa fa-undo me-1"/>Deshacer</button>
+                </div>
+
+                <!-- Scrollable Canvas -->
+                <div class="cp_canvas flex-grow-1 overflow-auto">
+
+                    <!-- ========== SECTION: PIPELINE ========== -->
+                    <t t-if="state.activeSection === 'pipeline'">
+                        <!-- Compact Inline Metrics -->
+                        <div class="cp_metrics_strip">
+                            <div class="cp_metric">
+                                <span class="cp_metric_lbl">Activas</span>
+                                <span class="cp_metric_val" t-esc="state.kpis.active_count"/>
+                            </div>
+                            <div class="cp_metric">
+                                <span class="cp_metric_lbl">Pendientes / Proceso</span>
+                                <span class="cp_metric_val cp_text_amber" t-esc="state.kpis.pending_count"/>
+                            </div>
+                            <div class="cp_metric">
+                                <span class="cp_metric_lbl">En Tránsito / Aduana</span>
+                                <span class="cp_metric_val cp_text_cyan" t-esc="state.kpis.in_transit_count"/>
+                            </div>
+                            <div class="cp_metric">
+                                <span class="cp_metric_lbl">Monto Activo</span>
+                                <span class="cp_metric_val" t-esc="fmtMoney(state.kpis.total_active_amount, '')"/>
+                            </div>
+                        </div>
+
+                        <!-- Clean Stage Filter Pills -->
+                        <div class="cp_pills_row">
+                            <button type="button" t-attf-class="cp_pill #{state.filters.stage === 'active' ? 'active' : ''}" t-on-click="() => this.setStageFilter('active')">
+                                Activas (<t t-esc="state.kpis.active_count"/>)
+                            </button>
+                            <button type="button" t-attf-class="cp_pill #{state.filters.stage === 'all' ? 'active' : ''}" t-on-click="() => this.setStageFilter('all')">Todas</button>
+                            <t t-foreach="state.stages" t-as="st" t-key="st.code">
+                                <button type="button" t-attf-class="cp_pill #{state.filters.stage === st.code ? 'active' : ''}" t-on-click="() => this.setStageFilter(st.code)">
+                                    <t t-esc="st.label"/>
+                                    <span t-if="st.count &gt; 0" class="cp_pill_cnt" t-esc="st.count"/>
+                                </button>
+                            </t>
+                        </div>
+
+                        <div t-if="state.orders.length === 0" class="cp_empty">
+                            <i class="fa fa-shopping-bag fa-2x mb-2"/>
+                            <div class="fw-semibold">No hay órdenes de compra en esta vista</div>
+                            <div class="small mt-1">Crea una nueva compra o cambia el filtro de etapa.</div>
+                        </div>
+
+                        <!-- Cards View -->
+                        <div t-elif="state.viewMode === 'cards'" class="cp_cards_grid">
+                            <t t-foreach="state.orders" t-as="po" t-key="po.id">
+                                <div t-attf-class="cp_card #{state.selectedIds[po.id] ? 'cp_card_selected' : ''}" t-on-click="() => state.detailOrder = po">
+                                    <div class="cp_card_top">
+                                        <div class="d-flex align-items-center gap-2" t-on-click.stop="">
+                                            <input type="checkbox" class="form-check-input m-0" t-att-checked="!!state.selectedIds[po.id]" t-on-change="() => this.toggleSelectOrder(po.id)"/>
+                                            <span class="cp_folio" t-esc="po.name"/>
+                                            <span class="cp_state_micro" t-esc="po.state_label"/>
+                                        </div>
+                                        <span t-attf-class="cp_badge #{stageClass(po.gem_stage)}" t-esc="po.gem_stage_label"/>
+                                    </div>
+
+                                    <div class="cp_vendor_row">
+                                        <i class="fa fa-building-o me-2"/>
+                                        <span t-esc="po.partner_name"/>
+                                    </div>
+
+                                    <!-- Piece previews with folio & cert -->
+                                    <div class="cp_lines_preview">
+                                        <t t-foreach="(po.lines || []).slice(0, 2)" t-as="ln" t-key="ln.id">
+                                            <div class="cp_line_chip">
+                                                <span t-if="ln.lot_name" class="cp_mono_tag" t-esc="ln.lot_name"/>
+                                                <span class="text-truncate" t-esc="ln.specs || ln.name"/>
+                                                <span t-if="ln.cert_number" class="cp_cert_tag"><t t-esc="ln.lab"/> <t t-esc="ln.cert_number"/></span>
+                                            </div>
+                                        </t>
+                                        <div t-if="(po.lines || []).length &gt; 2" class="cp_more_lines">+<t t-esc="po.lines.length - 2"/> pieza(s) más</div>
+                                    </div>
+
+                                    <div class="cp_card_meta">
+                                        <span t-if="po.eta_monterrey"><i class="fa fa-calendar me-1"/>ETA <t t-esc="po.eta_monterrey"/></span>
+                                        <span t-if="po.shipment_count &gt; 0" class="cp_text_cyan"><i class="fa fa-plane me-1"/><t t-esc="po.shipment_names.join(', ')"/></span>
+                                        <span t-if="po.finance_missing_sos and po.finance_missing_sos.length &gt; 0" class="cp_text_amber"><i class="fa fa-shield me-1"/>Pago pend.</span>
+                                    </div>
+
+                                    <div class="cp_card_foot" t-on-click.stop="">
+                                        <div class="cp_amount" t-esc="fmtMoney(po.amount_total, po.currency_name)"/>
+                                        <div class="d-flex gap-1">
+                                            <button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.detailOrder = po">Detalle</button>
+                                            <button type="button" class="cp_btn_ghost_sm" title="Agrupar en Guía" t-on-click="() => this.openGroupShipmentModal(po.id)"><i class="fa fa-plane"/></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+
+                        <!-- Table View -->
+                        <div t-else="" class="cp_table_wrap">
+                            <table class="cp_table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:36px;"/>
+                                        <th>OC</th>
+                                        <th>Proveedor</th>
+                                        <th>Piezas / Cert.</th>
+                                        <th>Etapa</th>
+                                        <th>ETA / Guía</th>
+                                        <th class="text-end">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="state.orders" t-as="po" t-key="po.id">
+                                        <tr class="cursor-pointer" t-on-click="() => state.detailOrder = po">
+                                            <td t-on-click.stop=""><input type="checkbox" class="form-check-input m-0" t-att-checked="!!state.selectedIds[po.id]" t-on-change="() => this.toggleSelectOrder(po.id)"/></td>
+                                            <td class="cp_folio" t-esc="po.name"/>
+                                            <td class="fw-semibold" t-esc="po.partner_name"/>
+                                            <td class="small">
+                                                <t t-if="po.lines and po.lines.length">
+                                                    <span t-esc="po.lines[0].specs || po.lines[0].name"/>
+                                                    <span t-if="po.lines.length &gt; 1" class="text-muted ms-1">(+<t t-esc="po.lines.length - 1"/>)</span>
+                                                </t>
+                                            </td>
+                                            <td><span t-attf-class="cp_badge #{stageClass(po.gem_stage)}" t-esc="po.gem_stage_label"/></td>
+                                            <td class="small text-muted"><t t-esc="po.eta_monterrey || '—'"/></td>
+                                            <td class="text-end cp_amount" t-esc="fmtMoney(po.amount_total, po.currency_name)"/>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </t>
+
+                    <!-- ========== SECTION: COLA DE SURTIDO ========== -->
+                    <t t-if="state.activeSection === 'sourcing'">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="text" class="cp_input_sm" placeholder="Filtrar proveedor..." t-model="state.sourcingVendorFilter" t-on-change="() => this.loadSourcingQueue()"/>
+                                <label class="small d-flex align-items-center gap-1 cursor-pointer">
+                                    <input type="checkbox" class="form-check-input m-0" t-model="state.sourcingFinOnly" t-on-change="() => this.loadSourcingQueue()"/>
+                                    Solo con pago aprobado
+                                </label>
+                            </div>
+                            <button t-if="selectedSourcingList.length &gt; 0" type="button" class="cp_btn_primary" t-on-click="openConsolidateModal">
+                                <i class="fa fa-cubes me-2"/>Consolidar en 1 OC (<t t-esc="selectedSourcingList.length"/>)
+                            </button>
+                        </div>
+                        <div t-if="state.sourcingQueue.length === 0" class="cp_empty">
+                            <i class="fa fa-check-circle fa-2x mb-2 cp_text_emerald"/>
+                            <div class="fw-semibold">Sin piezas pendientes de compra</div>
+                        </div>
+                        <div t-else="" class="d-flex flex-column gap-3">
+                            <t t-foreach="groupedSourcingOrders" t-as="grp" t-key="grp.key">
+                                <div class="cp_accordion_card">
+                                    <!-- Accordion Header (1 Sale Order) -->
+                                    <div class="cp_accordion_head" t-on-click="() => this.toggleSourcingGroupCollapse(grp.key)">
+                                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                                            <div class="d-flex align-items-center gap-2" t-on-click.stop="">
+                                                <input type="checkbox" class="form-check-input m-0"
+                                                       t-att-checked="grp.all_selected"
+                                                       t-on-change="() => this.toggleSelectSourcingGroup(grp)"/>
+                                                <button type="button" class="cp_icon_btn" t-on-click="() => this.toggleSourcingGroupCollapse(grp.key)">
+                                                    <i t-attf-class="fa #{grp.collapsed ? 'fa-chevron-right' : 'fa-chevron-down'}"/>
+                                                </button>
+                                            </div>
+                                            <div>
+                                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                    <span class="cp_folio fs-6" t-esc="grp.sale_order_name"/>
+                                                    <span class="cp_state_micro" t-esc="grp.source_tag"/>
+                                                    <span class="cp_badge cp_badge_indigo"><t t-esc="grp.items.length"/> pieza(s)</span>
+                                                    <span t-if="grp.selected_count &gt; 0" class="cp_badge cp_badge_emerald"><t t-esc="grp.selected_count"/> selec.</span>
+                                                </div>
+                                                <div class="small text-muted mt-1">
+                                                    <strong t-esc="grp.customer_name"/> · <t t-esc="grp.salesperson_name"/>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-3 flex-wrap" t-on-click.stop="">
+                                            <span t-if="grp.finance_approved" class="cp_badge cp_badge_emerald">✓ Pago Aprobado</span>
+                                            <span t-else="" class="cp_badge cp_badge_amber">Pago pend.</span>
+                                            <div class="text-end">
+                                                <div class="cp_amount" t-esc="fmtMoney(grp.total_sale, 'MXN')"/>
+                                                <div t-if="grp.total_cost_usd &gt; 0" class="small text-muted" style="font-size:11px;">Costo: $<t t-esc="grp.total_cost_usd"/> USD</div>
+                                            </div>
+                                            <button type="button" class="cp_btn_primary_sm" t-on-click="() => this.openGroupSourcingPo(grp)">
+                                                <i class="fa fa-shopping-cart me-1"/>Crear OC (<t t-esc="grp.items.length"/>)
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Accordion Body (Individual Pieces) -->
+                                    <div t-if="!grp.collapsed" class="cp_accordion_body">
+                                        <table class="cp_table">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width:36px;"/>
+                                                    <th>Pieza / Certificado</th>
+                                                    <th>Proveedor / Origen</th>
+                                                    <th class="text-end">Precio Venta</th>
+                                                    <th style="width:140px;"/>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <t t-foreach="grp.items" t-as="sq" t-key="sq.sale_line_id">
+                                                    <tr>
+                                                        <td>
+                                                            <input type="checkbox" class="form-check-input m-0"
+                                                                   t-att-checked="!!state.selectedSourcingIds[sq.sale_line_id]"
+                                                                   t-on-change="() => this.toggleSelectSourcing(sq.sale_line_id)"/>
+                                                        </td>
+                                                        <td class="small">
+                                                            <div class="d-flex flex-wrap gap-1 mb-1">
+                                                                <span t-if="sq.lot_name" class="cp_mono_tag" t-esc="sq.lot_name"/>
+                                                                <span t-if="sq.cert_number" class="cp_cert_tag"><t t-if="sq.lab"><t t-esc="sq.lab"/> </t><t t-esc="sq.cert_number"/></span>
+                                                            </div>
+                                                            <div t-if="sq.specs" class="fw-semibold" t-esc="sq.specs"/>
+                                                            <div t-else="" t-esc="sq.description"/>
+                                                        </td>
+                                                        <td class="small">
+                                                            <div class="fw-semibold" t-esc="sq.supplier_name"/>
+                                                            <span class="cp_state_micro" t-esc="sq.origin"/>
+                                                        </td>
+                                                        <td class="text-end fw-bold">
+                                                            <div t-esc="fmtMoney(sq.sale_price, 'MXN')"/>
+                                                            <div t-if="sq.cost_usd &gt; 0" class="small text-muted" style="font-size:11px;">Costo: $<t t-esc="sq.cost_usd"/> USD</div>
+                                                        </td>
+                                                        <td class="text-end text-nowrap">
+                                                            <div class="d-inline-flex gap-1">
+                                                                <button type="button" class="cp_btn_ghost_sm" title="Reemplazar pieza" t-on-click="() => this.openReplaceSourcingModal(sq)"><i class="fa fa-exchange"/></button>
+                                                                <button type="button" class="cp_btn_ghost_sm" t-on-click="() => this.openSingleSourcingPo(sq)">1 OC</button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+
+                    <!-- ========== SECTION: HOLDS & COTIZACIONES ========== -->
+                    <t t-if="state.activeSection === 'holds'">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div class="cp_pills_row m-0">
+                                <button type="button" t-attf-class="cp_pill #{state.cartTypeFilter === 'all' ? 'active' : ''}" t-on-click="() => this.setCartFilter('all', state.cartStateFilter)">Todos</button>
+                                <button type="button" t-attf-class="cp_pill #{state.cartTypeFilter === 'hold' ? 'active' : ''}" t-on-click="() => this.setCartFilter('hold', state.cartStateFilter)">Holds</button>
+                                <button type="button" t-attf-class="cp_pill #{state.cartTypeFilter === 'quote' ? 'active' : ''}" t-on-click="() => this.setCartFilter('quote', state.cartStateFilter)">Cotizaciones</button>
+                            </div>
+                            <div class="cp_pills_row m-0">
+                                <button type="button" t-attf-class="cp_pill #{state.cartStateFilter === 'pending' ? 'active' : ''}" t-on-click="() => this.setCartFilter(state.cartTypeFilter, 'pending')">Pendientes</button>
+                                <button type="button" t-attf-class="cp_pill #{state.cartStateFilter === 'requested_supplier' ? 'active' : ''}" t-on-click="() => this.setCartFilter(state.cartTypeFilter, 'requested_supplier')">Solicitado a Prov.</button>
+                                <button type="button" t-attf-class="cp_pill #{state.cartStateFilter === 'approved' ? 'active' : ''}" t-on-click="() => this.setCartFilter(state.cartTypeFilter, 'approved')">Aprobados</button>
+                                <button type="button" t-attf-class="cp_pill #{state.cartStateFilter === 'all' ? 'active' : ''}" t-on-click="() => this.setCartFilter(state.cartTypeFilter, 'all')">Todos</button>
+                            </div>
+                        </div>
+                        <div t-if="state.cartRequests.length === 0" class="cp_empty">
+                            <i class="fa fa-inbox fa-2x mb-2"/>
+                            <div class="fw-semibold">Sin solicitudes de Hold o Cotización en este filtro</div>
+                        </div>
+                        <div t-else="" class="cp_cards_grid">
+                            <t t-foreach="state.cartRequests" t-as="cart" t-key="cart.id">
+                                <div class="cp_card" t-on-click="() => state.detailCart = cart">
+                                    <div class="cp_card_top">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="cp_folio" t-esc="cart.name"/>
+                                            <span class="cp_state_micro" t-esc="cart.request_type === 'hold' ? 'HOLD' : 'COT'"/>
+                                        </div>
+                                        <span t-attf-class="cp_badge #{cart.state === 'approved' ? 'cp_badge_emerald' : (cart.state === 'rejected' ? 'cp_badge_red' : (cart.state === 'requested_supplier' ? 'cp_badge_cyan' : 'cp_badge_amber'))}" t-esc="cart.state_label"/>
+                                    </div>
+                                    <div class="small text-muted mb-2">
+                                        <strong>Vendedora:</strong> <t t-esc="cart.user_name"/> · <strong>Cliente:</strong> <t t-esc="cart.partner_name || '—'"/>
+                                    </div>
+                                    <div class="cp_lines_preview">
+                                        <t t-foreach="cart.lines || []" t-as="cl" t-key="cl.id">
+                                            <div class="cp_line_chip">
+                                                <span class="cp_mono_tag" t-esc="cl.lot_name"/>
+                                                <span class="text-truncate"><t t-esc="cl.shape"/> <t t-if="cl.carat"><t t-esc="cl.carat.toFixed(2)"/>ct</t> <t t-esc="cl.color"/> <t t-esc="cl.clarity"/></span>
+                                                <span t-if="!cl.supplier_available" class="cp_badge cp_badge_red">Rechazada</span>
+                                                <span t-elif="cl.cert_number" class="cp_cert_tag" t-esc="cl.cert_number"/>
+                                            </div>
+                                        </t>
+                                    </div>
+                                    <div class="cp_card_foot" t-on-click.stop="">
+                                        <div class="d-flex gap-1">
+                                            <a t-attf-href="/corpdiam_gem_vault/cart_pdf/#{cart.id}" target="_blank" class="cp_btn_ghost_sm">PDF</a>
+                                            <button type="button" class="cp_btn_ghost_sm" t-on-click="() => this.copyCartText(cart)">Copiar</button>
+                                        </div>
+                                        <div class="d-flex gap-1">
+                                            <button t-if="cart.state === 'pending'" type="button" class="cp_btn_ghost_sm" t-on-click="() => this.markRequestedSupplier(cart)">Solicitado a Prov.</button>
+                                            <button t-if="cart.state === 'pending' or cart.state === 'requested_supplier'" type="button" class="cp_btn_primary_sm" t-on-click="() => this.openApproveCart(cart)">Revisar / Aprobar</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+
+                    <!-- ========== SECTION: LOTES MASIVOS ========== -->
+                    <t t-if="state.activeSection === 'batches'">
+                        <div t-if="state.batches.length === 0" class="cp_empty">
+                            <i class="fa fa-cubes fa-2x mb-2"/>
+                            <div class="fw-semibold">No hay lotes masivos (ALTR / Feronia) registrados aún</div>
+                        </div>
+                        <div t-else="" class="cp_cards_grid">
+                            <t t-foreach="state.batches" t-as="bt" t-key="bt.id">
+                                <div class="cp_card cursor-pointer" t-on-click="() => this.openBatchForm(bt.id)">
+                                    <div class="cp_card_top">
+                                        <span class="cp_folio" t-esc="bt.name"/>
+                                        <span class="cp_badge cp_badge_indigo" t-esc="bt.state_label || bt.state"/>
+                                    </div>
+                                    <div class="cp_vendor_row"><i class="fa fa-building-o me-2"/><t t-esc="bt.supplier_name || bt.partner_name"/></div>
+                                    <div class="cp_card_foot">
+                                        <span class="small text-muted"><t t-esc="bt.line_count || 0"/> pieza(s)</span>
+                                        <span class="cp_amount" t-esc="fmtMoney(bt.total_usd || 0, 'USD')"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+
+                    <!-- ========== SECTION: GUIAS & INDIRECTOS ========== -->
+                    <t t-if="state.activeSection === 'shipments'">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div class="cp_pills_row m-0">
+                                <button type="button" t-attf-class="cp_pill #{state.shipmentFilter === 'active' ? 'active' : ''}" t-on-click="() => this.loadShipmentsPro('active')">Activas</button>
+                                <button type="button" t-attf-class="cp_pill #{state.shipmentFilter === 'received' ? 'active' : ''}" t-on-click="() => this.loadShipmentsPro('received')">Recibidas</button>
+                                <button type="button" t-attf-class="cp_pill #{state.shipmentFilter === 'all' ? 'active' : ''}" t-on-click="() => this.loadShipmentsPro('all')">Todas</button>
+                            </div>
+                            <input type="text" class="cp_input_sm" placeholder="Buscar guía o tracking..." t-model="state.shipmentSearch" t-on-change="() => this.loadShipmentsPro()"/>
+                        </div>
+                        <div t-if="state.shipmentsPro.length === 0" class="cp_empty">
+                            <i class="fa fa-plane fa-2x mb-2"/>
+                            <div class="fw-semibold">Sin Guías de Tráfico en esta vista</div>
+                            <div class="small mt-1">Selecciona OCs en Pipeline y pulsa «Agrupar en Guía» para crear una guía y prorratear IVA indirecto, flete y aduana.</div>
+                        </div>
+                        <div t-else="" class="cp_cards_grid">
+                            <t t-foreach="state.shipmentsPro" t-as="sh" t-key="sh.id">
+                                <div class="cp_card">
+                                    <div class="cp_card_top">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="cp_folio" t-esc="sh.name"/>
+                                            <span class="cp_state_micro" t-esc="sh.carrier_label"/>
+                                        </div>
+                                        <span t-attf-class="cp_badge #{sh.indirect_applied ? 'cp_badge_emerald' : 'cp_badge_amber'}" t-esc="sh.indirect_applied ? 'Prorrateado' : sh.state_label"/>
+                                    </div>
+                                    <div class="small text-muted mb-2">
+                                        Tracking: <strong class="font-monospace" t-esc="sh.tracking_number || 'Sin guía'"/> · ETA: <strong t-esc="sh.eta_monterrey || '—'"/>
+                                    </div>
+                                    <div class="cp_line_chip mb-2 justify-content-between">
+                                        <span>IVA Indirecto: <strong>$<t t-esc="sh.cost_iva_mxn"/> MXN</strong></span>
+                                        <span>Total Indirectos: <strong>$<t t-esc="sh.total_indirect_mxn"/> MXN</strong></span>
+                                    </div>
+                                    <div class="cp_card_foot">
+                                        <div class="d-flex gap-1">
+                                            <button t-if="sh.state === 'draft'" type="button" class="cp_btn_ghost_sm" t-on-click="() => this.transitionShipment(sh, 'in_transit')">En Tránsito</button>
+                                            <button t-if="sh.state === 'in_transit'" type="button" class="cp_btn_ghost_sm" t-on-click="() => this.transitionShipment(sh, 'customs')">Aduana</button>
+                                            <button t-if="sh.state === 'customs'" type="button" class="cp_btn_ghost_sm" t-on-click="() => this.transitionShipment(sh, 'lpe')">LPE</button>
+                                            <button t-if="sh.state !== 'received'" type="button" class="cp_btn_ghost_sm" t-on-click="() => this.transitionShipment(sh, 'received')">Recibida</button>
+                                        </div>
+                                        <button type="button" class="cp_btn_primary_sm" t-on-click="() => this.openShipmentCostEditor(sh)">
+                                            <i class="fa fa-calculator me-1"/>Indirectos &amp; IVA
+                                        </button>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+
+                    <!-- ========== SECTION: MEMOS ========== -->
+                    <t t-if="state.activeSection === 'memos'">
+                        <div class="cp_pills_row">
+                            <button type="button" t-attf-class="cp_pill #{state.memoFilter === 'open' ? 'active' : ''}" t-on-click="() => this.loadMemos('open')">Abiertos</button>
+                            <button type="button" t-attf-class="cp_pill #{state.memoFilter === 'due' ? 'active' : ''}" t-on-click="() => this.loadMemos('due')">Alerta ≥30d</button>
+                            <button type="button" t-attf-class="cp_pill #{state.memoFilter === 'all' ? 'active' : ''}" t-on-click="() => this.loadMemos('all')">Todos</button>
+                        </div>
+                        <div t-if="state.memos.length === 0" class="cp_empty"><i class="fa fa-folder-open-o fa-2x mb-2"/><div class="fw-semibold">Sin notas de Consignación / Memo</div></div>
+                        <div t-else="" class="cp_cards_grid">
+                            <t t-foreach="state.memos" t-as="mm" t-key="mm.id">
+                                <div class="cp_card">
+                                    <div class="cp_card_top">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="cp_folio" t-esc="mm.name"/>
+                                            <span class="cp_state_micro">Nota: <t t-esc="mm.memo_number || '—'"/></span>
+                                        </div>
+                                        <span t-attf-class="cp_badge #{mm.age_days &gt;= 30 ? 'cp_badge_red' : 'cp_badge_amber'}"><t t-esc="mm.age_days"/>d</span>
+                                    </div>
+                                    <div class="cp_vendor_row"><i class="fa fa-building-o me-2"/><t t-esc="mm.partner_name"/></div>
+                                    <div class="cp_lines_preview">
+                                        <t t-foreach="mm.lines || []" t-as="ml" t-key="ml.id">
+                                            <div class="cp_line_chip justify-content-between">
+                                                <span class="text-truncate"><strong t-esc="ml.stock_folio || ml.vendor_folio || 'Pieza'"/> · <t t-esc="ml.description"/></span>
+                                                <div class="d-flex gap-1 flex-shrink-0" t-if="ml.status === 'on_memo'">
+                                                    <button type="button" class="cp_btn_ghost_sm py-0" t-on-click="() => this.setMemoLineStatus(ml.id, 'sold')">Vendida</button>
+                                                    <button type="button" class="cp_btn_ghost_sm py-0" t-on-click="() => this.setMemoLineStatus(ml.id, 'returned')">Devolver</button>
+                                                </div>
+                                                <span t-else="" class="cp_badge cp_badge_emerald" t-esc="ml.status_label || ml.status"/>
+                                            </div>
+                                        </t>
+                                    </div>
+                                    <div class="cp_card_foot">
+                                        <button type="button" class="cp_btn_ghost_sm" t-on-click="() => this.openAddMemoLineModal(mm)"><i class="fa fa-plus me-1"/>Pieza</button>
+                                        <button t-if="mm.sold_pending_count &gt; 0" type="button" class="cp_btn_emerald" t-on-click="() => this.settleMemo(mm)">Corte / Facturar (<t t-esc="mm.sold_pending_count"/>)</button>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+
+                    <!-- ========== SECTION: RETURNS (RMA) ========== -->
+                    <t t-if="state.activeSection === 'returns'">
+                        <div class="cp_pills_row">
+                            <button type="button" t-attf-class="cp_pill #{state.returnFilter === 'open' ? 'active' : ''}" t-on-click="() => this.loadReturns('open')">Abiertas</button>
+                            <button type="button" t-attf-class="cp_pill #{state.returnFilter === 'done' ? 'active' : ''}" t-on-click="() => this.loadReturns('done')">Resueltas</button>
+                            <button type="button" t-attf-class="cp_pill #{state.returnFilter === 'all' ? 'active' : ''}" t-on-click="() => this.loadReturns('all')">Todas</button>
+                        </div>
+                        <div t-if="state.returns.length === 0" class="cp_empty"><i class="fa fa-check-circle fa-2x mb-2 cp_text_emerald"/><div class="fw-semibold">Sin devoluciones (RMA) en esta vista</div></div>
+                        <div t-else="" class="cp_cards_grid">
+                            <t t-foreach="state.returns" t-as="rm" t-key="rm.id">
+                                <div class="cp_card">
+                                    <div class="cp_card_top"><span class="cp_folio" t-esc="rm.name"/><span class="cp_badge cp_badge_amber" t-esc="rm.state_label"/></div>
+                                    <div class="cp_vendor_row"><t t-esc="rm.partner_name"/> · <t t-esc="rm.lot_name || 'Sin pieza'"/></div>
+                                    <div class="small text-muted mb-2" t-esc="rm.reason_detail || rm.reason_label"/>
+                                    <div class="cp_card_foot">
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <button t-if="rm.state === 'draft'" type="button" class="cp_btn_ghost_sm" t-on-click="() => this.rmaTransition(rm, 'ready')">Lista Envío</button>
+                                            <button t-if="rm.state === 'ready'" type="button" class="cp_btn_primary_sm" t-on-click="() => this.rmaTransition(rm, 'shipped')">Enviada</button>
+                                            <button t-if="rm.state === 'shipped'" type="button" class="cp_btn_emerald" t-on-click="() => this.rmaTransition(rm, 'replaced')">Reemplazo OK</button>
+                                            <button t-if="rm.state === 'shipped'" type="button" class="cp_btn_ghost_sm" t-on-click="() => this.rmaTransition(rm, 'credited')">Nota Crédito</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+
+                    <!-- ========== SECTION: FACTURAS ========== -->
+                    <t t-if="state.activeSection === 'bills'">
+                        <div class="cp_pills_row">
+                            <button type="button" t-attf-class="cp_pill #{state.billFilter === 'all' ? 'active' : ''}" t-on-click="() => this.loadVendorBills('all')">Todas</button>
+                            <button type="button" t-attf-class="cp_pill #{state.billFilter === 'unpaid' ? 'active' : ''}" t-on-click="() => this.loadVendorBills('unpaid')">Pendientes de Pago</button>
+                            <button type="button" t-attf-class="cp_pill #{state.billFilter === 'paid' ? 'active' : ''}" t-on-click="() => this.loadVendorBills('paid')">Pagadas</button>
+                        </div>
+                        <div t-if="state.vendorBills.length === 0" class="cp_empty"><i class="fa fa-file-text-o fa-2x mb-2"/><div class="fw-semibold">Sin facturas de proveedor</div></div>
+                        <div t-else="" class="cp_table_wrap">
+                            <table class="cp_table">
+                                <thead><tr><th>Factura</th><th>Ref. Prov.</th><th>Proveedor</th><th>Fecha</th><th>Estatus</th><th class="text-end">Total</th><th class="text-end">Saldo</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="state.vendorBills" t-as="bl" t-key="bl.id">
+                                        <tr class="cursor-pointer" t-on-click="() => this.openBillForm(bl.id)">
+                                            <td class="cp_folio" t-esc="bl.name"/>
+                                            <td class="small font-monospace" t-esc="bl.ref || '—'"/>
+                                            <td class="fw-semibold" t-esc="bl.partner_name"/>
+                                            <td class="small text-muted" t-esc="bl.invoice_date"/>
+                                            <td><span class="cp_badge cp_badge_muted" t-esc="bl.payment_state_label"/></td>
+                                            <td class="text-end fw-bold" t-esc="fmtMoney(bl.amount_total, bl.currency_name)"/>
+                                            <td class="text-end fw-bold cp_text_red" t-esc="fmtMoney(bl.amount_residual, bl.currency_name)"/>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </t>
+
+                    <!-- ========== SECTION: PROVEEDORES ========== -->
+                    <t t-if="state.activeSection === 'vendors'">
+                        <div class="cp_cards_grid">
+                            <t t-foreach="state.vendors" t-as="vn" t-key="vn.id">
+                                <div class="cp_card" t-on-click="() => this.openVendorDetail(vn.id)">
+                                    <div class="cp_card_top">
+                                        <span class="fw-bold fs-6" t-esc="vn.name"/>
+                                        <span class="cp_badge cp_badge_indigo"><t t-esc="vn.active_orders"/> activas</span>
+                                    </div>
+                                    <div class="small text-muted mb-2"><t t-esc="vn.email || 'Sin correo'"/> · <t t-esc="vn.phone || 'Sin tel.'"/></div>
+                                    <div class="cp_card_foot">
+                                        <span class="small text-muted">OCs: <strong t-esc="vn.total_orders"/> · Fact. pend.: <strong t-esc="vn.unpaid_bills"/></span>
+                                        <span class="cp_amount" t-esc="fmtMoney(vn.total_amount, '')"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+
+                    <!-- ========== SECTION: PROVEEDORES API ========== -->
+                    <t t-if="state.activeSection === 'api_providers'">
+                        <div class="cp_metrics_strip">
+                            <div class="cp_metric"><span class="cp_metric_lbl">Total APIs</span><span class="cp_metric_val" t-esc="state.apiKpis.total"/></div>
+                            <div class="cp_metric"><span class="cp_metric_lbl">Encendidas</span><span class="cp_metric_val cp_text_emerald" t-esc="state.apiKpis.active"/></div>
+                            <div class="cp_metric"><span class="cp_metric_lbl">Apagadas</span><span class="cp_metric_val cp_text_amber" t-esc="state.apiKpis.inactive"/></div>
+                            <div class="cp_metric"><span class="cp_metric_lbl">Piedras en Catálogo</span><span class="cp_metric_val" t-esc="state.apiKpis.total_stones"/></div>
+                        </div>
+
+                        <div t-if="state.apiProviders.length === 0" class="cp_empty">
+                            <i class="fa fa-plug fa-2x mb-2"/>
+                            <div class="fw-semibold">No hay proveedores API configurados</div>
+                        </div>
+
+                        <div t-else="" class="cp_cards_grid">
+                            <t t-foreach="state.apiProviders" t-as="ap" t-key="ap.id">
+                                <div t-attf-class="cp_card #{!ap.active ? 'opacity-75' : ''}">
+                                    <div class="cp_card_top">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="fw-bold fs-6" t-esc="ap.name"/>
+                                            <span class="cp_state_micro" t-esc="ap.code_label"/>
+                                        </div>
+                                        <div class="form-check form-switch m-0 d-flex align-items-center gap-1">
+                                            <input class="form-check-input cursor-pointer" type="checkbox" t-att-checked="ap.active" t-on-change="() => this.toggleApiProvider(ap)"/>
+                                            <span t-attf-class="cp_badge #{ap.active ? 'cp_badge_emerald' : 'cp_badge_muted'}" t-esc="ap.active ? 'ON' : 'OFF'"/>
+                                        </div>
+                                    </div>
+
+                                    <div class="small text-muted mb-2 d-flex flex-wrap gap-2">
+                                        <span><i class="fa fa-diamond me-1"/><t t-esc="ap.gem_kind_label"/></span>
+                                        <span>· <i class="fa fa-globe me-1"/><t t-esc="ap.origin || '—'"/></span>
+                                        <span t-if="ap.vendor_name">· <i class="fa fa-building-o me-1"/><strong t-esc="ap.vendor_name"/></span>
+                                    </div>
+
+                                    <div class="cp_line_chip mb-2 justify-content-between">
+                                        <span>En catálogo: <strong t-esc="ap.item_count"/> piezas</span>
+                                        <span t-attf-class="cp_badge #{ap.last_sync_status === 'ok' ? 'cp_badge_emerald' : (ap.last_sync_status === 'error' ? 'cp_badge_red' : 'cp_badge_muted')}" t-esc="ap.last_sync_status === 'ok' ? 'Sync OK' : (ap.last_sync_status === 'error' ? 'Error Sync' : 'Sin sync')"/>
+                                    </div>
+
+                                    <div class="small text-muted text-truncate mb-1" style="font-size:11px;" t-att-title="ap.endpoint_url">
+                                        <i class="fa fa-link me-1"/><t t-esc="ap.endpoint_url"/>
+                                    </div>
+                                    <div class="small text-muted mb-2" style="font-size:11px;">
+                                        Último sync: <strong t-esc="ap.last_sync_at || 'Nunca'"/> · Límite: <strong t-esc="ap.max_items"/>
+                                    </div>
+                                    <div t-if="ap.last_sync_error" class="cp_text_red small mb-2 text-truncate" style="font-size:11px;" t-att-title="ap.last_sync_error">
+                                        <i class="fa fa-exclamation-triangle me-1"/><t t-esc="ap.last_sync_error"/>
+                                    </div>
+
+                                    <div class="cp_card_foot">
+                                        <button type="button" class="cp_btn_ghost_sm" t-on-click="() => this.openApiProviderModal(ap)">
+                                            <i class="fa fa-sliders me-1"/>Configurar / Mapear
+                                        </button>
+                                        <button type="button" class="cp_btn_primary_sm" t-att-disabled="!ap.active or state.syncingApiId === ap.id" t-on-click="() => this.syncApiProvider(ap)">
+                                            <i t-attf-class="fa #{state.syncingApiId === ap.id ? 'fa-spinner fa-spin' : 'fa-refresh'} me-1"/>
+                                            <t t-if="state.syncingApiId === ap.id">Sincronizando...</t>
+                                            <t t-else="">Sincronizar</t>
+                                        </button>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+
+                </div>
+
+                <!-- Floating Dark Bottom Bulk Bar (only when >=1 order selected) -->
+                <div t-if="selectedOrderIds.length &gt; 0" class="cp_bulk_bar">
+                    <span class="fw-bold"><t t-esc="selectedOrderIds.length"/> seleccionada(s)</span>
+                    <button type="button" class="cp_bulk_btn cp_bulk_accent" t-on-click="() => this.bulkAdvance(false)">
+                        <i class="fa fa-arrow-right me-1"/>Avanzar siguiente etapa
+                    </button>
+                    <div class="d-flex align-items-center gap-1">
+                        <select class="cp_bulk_select" t-model="state.bulkTargetStage">
+                            <t t-foreach="state.stages" t-as="st" t-key="st.code">
+                                <option t-att-value="st.code" t-esc="st.label"/>
+                            </t>
+                        </select>
+                        <button type="button" class="cp_bulk_btn" t-on-click="() => this.bulkAdvance(true)">Mover</button>
+                    </div>
+                    <button type="button" class="cp_bulk_btn" t-on-click="() => this.openGroupShipmentModal(null)">
+                        <i class="fa fa-plane me-1"/>Agrupar en Guía
+                    </button>
+                    <button type="button" class="cp_bulk_btn" t-on-click="clearSelection">✕</button>
+                </div>
+            </main>
+
+            <!-- ================= RIGHT SLIDE-OVER DETAIL DRAWER ================= -->
+            <div t-if="state.detailOrder" class="cp_drawer_backdrop" t-on-click="() => state.detailOrder = null">
+                <aside class="cp_drawer d-flex flex-column" t-on-click.stop="">
+                    <div class="cp_drawer_head d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="cp_folio fs-5" t-esc="state.detailOrder.name"/>
+                                <span t-attf-class="cp_badge #{stageClass(state.detailOrder.gem_stage)}" t-esc="state.detailOrder.gem_stage_label"/>
+                            </div>
+                            <div class="small text-muted mt-1"><t t-esc="state.detailOrder.partner_name"/> · <strong t-esc="fmtMoney(state.detailOrder.amount_total, state.detailOrder.currency_name)"/></div>
+                        </div>
+                        <button type="button" class="cp_icon_btn" t-on-click="() => state.detailOrder = null"><i class="fa fa-times"/></button>
+                    </div>
+
+                    <div class="cp_drawer_body flex-grow-1 overflow-auto">
+                        <!-- Intercompany Sync Banner -->
+                        <div t-if="state.detailOrder.is_intercompany" class="cp_alert_emerald mb-3 small">
+                            <div class="fw-bold"><i class="fa fa-exchange me-1"/>Operación Intercompañía · <t t-esc="state.detailOrder.intercompany_company_name || state.detailOrder.partner_name"/></div>
+                            <div t-if="state.detailOrder.intercompany_mirror_so" class="mt-1">Venta espejo generada automáticamente: <strong class="font-monospace" t-esc="state.detailOrder.intercompany_mirror_so"/></div>
+                            <div t-else="" class="mt-1">Al confirmar esta OC se generará automáticamente la Orden de Venta espejo.</div>
+                        </div>
+
+                        <!-- Informative Sales Payment Status (Never blocks Compras) -->
+                        <div t-if="state.detailOrder.finance_missing_sos and state.detailOrder.finance_missing_sos.length &gt; 0" class="cp_alert_amber mb-3 small">
+                            <div class="fw-bold"><i class="fa fa-info-circle me-1"/>Pago de vendedora pendiente de validación</div>
+                            <div class="mt-1">Venta(s): <strong t-esc="state.detailOrder.finance_missing_sos.join(', ')"/> · Informativo (no bloquea tu compra).</div>
+                        </div>
+
+                        <!-- Connected Vertical Timeline Rail -->
+                        <div class="cp_sec_label">Timeline de Compra</div>
+                        <div class="cp_tl_card mb-3">
+                            <div class="cp_timeline_rail">
+                                <t t-foreach="state.detailOrder.timeline" t-as="step" t-key="step.code">
+                                    <div t-attf-class="cp_tl_node #{step.current ? 'current' : ''} #{step.reached ? 'reached' : ''} #{step.skipped ? 'skipped' : ''}"
+                                         t-on-click="() => this.advanceToStage(state.detailOrder, step.code)">
+                                        <div class="cp_tl_dot">
+                                            <i t-if="step.reached" class="fa fa-check"/>
+                                            <i t-elif="step.skipped" class="fa fa-minus"/>
+                                        </div>
+                                        <div class="cp_tl_content">
+                                            <span class="cp_tl_label" t-esc="step.label"/>
+                                            <span class="cp_tl_date" t-esc="step.date || (step.skipped ? 'Omitida' : '')"/>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Commitment Date -->
+                        <div class="mb-3">
+                            <div class="cp_sec_label">Fecha Compromiso</div>
+                            <input type="date" class="cp_input_sm w-100" t-att-value="state.detailOrder.commitment_date" t-on-change="(ev) => this.setCommitmentDate(state.detailOrder, ev)"/>
+                        </div>
+
+                        <!-- Pieces & Editable Cost (No IVA + USD/MXN) -->
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <div>
+                                <div class="cp_sec_label m-0">Piezas / Costo Editable</div>
+                                <div class="small text-muted" style="font-size:11px;">Sin IVA (entra como indirecto)</div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="cp_btn_ghost_sm" title="Agregar pieza del proveedor o manual" t-on-click="() => this.openAddLineModal(state.detailOrder)">
+                                    <i class="fa fa-plus me-1"/>Agregar
+                                </button>
+                                <div class="cp_view_toggle">
+                                    <button type="button" t-attf-class="#{state.detailOrder.currency_name === 'USD' ? 'active' : ''}" t-on-click="() => this.setOrderCurrency(state.detailOrder, 'USD')">USD</button>
+                                    <button type="button" t-attf-class="#{state.detailOrder.currency_name === 'MXN' ? 'active' : ''}" t-on-click="() => this.setOrderCurrency(state.detailOrder, 'MXN')">MXN</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-column gap-2 mb-3">
+                            <t t-foreach="state.detailOrder.lines" t-as="ln" t-key="ln.id">
+                                <div class="cp_piece_card">
+                                    <div class="d-flex flex-wrap gap-1 mb-1">
+                                        <span t-if="ln.lot_name" class="cp_mono_tag" t-esc="ln.lot_name"/>
+                                        <span t-if="ln.cert_number" class="cp_cert_tag"><t t-if="ln.lab"><t t-esc="ln.lab"/> </t><t t-esc="ln.cert_number"/></span>
+                                    </div>
+                                    <div t-if="ln.specs" class="fw-semibold small mb-1" t-esc="ln.specs"/>
+                                    <div class="small text-muted mb-2" t-esc="ln.full_desc || ln.name"/>
+                                    <div class="d-flex align-items-center justify-content-between gap-2">
+                                        <span class="small text-muted"><t t-esc="ln.qty"/> <t t-esc="ln.uom"/></span>
+                                        <div class="d-flex align-items-center gap-1">
+                                            <span class="small fw-bold text-muted" t-esc="state.detailOrder.currency_name"/>
+                                            <input type="number" step="10" class="cp_input_sm" style="width:110px;" t-att-value="ln.price_unit" t-on-change="(ev) => this.updateLineCost(ln, ev)"/>
+                                            <button type="button" class="cp_btn_ghost_sm" title="Reemplazar pieza" t-on-click="() => this.openReplaceModal(ln)"><i class="fa fa-exchange"/></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+
+                        <!-- Quick Note -->
+                        <div class="cp_sec_label">Nota interna</div>
+                        <div class="d-flex gap-1">
+                            <input type="text" class="cp_input_sm flex-grow-1" placeholder="Seguimiento de compra..." t-model="state.detailComment"/>
+                            <button type="button" class="cp_btn_ghost_sm" t-on-click="postDetailComment">Enviar</button>
+                        </div>
+                    </div>
+
+                    <div class="cp_drawer_foot d-grid gap-2">
+                        <!-- Primary Stage-Gated Action (100% synced with Timeline) -->
+                        <div class="d-flex gap-2">
+                            <button t-if="state.detailOrder.gem_stage === 'pending'"
+                                    type="button" class="cp_btn_primary flex-fill" t-att-disabled="state.submitting"
+                                    t-on-click="() => this.advanceToStage(state.detailOrder, 'requested')">
+                                <i class="fa fa-paper-plane me-1"/>Enviar a Requisición
+                            </button>
+                            <button t-elif="state.detailOrder.gem_stage === 'requested'"
+                                    type="button" class="cp_btn_emerald flex-fill" t-att-disabled="state.submitting"
+                                    t-on-click="() => this.confirmPo(state.detailOrder)">
+                                <i class="fa fa-check-circle me-1"/>Confirmar OC (Proceso de Compra)
+                            </button>
+                            <button t-elif="['sourcing', 'production'].includes(state.detailOrder.gem_stage) and state.detailOrder.bill_count === 0"
+                                    type="button" class="cp_btn_primary flex-fill"
+                                    t-on-click="() => this.openQuickBillModal(state.detailOrder)">
+                                <i class="fa fa-file-text-o me-1"/>Registrar Factura
+                            </button>
+                            <button t-elif="['sourcing', 'production', 'invoiced'].includes(state.detailOrder.gem_stage)"
+                                    type="button" class="cp_btn_primary flex-fill"
+                                    t-on-click="() => this.openGroupShipmentModal(state.detailOrder.id)">
+                                <i class="fa fa-plane me-1"/>Asignar Guía / Enviar
+                            </button>
+                            <button t-elif="['shipped', 'in_transit', 'customs', 'lpe'].includes(state.detailOrder.gem_stage)"
+                                    type="button" class="cp_btn_emerald flex-fill"
+                                    t-on-click="() => this.openReceptionModal(state.detailOrder.id)">
+                                <i class="fa fa-inbox me-1"/>Recibir en MTY
+                            </button>
+                            <div t-elif="state.detailOrder.gem_stage === 'received'" class="cp_alert_emerald w-100 text-center small fw-bold py-2">
+                                <i class="fa fa-check-circle me-1"/>Orden Recibida en Monterrey
+                            </div>
+                        </div>
+                        <!-- Secondary Stage-Appropriate Actions -->
+                        <div class="d-flex gap-2">
+                            <button t-if="state.detailOrder.gem_stage === 'pending'"
+                                    type="button" class="cp_btn_ghost_sm flex-fill" t-att-disabled="state.submitting"
+                                    t-on-click="() => this.confirmPo(state.detailOrder)">
+                                <i class="fa fa-check me-1"/>Confirmar OC
+                            </button>
+                            <button t-if="state.detailOrder.bill_count === 0 and ['shipped', 'in_transit', 'customs', 'lpe', 'received'].includes(state.detailOrder.gem_stage)"
+                                    type="button" class="cp_btn_ghost_sm flex-fill"
+                                    t-on-click="() => this.openQuickBillModal(state.detailOrder)">
+                                <i class="fa fa-file-text-o me-1"/>Factura
+                            </button>
+                            <button t-if="['sourcing', 'production', 'shipped', 'in_transit', 'customs', 'lpe'].includes(state.detailOrder.gem_stage)"
+                                    type="button" class="cp_btn_ghost_sm flex-fill"
+                                    t-on-click="() => this.openGroupShipmentModal(state.detailOrder.id)">
+                                <i class="fa fa-plane me-1"/>Guía
+                            </button>
+                            <button t-if="state.detailOrder.gem_stage === 'invoiced'"
+                                    type="button" class="cp_btn_ghost_sm flex-fill"
+                                    t-on-click="() => this.openReceptionModal(state.detailOrder.id)">
+                                <i class="fa fa-inbox me-1"/>Recibir MTY
+                            </button>
+                            <button type="button" class="cp_btn_ghost_sm flex-fill"
+                                    t-on-click="() => this.openPoForm(state.detailOrder.id)">
+                                <i class="fa fa-external-link me-1"/>Odoo
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- ================= RIGHT DRAWER: HOLD / COTIZACION DETAIL ================= -->
+            <div t-if="state.detailCart" class="cp_drawer_backdrop" t-on-click="() => state.detailCart = null">
+                <aside class="cp_drawer d-flex flex-column" t-on-click.stop="">
+                    <div class="cp_drawer_head d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="cp_folio fs-5" t-esc="state.detailCart.name"/>
+                                <span class="cp_state_micro" t-esc="state.detailCart.request_type === 'hold' ? 'HOLD' : 'COT'"/>
+                                <span t-attf-class="cp_badge #{state.detailCart.state === 'approved' ? 'cp_badge_emerald' : (state.detailCart.state === 'rejected' ? 'cp_badge_red' : (state.detailCart.state === 'requested_supplier' ? 'cp_badge_cyan' : 'cp_badge_amber'))}" t-esc="state.detailCart.state_label"/>
+                            </div>
+                            <div class="small text-muted mt-1">
+                                Vendedora: <strong t-esc="state.detailCart.user_name"/> · Cliente: <strong t-esc="state.detailCart.partner_name || '—'"/>
+                            </div>
+                        </div>
+                        <button type="button" class="cp_icon_btn" t-on-click="() => state.detailCart = null"><i class="fa fa-times"/></button>
+                    </div>
+
+                    <div class="cp_drawer_body flex-grow-1 overflow-auto">
+                        <div class="cp_piece_card mb-3 small">
+                            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Fecha solicitud:</span><strong t-esc="state.detailCart.create_date || '—'"/></div>
+                            <div t-if="state.detailCart.supplier_name" class="d-flex justify-content-between mb-1"><span class="text-muted">Proveedor asignado:</span><strong t-esc="state.detailCart.supplier_name"/></div>
+                            <div t-if="state.detailCart.expires_at" class="d-flex justify-content-between mb-1"><span class="text-muted">Vigencia:</span><strong t-esc="state.detailCart.expires_at"/></div>
+                            <div t-if="state.detailCart.sale_order_name" class="d-flex justify-content-between mb-1"><span class="text-muted">Orden de Venta:</span><strong class="cp_folio" t-esc="state.detailCart.sale_order_name"/></div>
+                            <div t-if="state.detailCart.purchase_order_name" class="d-flex justify-content-between"><span class="text-muted">Orden de Compra:</span><strong class="cp_folio" t-esc="state.detailCart.purchase_order_name"/></div>
+                        </div>
+
+                        <div t-if="state.detailCart.note" class="cp_piece_card mb-3 small">
+                            <div class="cp_sec_label">Nota de Vendedora</div>
+                            <div t-esc="state.detailCart.note"/>
+                        </div>
+
+                        <div t-if="state.detailCart.buyer_note" class="cp_alert_amber mb-3 small">
+                            <div class="fw-bold mb-1">Respuesta / Motivo de Compras</div>
+                            <div t-esc="state.detailCart.buyer_note"/>
+                        </div>
+
+                        <div class="cp_sec_label">Piezas (<t t-esc="(state.detailCart.lines || []).length"/>)</div>
+                        <div class="d-flex flex-column gap-2">
+                            <t t-foreach="state.detailCart.lines || []" t-as="cl" t-key="cl.id">
+                                <div class="cp_piece_card small">
+                                    <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                        <div class="d-flex align-items-center gap-1 flex-wrap">
+                                            <span class="cp_mono_tag" t-esc="cl.lot_name"/>
+                                            <span t-if="cl.cert_number" class="cp_cert_tag" t-esc="cl.cert_number"/>
+                                        </div>
+                                        <span t-if="!cl.supplier_available" class="cp_badge cp_badge_red">Rechazada</span>
+                                        <span t-elif="state.detailCart.state === 'approved' or state.detailCart.state === 'converted'" class="cp_badge cp_badge_emerald">Disponible</span>
+                                    </div>
+                                    <div class="fw-semibold mb-1"><t t-esc="cl.shape"/> <t t-if="cl.carat"><t t-esc="cl.carat.toFixed(2)"/>ct</t> <t t-esc="cl.color"/> <t t-esc="cl.clarity"/></div>
+                                    <div class="d-flex justify-content-between text-muted">
+                                        <span>Costo Prov.: <strong t-if="cl.cost_usd &gt; 0">$<t t-esc="cl.cost_usd"/> USD</strong><t t-else="">—</t></span>
+                                        <span>Venta: <strong t-if="cl.effective_price_mxn &gt; 0" t-esc="fmtMoney(cl.effective_price_mxn, 'MXN')"/><t t-else="">Por definir</t></span>
+                                    </div>
+                                    <div t-if="!cl.supplier_available and cl.supplier_reject_reason" class="cp_text_red mt-1">
+                                        Motivo rechazo: <strong t-esc="cl.supplier_reject_reason"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <div class="cp_drawer_foot d-grid gap-2">
+                        <div class="d-flex gap-2">
+                            <button t-if="state.detailCart.state === 'pending'" type="button" class="cp_btn_ghost_sm flex-fill" t-on-click="() => { this.markRequestedSupplier(state.detailCart); state.detailCart = null; }">Solicitado a Prov.</button>
+                            <button t-if="state.detailCart.state === 'pending' or state.detailCart.state === 'requested_supplier'" type="button" class="cp_btn_primary flex-fill" t-on-click="() => { const c = state.detailCart; state.detailCart = null; this.openApproveCart(c); }">Revisar / Aprobar</button>
+                            <button t-if="state.detailCart.state === 'converted' and !state.detailCart.purchase_order_id" type="button" class="cp_btn_emerald flex-fill" t-att-disabled="state.submitting" t-on-click="() => this.createPoFromCart(state.detailCart)">
+                                <i class="fa fa-shopping-cart me-1"/>Generar OC
+                            </button>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a t-attf-href="/corpdiam_gem_vault/cart_pdf/#{state.detailCart.id}" target="_blank" class="cp_btn_ghost_sm flex-fill text-center">PDF</a>
+                            <button type="button" class="cp_btn_ghost_sm flex-fill" t-on-click="() => this.copyCartText(state.detailCart)">Copiar Texto</button>
+                            <button t-if="state.detailCart.sale_order_id" type="button" class="cp_btn_ghost_sm flex-fill" t-on-click="() => this.openSaleForm(state.detailCart.sale_order_id)">Ver Venta</button>
+                            <button t-if="state.detailCart.purchase_order_id" type="button" class="cp_btn_ghost_sm flex-fill" t-on-click="() => this.openPoForm(state.detailCart.purchase_order_id)">Ver OC</button>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- ================= MODALS (CLEAN VAULT STYLE) ================= -->
+
+            <!-- 1. APPROVE / REJECT HOLD PER PIECE -->
+            <div t-if="state.approveCartModal" class="cp_modal_backdrop" t-on-click="() => state.approveCartModal = null">
+                <div class="cp_modal" style="width:min(820px,96vw);" t-on-click.stop="">
+                    <div class="cp_modal_head">
+                        <strong>Revisar por Pieza — <span t-esc="state.approveCartModal.name"/></strong>
+                        <button type="button" class="cp_icon_btn" t-on-click="() => state.approveCartModal = null"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="cp_modal_body">
+                        <table class="cp_table mb-3">
+                            <thead><tr><th style="width:140px;">Estatus</th><th>Pieza / Cert.</th><th style="width:140px;">Costo Prov. (USD)</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="state.approveCartModal.lines" t-as="ln" t-key="ln.id">
+                                    <tr>
+                                        <td>
+                                            <div class="cp_view_toggle">
+                                                <button type="button" t-attf-class="#{ln.supplier_available ? 'active' : ''}" t-on-click="() => ln.supplier_available = true">Disp.</button>
+                                                <button type="button" t-attf-class="#{!ln.supplier_available ? 'active_red' : ''}" t-on-click="() => ln.supplier_available = false">Rech.</button>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold" t-esc="ln.lot_name"/>
+                                            <div class="small text-muted"><t t-esc="ln.shape"/> <t t-if="ln.carat"><t t-esc="ln.carat.toFixed(2)"/>ct</t> · <t t-esc="ln.cert_number || 'Sin cert.'"/></div>
+                                            <input t-if="!ln.supplier_available" type="text" class="cp_input_sm w-100 mt-1" placeholder="Motivo de rechazo de esta pieza..." t-model="ln.supplier_reject_reason"/>
+                                        </td>
+                                        <td><input type="number" step="1" class="cp_input_sm w-100" t-att-disabled="!ln.supplier_available" t-model="ln.cost_usd"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="cp_sec_label">Proveedor Asignado</label>
+                                <select class="cp_input_sm w-100" t-model="state.approveCartModal.supplier_id">
+                                    <option value="">— Seleccionar proveedor —</option>
+                                    <t t-foreach="state.allVendors" t-as="v" t-key="v.id">
+                                        <option t-att-value="v.id" t-esc="v.name"/>
+                                    </t>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="cp_sec_label">Vigencia</label>
+                                <select class="cp_input_sm w-100" t-model="state.approveCartModal.expiry_hours">
+                                    <option value="24">24 horas</option>
+                                    <option value="48">48 horas (Recomendado)</option>
+                                    <option value="72">72 horas</option>
+                                    <option value="168">7 días</option>
+                                    <option value="0">Sin caducidad</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="cp_sec_label">Comentario para Vendedora</label>
+                                <input type="text" class="cp_input_sm w-100" placeholder="Opcional..." t-model="state.approveCartModal.buyer_note"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="cp_modal_foot">
+                        <button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.approveCartModal = null">Cancelar</button>
+                        <button type="button" class="cp_btn_primary" t-att-disabled="state.submitting" t-on-click="submitApproveCart">Confirmar y Enviar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. VAULT-STYLE REPLACEMENT MODAL -->
+            <div t-if="state.replacePoModal" class="cp_modal_backdrop" t-on-click="() => state.replacePoModal = null">
+                <div class="cp_modal" style="width:min(660px,96vw);" t-on-click.stop="">
+                    <div class="cp_modal_head">
+                        <strong>
+                            <t t-if="state.replacePoModal.step === 'reason'">¿Por qué se reemplaza?</t>
+                            <t t-else="">Reemplazo — Pieza / Diamante</t>
+                        </strong>
+                        <button type="button" class="cp_icon_btn" t-on-click="() => state.replacePoModal = null"><i class="fa fa-times"/></button>
+                    </div>
+                    <div t-if="state.replacePoModal.step === 'reason'" class="cp_modal_body">
+                        <div class="small text-muted mb-3">Actual: <strong t-esc="state.replacePoModal.old_name"/></div>
+                        <div class="d-flex flex-column gap-2 mb-3">
+                            <t t-foreach="replaceReasons" t-as="rr" t-key="rr.code">
+                                <label t-attf-class="cp_radio_row #{state.replacePoModal.reason_code === rr.code ? 'active' : ''}">
+                                    <input type="radio" name="cp_rep_r" t-att-checked="state.replacePoModal.reason_code === rr.code" t-on-change="() => state.replacePoModal.reason_code = rr.code"/>
+                                    <span t-esc="rr.label"/>
+                                </label>
+                            </t>
+                        </div>
+                        <input t-if="state.replacePoModal.reason_code === 'other'" type="text" class="cp_input_sm w-100" placeholder="Describe el motivo..." t-model="state.replacePoModal.custom_reason"/>
+                    </div>
+                    <div t-else="" class="cp_modal_body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="cp_view_toggle">
+                                <button type="button" t-attf-class="#{state.replacePoModal.tab === 'catalog' ? 'active' : ''}" t-on-click="() => state.replacePoModal.tab = 'catalog'">Catálogo (<t t-esc="state.replaceLocalResults.length + state.replaceApiResults.length"/>)</button>
+                                <button type="button" t-attf-class="#{state.replacePoModal.tab === 'manual' ? 'active' : ''}" t-on-click="() => state.replacePoModal.tab = 'manual'">+ Manual</button>
+                            </div>
+                            <button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.replacePoModal.step = 'reason'">← Motivo</button>
+                        </div>
+                        <div t-if="state.replacePoModal.tab === 'catalog'">
+                            <input type="text" class="cp_input_sm w-100 mb-2" placeholder="Buscar por folio, certificado, forma o color..." t-att-value="state.replaceLotQuery" t-on-input="searchReplaceLots"/>
+                            <div t-if="state.replacePoModal.new_lot_name" class="cp_alert_emerald mb-2 small">Seleccionado: <strong t-esc="state.replacePoModal.new_lot_name"/></div>
+                            <div class="cp_sec_label">Stock Local (<t t-esc="state.replaceLocalResults.length"/>)</div>
+                            <div class="cp_pick_list mb-2">
+                                <t t-foreach="state.replaceLocalResults" t-as="rl" t-key="'l_' + rl.id">
+                                    <button type="button" class="cp_pick_item" t-on-click="() => this.pickReplaceCandidate(rl)">
+                                        <span><strong t-esc="rl.name"/> · <t t-esc="rl.shape"/> <t t-if="rl.carat"><t t-esc="rl.carat.toFixed(2)"/>ct</t> <t t-esc="rl.color"/> <t t-esc="rl.clarity"/></span>
+                                        <span class="cp_badge cp_badge_cyan" t-esc="rl.delivery"/>
+                                    </button>
+                                </t>
+                            </div>
+                            <div class="cp_sec_label">Catálogo Internacional / APIs (<t t-esc="state.replaceApiResults.length"/>)</div>
+                            <div class="cp_pick_list">
+                                <t t-foreach="state.replaceApiResults" t-as="ra" t-key="'a_' + ra.feed_id">
+                                    <button type="button" class="cp_pick_item" t-on-click="() => this.pickReplaceCandidate(ra)">
+                                        <span><strong><t t-esc="ra.shape"/> <t t-if="ra.carat"><t t-esc="ra.carat.toFixed(2)"/>ct</t> <t t-esc="ra.color"/> <t t-esc="ra.clarity"/></strong> · <t t-esc="ra.provider"/></span>
+                                        <span><strong>$<t t-esc="ra.price_usd"/></strong></span>
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
+                        <div t-else="" class="row g-2">
+                            <div class="col-4"><label class="cp_sec_label">Tipo</label><select class="cp_input_sm w-100" t-model="state.replacePoModal.manual.gem_kind"><option value="diamond_lab">Lab</option><option value="diamond_natural">Natural</option><option value="gemstone">Gema</option><option value="jewelry">Joyería</option></select></div>
+                            <div class="col-4"><label class="cp_sec_label">Forma</label><input type="text" class="cp_input_sm w-100" placeholder="Princess..." t-model="state.replacePoModal.manual.shape"/></div>
+                            <div class="col-4"><label class="cp_sec_label">Quilates</label><input type="number" step="0.01" class="cp_input_sm w-100" t-model="state.replacePoModal.manual.carat"/></div>
+                            <div class="col-3"><label class="cp_sec_label">Color</label><input type="text" class="cp_input_sm w-100" t-model="state.replacePoModal.manual.color"/></div>
+                            <div class="col-3"><label class="cp_sec_label">Claridad</label><input type="text" class="cp_input_sm w-100" t-model="state.replacePoModal.manual.clarity"/></div>
+                            <div class="col-3"><label class="cp_sec_label">Corte</label><input type="text" class="cp_input_sm w-100" t-model="state.replacePoModal.manual.cut"/></div>
+                            <div class="col-3"><label class="cp_sec_label">Pulido</label><input type="text" class="cp_input_sm w-100" t-model="state.replacePoModal.manual.polish"/></div>
+                            <div class="col-4"><label class="cp_sec_label">Largo mm</label><input type="number" step="0.01" class="cp_input_sm w-100" t-model="state.replacePoModal.manual.length_mm"/></div>
+                            <div class="col-4"><label class="cp_sec_label">Ancho mm</label><input type="number" step="0.01" class="cp_input_sm w-100" t-model="state.replacePoModal.manual.width_mm"/></div>
+                            <div class="col-4"><label class="cp_sec_label">Prof mm</label><input type="number" step="0.01" class="cp_input_sm w-100" t-model="state.replacePoModal.manual.depth_mm"/></div>
+                            <div class="col-4"><label class="cp_sec_label">Lab</label><select class="cp_input_sm w-100" t-model="state.replacePoModal.manual.lab"><option value="igi">IGI</option><option value="gia">GIA</option><option value="hrd">HRD</option><option value="none">Sin Cert.</option></select></div>
+                            <div class="col-8"><label class="cp_sec_label">No. Certificado</label><input type="text" class="cp_input_sm w-100" t-model="state.replacePoModal.manual.cert_number"/></div>
+                            <div class="col-6"><label class="cp_sec_label">Proveedor</label><input type="text" class="cp_input_sm w-100" t-model="state.replacePoModal.manual.vendor_name"/></div>
+                            <div class="col-6"><label class="cp_sec_label">Costo USD</label><input type="number" step="1" class="cp_input_sm w-100" t-model="state.replacePoModal.manual.cost_usd"/></div>
+                        </div>
+                    </div>
+                    <div class="cp_modal_foot">
+                        <button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.replacePoModal = null">Cancelar</button>
+                        <button t-if="state.replacePoModal.step === 'reason'" type="button" class="cp_btn_primary" t-on-click="proceedReplaceStep2">Continuar →</button>
+                        <button t-else="" type="button" class="cp_btn_primary" t-att-disabled="state.submitting" t-on-click="confirmReplace">Aplicar Reemplazo</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2.9. ADD PIECE TO PO MODAL (MINI CATÁLOGO PROVEEDOR / MANUAL) -->
+            <div t-if="state.addLineModal" class="cp_modal_backdrop" t-on-click="() => state.addLineModal = null">
+                <div class="cp_modal" style="width:min(620px,95vw);" t-on-click.stop="">
+                    <div class="cp_modal_head">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="cp_modal_icon"><i class="fa fa-diamond"/></div>
+                            <div>
+                                <div class="fw-bold" style="font-size:15px;">Agregar Pieza · <span class="cp_folio" t-esc="state.addLineModal.po_name"/></div>
+                                <div class="small text-muted" style="font-size:11.5px;">Proveedor: <strong t-esc="state.addLineModal.vendor_name"/> · Sin IVA</div>
+                            </div>
+                        </div>
+                        <button type="button" class="cp_icon_btn" t-on-click="() => state.addLineModal = null"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="cp_modal_body">
+                        <!-- Mode Switcher -->
+                        <div class="cp_view_toggle w-100 mb-3">
+                            <button type="button" t-attf-class="flex-fill #{state.addLineModal.mode === 'catalog' ? 'active' : ''}"
+                                    t-on-click="() => state.addLineModal.mode = 'catalog'">
+                                <i class="fa fa-th-large me-1"/>Mini Catálogo
+                            </button>
+                            <button type="button" t-attf-class="flex-fill #{state.addLineModal.mode === 'manual' ? 'active' : ''}"
+                                    t-on-click="() => state.addLineModal.mode = 'manual'">
+                                <i class="fa fa-pencil me-1"/>Captura Manual
+                            </button>
+                        </div>
+
+                        <!-- TAB 1: MINI CATÁLOGO -->
+                        <div t-if="state.addLineModal.mode === 'catalog'">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                <input type="text" class="cp_input_sm flex-grow-1" placeholder="Buscar folio, certificado, forma, color, claridad..."
+                                       t-att-value="state.addLineModal.query" t-on-input="onAddLineQueryInput"/>
+                                <label class="d-flex align-items-center gap-1 small text-muted mb-0" style="cursor:pointer; user-select:none;">
+                                    <input type="checkbox" t-att-checked="state.addLineModal.same_vendor_only" t-on-change="toggleAddLineSameVendor"/>
+                                    <span>Solo <strong t-esc="state.addLineModal.vendor_name"/></span>
+                                </label>
+                            </div>
+                            <div t-if="state.addLineModal.loading" class="text-center py-4 text-muted small">
+                                <i class="fa fa-spinner fa-spin me-1"/>Buscando piezas disponibles...
+                            </div>
+                            <div t-elif="state.addLineModal.items.length === 0" class="text-center py-4 text-muted small">
+                                <div class="mb-2">No se encontraron piezas con este filtro.</div>
+                                <button t-if="state.addLineModal.same_vendor_only" type="button" class="cp_btn_ghost_sm"
+                                        t-on-click="() => { state.addLineModal.same_vendor_only = false; this.searchAddLineCatalog(); }">
+                                    Buscar en todo el catálogo
+                                </button>
+                            </div>
+                            <div t-else="" class="d-flex flex-column gap-2" style="max-height: 360px; overflow-y: auto;">
+                                <t t-foreach="state.addLineModal.items" t-as="it" t-key="it.uid">
+                                    <div class="cp_piece_card d-flex align-items-center justify-content-between gap-2">
+                                        <div class="min-w-0 flex-grow-1">
+                                            <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                                                <span class="cp_mono_tag" t-esc="it.lot_name"/>
+                                                <span t-if="it.cert_number" class="cp_cert_tag"><t t-if="it.lab"><t t-esc="it.lab"/> </t><t t-esc="it.cert_number"/></span>
+                                                <span class="small text-muted" style="font-size:11px;" t-esc="it.supplier_name"/>
+                                            </div>
+                                            <div class="fw-semibold small text-truncate" t-esc="it.specs"/>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                            <div class="text-end">
+                                                <div class="fw-bold small" t-esc="fmtMoney(it.cost_usd, 'USD')"/>
+                                                <div class="text-muted" style="font-size:10px;">Costo Prov.</div>
+                                            </div>
+                                            <button type="button" t-attf-class="#{state.addLineModal.addedIds.includes(it.uid) ? 'cp_btn_emerald' : 'cp_btn_primary'}"
+                                                    style="padding:6px 12px; font-size:12px;"
+                                                    t-att-disabled="state.submitting"
+                                                    t-on-click="() => this.addCatalogItemToPo(it)">
+                                                <i t-attf-class="fa #{state.addLineModal.addedIds.includes(it.uid) ? 'fa-check' : 'fa-plus'} me-1"/>
+                                                <t t-esc="state.addLineModal.addedIds.includes(it.uid) ? 'Agregada' : 'Agregar'"/>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: CAPTURA MANUAL -->
+                        <div t-else="" class="row g-2">
+                            <div class="col-6">
+                                <label class="cp_sec_label">Familia</label>
+                                <select class="cp_input_sm w-100" t-model="state.addLineModal.manual.gem_kind">
+                                    <option value="diamond_lab">Diamante Lab</option>
+                                    <option value="diamond_nat">Diamante Natural</option>
+                                    <option value="gem">Gema</option>
+                                    <option value="jewelry">Joyería</option>
+                                    <option value="melee">Melee</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="cp_sec_label">Folio / SKU Proveedor</label>
+                                <input type="text" class="cp_input_sm w-100 font-monospace" placeholder="Ej. F-ALTR-099" t-model="state.addLineModal.manual.folio"/>
+                            </div>
+                            <div class="col-4">
+                                <label class="cp_sec_label">Laboratorio</label>
+                                <select class="cp_input_sm w-100" t-model="state.addLineModal.manual.lab">
+                                    <option value="IGI">IGI</option>
+                                    <option value="GIA">GIA</option>
+                                    <option value="HRD">HRD</option>
+                                    <option value="">Sin Cert.</option>
+                                </select>
+                            </div>
+                            <div class="col-8">
+                                <label class="cp_sec_label">No. Certificado</label>
+                                <input type="text" class="cp_input_sm w-100 font-monospace" placeholder="Ej. 853664933" t-model="state.addLineModal.manual.cert_number"/>
+                            </div>
+                            <div class="col-4">
+                                <label class="cp_sec_label">Forma</label>
+                                <input type="text" class="cp_input_sm w-100" placeholder="Oval, Round..." t-model="state.addLineModal.manual.shape"/>
+                            </div>
+                            <div class="col-3">
+                                <label class="cp_sec_label">Quilates</label>
+                                <input type="number" step="0.01" class="cp_input_sm w-100" placeholder="1.50" t-model="state.addLineModal.manual.carat"/>
+                            </div>
+                            <div class="col-2">
+                                <label class="cp_sec_label">Color</label>
+                                <input type="text" class="cp_input_sm w-100" placeholder="D" t-model="state.addLineModal.manual.color"/>
+                            </div>
+                            <div class="col-3">
+                                <label class="cp_sec_label">Claridad</label>
+                                <input type="text" class="cp_input_sm w-100" placeholder="VVS2" t-model="state.addLineModal.manual.clarity"/>
+                            </div>
+                            <div class="col-12">
+                                <label class="cp_sec_label">Descripción / Notas Adicionales</label>
+                                <input type="text" class="cp_input_sm w-100" placeholder="Ej. Anillo solitario oro blanco 14k..." t-model="state.addLineModal.manual.description"/>
+                            </div>
+                            <div class="col-4">
+                                <label class="cp_sec_label">Cantidad</label>
+                                <input type="number" step="0.01" min="0.01" class="cp_input_sm w-100" t-model="state.addLineModal.manual.qty"/>
+                            </div>
+                            <div class="col-8">
+                                <label class="cp_sec_label">Costo Unitario (<t t-esc="state.addLineModal.currency_name"/> sin IVA)</label>
+                                <div class="cp_prefix_input">
+                                    <span>$</span>
+                                    <input type="number" step="0.01" min="0" placeholder="0.00" t-model="state.addLineModal.manual.price_unit"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="cp_modal_foot">
+                        <button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.addLineModal = null">
+                            <t t-esc="state.addLineModal.mode === 'catalog' ? 'Cerrar' : 'Cancelar'"/>
+                        </button>
+                        <button t-if="state.addLineModal.mode === 'manual'" type="button" class="cp_btn_primary" t-att-disabled="state.submitting" t-on-click="submitManualLineToPo">
+                            <i class="fa fa-plus me-1"/>Agregar a <t t-esc="state.addLineModal.po_name"/>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. QUICK VENDOR BILL MODAL (FLAGSHIP DROPZONE) -->
+            <div t-if="state.quickBillModal" class="cp_modal_backdrop" t-on-click="() => state.quickBillModal = null">
+                <div class="cp_modal" style="width:min(500px,95vw);" t-on-click.stop="">
+                    <div class="cp_modal_head">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="cp_modal_icon"><i class="fa fa-file-text-o"/></div>
+                            <div>
+                                <div class="fw-bold" style="font-size:15px;">Registrar Factura · <span class="cp_folio" t-esc="state.quickBillModal.po_name"/></div>
+                                <div class="small text-muted" style="font-size:11.5px;">Se envía con adjuntos directo a Cuentas por Pagar / Contabilidad</div>
+                            </div>
+                        </div>
+                        <button type="button" class="cp_icon_btn" t-on-click="() => state.quickBillModal = null"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="cp_modal_body row g-3">
+                        <div class="col-7">
+                            <label class="cp_sec_label">Folio / Referencia Proveedor</label>
+                            <input type="text" class="cp_input_sm w-100" placeholder="Ej. INV-ALTR-2026-452" t-model="state.quickBillModal.vendor_ref"/>
+                        </div>
+                        <div class="col-5">
+                            <label class="cp_sec_label">Fecha Factura</label>
+                            <input type="date" class="cp_input_sm w-100" t-model="state.quickBillModal.invoice_date"/>
+                        </div>
+                        <div class="col-6">
+                            <label class="cp_sec_label">IVA Indirecto (opc.)</label>
+                            <div class="cp_prefix_input">
+                                <span>$</span>
+                                <input type="number" step="0.01" placeholder="0.00" t-model="state.quickBillModal.indirect_iva"/>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <label class="cp_sec_label">Flete / Aduana (opc.)</label>
+                            <div class="cp_prefix_input">
+                                <span>$</span>
+                                <input type="number" step="0.01" placeholder="0.00" t-model="state.quickBillModal.indirect_freight"/>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="cp_sec_label">Factura del Proveedor (PDF, XML o Imagen)</label>
+                            <label class="cp_dropzone">
+                                <input type="file" class="d-none" accept=".pdf,.xml,.png,.jpg,.jpeg,.webp" multiple="multiple" t-on-change="onBillFilesSelected"/>
+                                <div class="cp_dropzone_icon"><i class="fa fa-cloud-upload"/></div>
+                                <div class="cp_dropzone_title">Haz clic para adjuntar PDF, XML o Foto</div>
+                                <div class="cp_dropzone_sub">Puedes subir varios archivos · Visible de inmediato para Cuentas por Pagar</div>
+                            </label>
+                            <div t-if="(state.quickBillModal.attachments || []).length &gt; 0" class="d-flex flex-column gap-1 mt-2">
+                                <t t-foreach="state.quickBillModal.attachments" t-as="att" t-key="att_index">
+                                    <div class="cp_file_pill">
+                                        <span class="cp_file_badge"><i class="fa fa-file-pdf-o"/></span>
+                                        <span class="flex-grow-1 text-truncate fw-semibold" t-esc="att.name"/>
+                                        <button type="button" class="cp_icon_btn" style="width:24px;height:24px;" t-on-click="() => this.removeBillAttachment(att_index)"><i class="fa fa-times"/></button>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="cp_modal_foot">
+                        <button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.quickBillModal = null">Cancelar</button>
+                        <button type="button" class="cp_btn_primary" t-att-disabled="state.submitting" t-on-click="submitQuickBill">
+                            <i class="fa fa-check me-2"/>Crear y Enviar a Pagos
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. SHIPMENT INDIRECT COSTS EDITOR -->
+            <div t-if="state.editingShipment" class="cp_modal_backdrop" t-on-click="() => state.editingShipment = null">
+                <div class="cp_modal" style="width:min(640px,96vw);" t-on-click.stop="">
+                    <div class="cp_modal_head"><strong>Costos Indirectos &amp; IVA — <t t-esc="state.editingShipment.name"/></strong><button type="button" class="cp_icon_btn" t-on-click="() => state.editingShipment = null"><i class="fa fa-times"/></button></div>
+                    <div class="cp_modal_body row g-2">
+                        <div class="col-4"><label class="cp_sec_label">Tracking</label><input type="text" class="cp_input_sm w-100" t-model="state.editingShipment.tracking_number"/></div>
+                        <div class="col-4"><label class="cp_sec_label">ETA MTY</label><input type="date" class="cp_input_sm w-100" t-model="state.editingShipment.eta_monterrey"/></div>
+                        <div class="col-4"><label class="cp_sec_label">Tipo Cambio</label><input type="number" step="0.01" class="cp_input_sm w-100" t-model="state.editingShipment.exchange_rate"/></div>
+                        <div class="col-4"><label class="cp_sec_label">Wire (USD)</label><input type="number" step="0.01" class="cp_input_sm w-100" t-model="state.editingShipment.cost_wire_usd"/></div>
+                        <div class="col-4"><label class="cp_sec_label">Shipping (USD)</label><input type="number" step="0.01" class="cp_input_sm w-100" t-model="state.editingShipment.cost_shipping_usd"/></div>
+                        <div class="col-4"><label class="cp_sec_label">Aduana (USD)</label><input type="number" step="0.01" class="cp_input_sm w-100" t-model="state.editingShipment.cost_logistics_usd"/></div>
+                        <div class="col-4"><label class="cp_sec_label">IVA Indirecto (MXN)</label><input type="number" step="0.01" class="cp_input_sm w-100" t-model="state.editingShipment.cost_iva_mxn"/></div>
+                        <div class="col-4"><label class="cp_sec_label">Otros (MXN)</label><input type="number" step="0.01" class="cp_input_sm w-100" t-model="state.editingShipment.cost_other_mxn"/></div>
+                        <div class="col-4"><label class="cp_sec_label">Prorrateo</label><select class="cp_input_sm w-100" t-model="state.editingShipment.split_method"><option value="value">Por Valor</option><option value="equal">Por Pieza</option><option value="carat">Por Quilates</option></select></div>
+                    </div>
+                    <div class="cp_modal_foot">
+                        <button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.editingShipment = null">Cancelar</button>
+                        <button type="button" class="cp_btn_ghost_sm" t-on-click="() => this.saveShipmentCosts(false)">Guardar</button>
+                        <button type="button" class="cp_btn_emerald" t-on-click="() => this.saveShipmentCosts(true)">Guardar y Prorratear</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. GROUP TO SHIPMENT MODAL -->
+            <div t-if="state.groupShipmentModal" class="cp_modal_backdrop" t-on-click="() => state.groupShipmentModal = null">
+                <div class="cp_modal" style="width:min(460px,95vw);" t-on-click.stop="">
+                    <div class="cp_modal_head"><strong>Agrupar en Guía de Tráfico</strong><button type="button" class="cp_icon_btn" t-on-click="() => state.groupShipmentModal = null"><i class="fa fa-times"/></button></div>
+                    <div class="cp_modal_body row g-2">
+                        <div class="col-12">
+                            <label class="cp_sec_label">Guía Existente (o dejar vacío para crear nueva)</label>
+                            <select class="cp_input_sm w-100" t-model="state.groupShipmentModal.shipment_id">
+                                <option value="">+ Crear Nueva Guía</option>
+                                <t t-foreach="state.shipments" t-as="s" t-key="s.id"><option t-att-value="s.id" t-esc="s.name + ' (' + (s.tracking_number || 'sin tracking') + ')'"/></t>
+                            </select>
+                        </div>
+                        <t t-if="!state.groupShipmentModal.shipment_id">
+                            <div class="col-6"><label class="cp_sec_label">Paquetería</label><select class="cp_input_sm w-100" t-model="state.groupShipmentModal.carrier"><option value="fedex">FedEx</option><option value="dhl">DHL</option><option value="ups">UPS</option><option value="malca">Malca-Amit</option><option value="brinks">Brinks</option></select></div>
+                            <div class="col-6"><label class="cp_sec_label">ETA MTY</label><input type="date" class="cp_input_sm w-100" t-model="state.groupShipmentModal.eta_monterrey"/></div>
+                            <div class="col-12"><label class="cp_sec_label">Tracking</label><input type="text" class="cp_input_sm w-100" t-model="state.groupShipmentModal.tracking_number"/></div>
+                        </t>
+                    </div>
+                    <div class="cp_modal_foot"><button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.groupShipmentModal = null">Cancelar</button><button type="button" class="cp_btn_primary" t-on-click="submitGroupShipment">Agrupar</button></div>
+                </div>
+            </div>
+
+            <!-- 6. CREATE / CONSOLIDATE PO MODAL (SMART SINGLE vs MULTI) -->
+            <div t-if="state.consolidateModal" class="cp_modal_backdrop" t-on-click="() => state.consolidateModal = null">
+                <div class="cp_modal" style="width:min(460px,95vw);" t-on-click.stop="">
+                    <div class="cp_modal_head">
+                        <strong>
+                            <t t-if="(state.consolidateModal.line_ids || []).length &gt; 1">Consolidar en 1 OC (<t t-esc="state.consolidateModal.line_ids.length"/> piezas)</t>
+                            <t t-else="">Crear Orden de Compra</t>
+                        </strong>
+                        <button type="button" class="cp_icon_btn" t-on-click="() => state.consolidateModal = null"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="cp_modal_body row g-2">
+                        <div class="col-8">
+                            <label class="cp_sec_label">Proveedor *</label>
+                            <select class="cp_input_sm w-100" t-model="state.consolidateModal.vendor_id">
+                                <option value="">— Seleccionar proveedor —</option>
+                                <t t-foreach="state.allVendors" t-as="v" t-key="v.id"><option t-att-value="v.id" t-esc="v.name"/></t>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="cp_sec_label">Moneda</label>
+                            <select class="cp_input_sm w-100" t-model="state.consolidateModal.currency">
+                                <option value="USD">USD</option>
+                                <option value="MXN">MXN</option>
+                            </select>
+                        </div>
+                        <div class="col-12"><label class="cp_sec_label">Nota</label><input type="text" class="cp_input_sm w-100" t-model="state.consolidateModal.note"/></div>
+                    </div>
+                    <div class="cp_modal_foot">
+                        <button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.consolidateModal = null">Cancelar</button>
+                        <button type="button" class="cp_btn_primary" t-att-disabled="state.submitting" t-on-click="submitConsolidatePo">
+                            <t t-if="(state.consolidateModal.line_ids || []).length &gt; 1">Crear OC Consolidada</t>
+                            <t t-else="">Crear OC</t>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. NEW QUICK PO MODAL -->
+            <div t-if="state.newPoModal" class="cp_modal_backdrop" t-on-click="() => state.newPoModal = null">
+                <div class="cp_modal" style="width:min(460px,95vw);" t-on-click.stop="">
+                    <div class="cp_modal_head"><strong>Nueva Orden de Compra</strong><button type="button" class="cp_icon_btn" t-on-click="() => state.newPoModal = null"><i class="fa fa-times"/></button></div>
+                    <div class="cp_modal_body row g-2">
+                        <div class="col-12">
+                            <label class="cp_sec_label">Proveedor *</label>
+                            <select class="cp_input_sm w-100" t-model="state.newPoModal.partner_id">
+                                <option value="">— Seleccionar proveedor —</option>
+                                <t t-foreach="state.allVendors" t-as="v" t-key="v.id"><option t-att-value="v.id" t-esc="v.name"/></t>
+                            </select>
+                        </div>
+                        <div class="col-12"><label class="cp_sec_label">Descripción / Pieza *</label><input type="text" class="cp_input_sm w-100" placeholder="Ej. Lab Round 1.50ct D VVS2 IGI..." t-model="state.newPoModal.description"/></div>
+                        <div class="col-6"><label class="cp_sec_label">Cantidad</label><input type="number" step="1" class="cp_input_sm w-100" t-model="state.newPoModal.qty"/></div>
+                        <div class="col-6"><label class="cp_sec_label">Costo (Sin IVA)</label><input type="number" step="1" class="cp_input_sm w-100" t-model="state.newPoModal.price_unit"/></div>
+                    </div>
+                    <div class="cp_modal_foot"><button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.newPoModal = null">Cancelar</button><button type="button" class="cp_btn_primary" t-on-click="submitNewPo">Crear Compra</button></div>
+                </div>
+            </div>
+
+            <!-- 8. QUICK RECEPTION MODAL -->
+            <div t-if="state.receptionModal" class="cp_modal_backdrop" t-on-click="() => state.receptionModal = null">
+                <div class="cp_modal" style="width:min(620px,95vw);" t-on-click.stop="">
+                    <div class="cp_modal_head"><strong>Recepción en MTY — <t t-esc="state.receptionModal.po_name"/></strong><button type="button" class="cp_icon_btn" t-on-click="() => state.receptionModal = null"><i class="fa fa-times"/></button></div>
+                    <div class="cp_modal_body">
+                        <table class="cp_table">
+                            <thead><tr><th>Producto</th><th>Folio / Lote</th><th style="width:90px;">Cant.</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="state.receptionModal.lines || []" t-as="rl" t-key="rl.move_id">
+                                    <tr>
+                                        <td class="small" t-esc="rl.product_name"/>
+                                        <td><input type="text" class="cp_input_sm w-100" t-model="rl.lot_name"/></td>
+                                        <td><input type="number" step="0.01" class="cp_input_sm w-100" t-model="rl.qty_done"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="cp_modal_foot"><button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.receptionModal = null">Cancelar</button><button type="button" class="cp_btn_emerald" t-on-click="submitReception">Confirmar Recepción</button></div>
+                </div>
+            </div>
+
+
+            <!-- 9. API PROVIDER CONFIG & JSON MAPPING MODAL -->
+            <div t-if="state.apiProviderModal" class="cp_modal_backdrop" t-on-click="() => state.apiProviderModal = null">
+                <div class="cp_modal" style="width:min(700px,96vw);" t-on-click.stop="">
+                    <div class="cp_modal_head">
+                        <strong>
+                            <i class="fa fa-plug me-2"/>
+                            <t t-if="state.apiProviderModal.id">Configurar / Mapear API — <span t-esc="state.apiProviderModal.name"/></t>
+                            <t t-else="">Nuevo Proveedor API</t>
+                        </strong>
+                        <button type="button" class="cp_icon_btn" t-on-click="() => state.apiProviderModal = null"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="cp_modal_body row g-2">
+                        <div class="col-md-6"><label class="cp_sec_label">Nombre del Proveedor API *</label><input type="text" class="cp_input_sm w-100" placeholder="Ej. PLD Live" t-model="state.apiProviderModal.name"/></div>
+                        <div class="col-md-6">
+                            <label class="cp_sec_label">Conector / Adaptador *</label>
+                            <select class="cp_input_sm w-100" t-model="state.apiProviderModal.code">
+                                <t t-foreach="state.apiConnectors" t-as="cn" t-key="cn.code">
+                                    <option t-att-value="cn.code" t-esc="cn.label"/>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="cp_sec_label">Tipo de Pieza</label>
+                            <select class="cp_input_sm w-100" t-model="state.apiProviderModal.gem_kind">
+                                <t t-foreach="state.apiGemKinds" t-as="gk" t-key="gk.code">
+                                    <option t-att-value="gk.code" t-esc="gk.label"/>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="col-md-4"><label class="cp_sec_label">Origen</label><input type="text" class="cp_input_sm w-100" placeholder="India, USA..." t-model="state.apiProviderModal.origin"/></div>
+                        <div class="col-md-4"><label class="cp_sec_label">Límite Piezas / Sync</label><input type="number" step="50" class="cp_input_sm w-100" t-model="state.apiProviderModal.max_items"/></div>
+                        <div class="col-md-6">
+                            <label class="cp_sec_label">Proveedor Odoo Ligado</label>
+                            <select class="cp_input_sm w-100" t-model="state.apiProviderModal.vendor_id">
+                                <option value="">— Sin ligar —</option>
+                                <t t-foreach="state.allVendors" t-as="v" t-key="v.id"><option t-att-value="v.id" t-esc="v.name"/></t>
+                            </select>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <label class="form-check form-switch small mb-2 cursor-pointer">
+                                <input class="form-check-input" type="checkbox" t-model="state.apiProviderModal.active"/>
+                                <span class="ms-1 fw-semibold">API Encendida (Visible en Catálogo y Cron)</span>
+                            </label>
+                        </div>
+                        <div class="col-12"><label class="cp_sec_label">Endpoint URL *</label><input type="text" class="cp_input_sm w-100 font-monospace" placeholder="https://..." t-model="state.apiProviderModal.endpoint_url"/></div>
+                        <div class="col-12">
+                            <label class="cp_sec_label">API Key / Token <span t-if="state.apiProviderModal.has_token" class="cp_text_emerald">(Ya configurado — dejar vacío para conservar)</span></label>
+                            <input type="password" class="cp_input_sm w-100 font-monospace" placeholder="Nuevo token (opcional si ya existe)..." t-model="state.apiProviderModal.api_token"/>
+                        </div>
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="cp_sec_label m-0">Configuración &amp; Mapeo de Campos (JSON)</label>
+                                <button t-if="state.apiProviderModal.id" type="button" class="cp_btn_ghost_sm" t-on-click="() => this.testApiMapping(state.apiProviderModal.id)">
+                                    <i class="fa fa-search me-1"/>Inspeccionar JSON en Vivo
+                                </button>
+                            </div>
+                            <textarea rows="4" class="cp_input_sm w-100 font-monospace" t-model="state.apiProviderModal.extra_config_json"/>
+                        </div>
+                        <div t-if="state.apiTestPreview" class="col-12">
+                            <div t-if="state.apiTestPreview.loading" class="small text-muted"><i class="fa fa-spinner fa-spin me-1"/>Consultando API en vivo...</div>
+                            <div t-elif="!state.apiTestPreview.ok" class="cp_alert_amber small">Error al consultar: <strong t-esc="state.apiTestPreview.error"/></div>
+                            <div t-else="" class="cp_piece_card small">
+                                <div class="fw-bold cp_text_emerald mb-1">✓ Respuesta recibida (<t t-esc="state.apiTestPreview.total_raw"/> registros crudos)</div>
+                                <div class="text-muted mb-1" style="font-size:11px;">Llaves detectadas para mapeo:</div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <t t-foreach="state.apiTestPreview.keys.slice(0, 20)" t-as="k" t-key="k">
+                                        <span class="cp_state_micro font-monospace" t-esc="k + ': ' + (state.apiTestPreview.preview[k] || '—')"/>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="cp_modal_foot">
+                        <button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.apiProviderModal = null">Cancelar</button>
+                        <button type="button" class="cp_btn_primary" t-att-disabled="state.submitting" t-on-click="saveApiProvider">Guardar Configuración</button>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- VENDOR DETAIL DRAWER -->
+            <div t-if="state.detailVendor" class="cp_drawer_backdrop" t-on-click="() => state.detailVendor = null">
+                <aside class="cp_drawer d-flex flex-column" t-on-click.stop="">
+                    <div class="cp_drawer_head d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="fw-bold fs-5" t-esc="state.detailVendor.partner?.name"/>
+                            <div class="small text-muted"><t t-esc="state.detailVendor.partner?.email || 'Sin correo'"/> · <t t-esc="state.detailVendor.partner?.phone || 'Sin tel.'"/></div>
+                        </div>
+                        <button type="button" class="cp_icon_btn" t-on-click="() => state.detailVendor = null"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="cp_drawer_body flex-grow-1 overflow-auto">
+                        <div class="cp_sec_label">Órdenes de Compra (<t t-esc="(state.detailVendor.orders || []).length"/>)</div>
+                        <div class="d-flex flex-column gap-2 mb-3">
+                            <t t-foreach="(state.detailVendor.orders || []).slice(0, 15)" t-as="vo" t-key="vo.id">
+                                <div class="cp_piece_card small d-flex justify-content-between align-items-center cursor-pointer" t-on-click="() => this.openPoForm(vo.id)">
+                                    <div><strong class="cp_folio" t-esc="vo.name"/> · <span class="text-muted" t-esc="vo.date_order"/></div>
+                                    <div class="d-flex align-items-center gap-2"><span class="cp_badge cp_badge_muted" t-esc="vo.gem_stage_label"/><strong t-esc="fmtMoney(vo.amount_total, vo.currency_name)"/></div>
+                                </div>
+                            </t>
+                        </div>
+                        <div class="cp_sec_label">Facturas (<t t-esc="(state.detailVendor.bills || []).length"/>)</div>
+                        <div class="d-flex flex-column gap-2">
+                            <t t-foreach="(state.detailVendor.bills || []).slice(0, 15)" t-as="vb" t-key="vb.id">
+                                <div class="cp_piece_card small d-flex justify-content-between align-items-center cursor-pointer" t-on-click="() => this.openBillForm(vb.id)">
+                                    <div><strong class="cp_folio" t-esc="vb.name"/> · <span class="text-muted" t-esc="vb.ref || ''"/></div>
+                                    <strong t-esc="fmtMoney(vb.amount_total, vb.currency_name)"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- MODAL: NEW MEMO -->
+            <div t-if="state.newMemoModal" class="cp_modal_backdrop" t-on-click="() => state.newMemoModal = null">
+                <div class="cp_modal" style="width:min(480px,95vw);" t-on-click.stop="">
+                    <div class="cp_modal_head"><strong>Nueva Nota de Consignación / Memo</strong><button type="button" class="cp_icon_btn" t-on-click="() => state.newMemoModal = null"><i class="fa fa-times"/></button></div>
+                    <div class="cp_modal_body row g-2">
+                        <div class="col-12">
+                            <label class="cp_sec_label">Proveedor *</label>
+                            <select class="cp_input_sm w-100" t-model="state.newMemoModal.partner_id">
+                                <option value="">— Seleccionar proveedor —</option>
+                                <t t-foreach="state.allVendors" t-as="v" t-key="v.id"><option t-att-value="v.id" t-esc="v.name"/></t>
+                            </select>
+                        </div>
+                        <div class="col-6"><label class="cp_sec_label">No. Nota Memo</label><input type="text" class="cp_input_sm w-100" placeholder="MEMO-2026-01" t-model="state.newMemoModal.memo_number"/></div>
+                        <div class="col-6"><label class="cp_sec_label">Fecha Vencimiento</label><input type="date" class="cp_input_sm w-100" t-model="state.newMemoModal.date_due"/></div>
+                        <div class="col-12"><label class="cp_sec_label">Costos Indirectos (opc.)</label><input type="number" step="1" class="cp_input_sm w-100" t-model="state.newMemoModal.indirect_costs"/></div>
+                        <div class="col-12"><label class="cp_sec_label">Notas</label><input type="text" class="cp_input_sm w-100" t-model="state.newMemoModal.notes"/></div>
+                    </div>
+                    <div class="cp_modal_foot"><button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.newMemoModal = null">Cancelar</button><button type="button" class="cp_btn_primary" t-on-click="submitNewMemo">Crear Memo</button></div>
+                </div>
+            </div>
+
+            <!-- MODAL: ADD MEMO LINE -->
+            <div t-if="state.addMemoLineModal" class="cp_modal_backdrop" t-on-click="() => state.addMemoLineModal = null">
+                <div class="cp_modal" style="width:min(460px,95vw);" t-on-click.stop="">
+                    <div class="cp_modal_head"><strong>Agregar Pieza — <t t-esc="state.addMemoLineModal.memo_name"/></strong><button type="button" class="cp_icon_btn" t-on-click="() => state.addMemoLineModal = null"><i class="fa fa-times"/></button></div>
+                    <div class="cp_modal_body row g-2">
+                        <div class="col-6"><label class="cp_sec_label">Folio Proveedor</label><input type="text" class="cp_input_sm w-100" t-model="state.addMemoLineModal.vendor_folio"/></div>
+                        <div class="col-6"><label class="cp_sec_label">Folio Stock</label><input type="text" class="cp_input_sm w-100" t-model="state.addMemoLineModal.stock_folio"/></div>
+                        <div class="col-12"><label class="cp_sec_label">Descripción / Specs *</label><input type="text" class="cp_input_sm w-100" t-model="state.addMemoLineModal.description"/></div>
+                        <div class="col-12"><label class="cp_sec_label">Costo Proveedor (USD)</label><input type="number" step="1" class="cp_input_sm w-100" t-model="state.addMemoLineModal.cost_usd"/></div>
+                    </div>
+                    <div class="cp_modal_foot"><button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.addMemoLineModal = null">Cancelar</button><button type="button" class="cp_btn_primary" t-on-click="submitAddMemoLine">Agregar Pieza</button></div>
+                </div>
+            </div>
+
+            <!-- MODAL: NEW RMA -->
+            <div t-if="state.newRmaModal" class="cp_modal_backdrop" t-on-click="() => state.newRmaModal = null">
+                <div class="cp_modal" style="width:min(460px,95vw);" t-on-click.stop="">
+                    <div class="cp_modal_head"><strong>Nueva Devolución a Proveedor (RMA)</strong><button type="button" class="cp_icon_btn" t-on-click="() => state.newRmaModal = null"><i class="fa fa-times"/></button></div>
+                    <div class="cp_modal_body row g-2">
+                        <div class="col-12">
+                            <label class="cp_sec_label">Proveedor *</label>
+                            <select class="cp_input_sm w-100" t-model="state.newRmaModal.partner_id">
+                                <option value="">— Seleccionar proveedor —</option>
+                                <t t-foreach="state.allVendors" t-as="v" t-key="v.id"><option t-att-value="v.id" t-esc="v.name"/></t>
+                            </select>
+                        </div>
+                        <div class="col-6"><label class="cp_sec_label">Folio / Pieza</label><input type="text" class="cp_input_sm w-100" placeholder="Ej. F-ALTR-024" t-model="state.newRmaModal.lot_name"/></div>
+                        <div class="col-6">
+                            <label class="cp_sec_label">Motivo</label>
+                            <select class="cp_input_sm w-100" t-model="state.newRmaModal.reason">
+                                <option value="damaged">Daño / Astilla</option>
+                                <option value="wrong_spec">Error de Specs</option>
+                                <option value="memo_return">Devolución de Memo</option>
+                                <option value="other">Otro</option>
+                            </select>
+                        </div>
+                        <div class="col-12"><label class="cp_sec_label">Detalle</label><input type="text" class="cp_input_sm w-100" t-model="state.newRmaModal.reason_detail"/></div>
+                    </div>
+                    <div class="cp_modal_foot"><button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.newRmaModal = null">Cancelar</button><button type="button" class="cp_btn_primary" t-on-click="submitNewRma">Crear RMA</button></div>
+                </div>
+            </div>
+
+            <!-- MODAL: NEW VENDOR -->
+            <div t-if="state.newVendorModal" class="cp_modal_backdrop" t-on-click="() => state.newVendorModal = null">
+                <div class="cp_modal" style="width:min(440px,95vw);" t-on-click.stop="">
+                    <div class="cp_modal_head"><strong>Nuevo Proveedor</strong><button type="button" class="cp_icon_btn" t-on-click="() => state.newVendorModal = null"><i class="fa fa-times"/></button></div>
+                    <div class="cp_modal_body row g-2">
+                        <div class="col-12"><label class="cp_sec_label">Nombre / Razón Social *</label><input type="text" class="cp_input_sm w-100" placeholder="Ej. Affordable Diamonds" t-model="state.newVendorModal.name"/></div>
+                        <div class="col-12"><label class="cp_sec_label">Correo</label><input type="email" class="cp_input_sm w-100" t-model="state.newVendorModal.email"/></div>
+                        <div class="col-12"><label class="cp_sec_label">Teléfono / WhatsApp</label><input type="text" class="cp_input_sm w-100" t-model="state.newVendorModal.phone"/></div>
+                    </div>
+                    <div class="cp_modal_foot"><button type="button" class="cp_btn_ghost_sm" t-on-click="() => state.newVendorModal = null">Cancelar</button><button type="button" class="cp_btn_primary" t-on-click="submitNewVendor">Guardar Proveedor</button></div>
+                </div>
+            </div>
+
+        </div>
+    </t>
+</templates>

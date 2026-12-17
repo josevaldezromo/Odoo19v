@@ -1,0 +1,164 @@
+/*
+ * CorpDiam Apple-HIG Design System — Dark Mode Tokens (from refactor/frontend-foundation)
+ * Loaded automatically by Odoo 19 Enterprise in web.assets_web_dark
+ */
+.o_gem_vault_root,
+.o_gem_pos_root {
+    --cd-bg: #0f1115;
+    --cd-fg: #eceae4;
+    --cd-card: #171a20;
+    --cd-muted-bg: #1f232a;
+    --cd-muted-fg: #9aa3af;
+    --cd-primary: #b9d0e2;
+    --cd-primary-fg: #13202f;
+    --cd-secondary-bg: #232831;
+    --cd-border: rgba(255, 255, 255, 0.08);
+    --cd-border-strong: rgba(255, 255, 255, 0.14);
+    --cd-glass: rgba(23, 26, 32, 0.76);
+    --cd-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+    --cd-shadow-pop: 0 16px 40px -8px rgba(0, 0, 0, 0.65);
+    --cd-hero-grad: linear-gradient(100deg, #eceae4, #b9d0e2 45%, #c4b5fd);
+
+    /* Semantic tones (dark) */
+    --cd-success-bg: rgba(102, 187, 106, 0.14);
+    --cd-success-fg: #94d69a;
+    --cd-warning-bg: rgba(255, 167, 38, 0.14);
+    --cd-warning-fg: #ffc27a;
+    --cd-info-bg: rgba(66, 165, 245, 0.14);
+    --cd-info-fg: #8cc8f7;
+    --cd-error-bg: rgba(239, 83, 80, 0.16);
+    --cd-error-fg: #ff9b98;
+
+    /* Category bento tints (dark luminous) */
+    --cd-tile-nat: linear-gradient(155deg, rgba(185, 208, 226, 0.24) 0%, #171a20 72%);
+    --cd-tile-lab: linear-gradient(155deg, rgba(201, 195, 240, 0.24) 0%, #171a20 72%);
+    --cd-tile-gem: linear-gradient(155deg, rgba(159, 216, 194, 0.22) 0%, #171a20 72%);
+    --cd-tile-melee: linear-gradient(155deg, rgba(242, 215, 166, 0.22) 0%, #171a20 72%);
+    --cd-tile-jewel: linear-gradient(155deg, rgba(243, 195, 201, 0.22) 0%, #171a20 72%);
+
+    .o_gem_shortcut_icon {
+        background-color: rgba(148, 214, 154, 0.16);
+    }
+
+    .text-muted {
+        color: var(--cd-muted-fg) !important;
+    }
+
+    .text-primary {
+        color: var(--cd-primary) !important;
+    }
+
+    .btn-primary {
+        background-color: var(--cd-primary);
+        border-color: var(--cd-primary);
+        color: var(--cd-primary-fg);
+
+        &:hover {
+            background-color: #cde0ee;
+            border-color: #cde0ee;
+            color: #0f1924;
+        }
+    }
+
+    .btn-outline-primary {
+        border-color: var(--cd-primary);
+        color: var(--cd-primary);
+
+        &:hover {
+            background-color: var(--cd-primary);
+            color: var(--cd-primary-fg);
+        }
+    }
+}
+
+/* ==================== DARK MODE: PROVEEDORES APIs, MIS VENTAS, MIS CARRITOS, NOTIFICACIONES 🔔 ==================== */
+.o_gem_feed_hero {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.14) 0%, rgba(139, 92, 246, 0.12) 100%);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.o_gem_feed_pill.active,
+.o_gem_sales_pill.active,
+.o_corpdiam_notif_segment button.active {
+    background: #3b82f6 !important;
+    color: #ffffff !important;
+    border-color: #3b82f6 !important;
+    box-shadow: 0 3px 12px rgba(59, 130, 246, 0.35);
+}
+
+.o_gem_feed_filter_dock,
+.o_gem_feed_card,
+.o_gem_sale_card,
+.o_gem_cart_card,
+.o_gem_sales_kpi {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    background-color: rgba(255, 255, 255, 0.03) !important;
+}
+
+.o_gem_sales_modal {
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65) !important;
+}
+
+.o_gem_sales_header {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(59, 130, 246, 0.12) 100%);
+}
+
+.o_gem_carts_header {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.16) 0%, rgba(168, 85, 247, 0.14) 100%);
+}
+
+.o_gem_sales_modal .table-light,
+.o_gem_sales_modal .table-light > th,
+.o_gem_sales_modal .table-light > tr > th,
+.o_gem_vault_root .table-light,
+.o_gem_vault_root .table-light > tr > th {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+    color: rgba(255, 255, 255, 0.85) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.o_gem_sales_modal .btn-light,
+.o_corpdiam_notif_panel .btn-light,
+.o_gem_vault_root .btn-light {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #e5e7eb !important;
+}
+
+.o_gem_sales_modal .badge.text-bg-light,
+.o_corpdiam_notif_panel .badge.text-bg-light,
+.o_gem_vault_root .badge.text-bg-light {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    color: #e5e7eb !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+.o_corpdiam_notif_menu {
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65) !important;
+}
+
+.o_corpdiam_notif_panel {
+    .o_corpdiam_notif_header {
+        background: linear-gradient(180deg, rgba(59, 130, 246, 0.14) 0%, rgba(255, 255, 255, 0.02) 100%);
+    }
+    .o_corpdiam_notif_segment {
+        background: rgba(255, 255, 255, 0.08);
+    }
+    .o_corpdiam_notif_cat_pill {
+        border-color: rgba(255, 255, 255, 0.16);
+        &.active {
+            background: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
+        }
+    }
+    .o_corpdiam_notif_item.is-unread {
+        background-color: rgba(59, 130, 246, 0.12);
+        border-color: rgba(59, 130, 246, 0.24);
+    }
+    .o_corpdiam_notif_footer {
+        background: rgba(255, 255, 255, 0.03);
+    }
+}

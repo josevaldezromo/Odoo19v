@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_desk" model="ir.ui.view">
+        <field name="name">res.config.settings.desk</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='sale_management']/block[1]" position="before">
+                <block title="Mis ventas (Didiamant, Bornmine)" name="corpdiam_sales_desk_company"
+                       help="Por empresa (la de arriba a la derecha).">
+                    <setting id="desk_enabled" company_dependent="1"
+                             help="«Nueva venta» en 2 minutos, ficha de clienta, búsqueda por teléfono, pagos con comprobante que confirma Finanzas y etapas que se mueven solas.">
+                        <field name="desk_enabled"/>
+                        <div class="mt-2" invisible="not desk_enabled">
+                            <div>Se libera con <field name="desk_release_percent" class="o_light_label" style="width: 4rem;"/> % pagado (confirmado)</div>
+                            <div class="d-flex gap-2 mt-1"><field name="desk_finance_gate_sync" nolabel="1"/><label for="desk_finance_gate_sync" class="o_light_label"/></div>
+                        </div>
+                    </setting>
+                    <setting id="desk_purchase" company_dependent="1" string="Pedidos de clientes (Compras)"
+                             help="Cuando se libera un «Pedido», nace la solicitud de compra para esta persona, con este proveedor.">
+                        <div>Compra: <field name="desk_purchase_user_id" class="o_light_label" options="{'no_create': True}"/></div>
+                        <div>Proveedor: <field name="desk_purchase_partner_id" class="o_light_label" options="{'no_create': True}"/></div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

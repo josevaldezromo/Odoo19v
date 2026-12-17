@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- «+ Fabricación»: la vendedora ve qué días tiene cupo Taller antes de prometer una fecha. -->
+    <record id="workshop_fabrication_wizard_view_form_availability" model="ir.ui.view">
+        <field name="name">workshop.fabrication.wizard.form.availability</field>
+        <field name="model">workshop.fabrication.wizard</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_fabrication_wizard_view_form"/>
+        <field name="arch" type="xml">
+            <!-- Servicios también eligen fecha con la disponibilidad (su cupo es el de servicios). -->
+            <xpath expr="//field[@name='commitment_date']/../.." position="attributes">
+                <attribute name="invisible">False</attribute>
+            </xpath>
+            <xpath expr="//field[@name='express_hint']/.." position="after">
+                <field name="availability" widget="workshop_availability" nolabel="1"
+                       invisible="not product_tmpl_id or not availability"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

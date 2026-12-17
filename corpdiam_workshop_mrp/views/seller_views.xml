@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- «Mi pieza»: la vendedora ve el render, se lo enseña al cliente y registra su respuesta. -->
+    <record id="workshop_quote_request_view_form_seller_render" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.seller.render</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_form_seller"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="before">
+                <field name="render_waiting" invisible="1"/>
+                <div class="o_cd_notice alert alert-warning fs-5 my-3" role="alert" invisible="not render_waiting">
+                    <i class="fa fa-exclamation-triangle me-2" title="Render por confirmar"/>
+                    <b>Tu cliente tiene un render por confirmar.</b> Enséñaselo y registra abajo, en la pestaña
+                    <b>Render</b>, si lo aprobó o qué cambios pide. Mientras no lo confirmes, Taller no puede pasar a
+                    resina/casteo y la producción de la pieza se detiene.
+                </div>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Render" name="render" invisible="not render_ids">
+                    <field name="render_ids" nolabel="1" readonly="1">
+                        <kanban create="0">
+                            <field name="state"/>
+                            <templates>
+                                <t t-name="card" class="p-0">
+                                    <field name="preview" widget="image" class="w-100"
+                                           options="{'img_class': 'w-100 object-fit-contain', 'size': [0, 220], 'zoom': true}"/>
+                                    <div class="p-2">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <field name="name" class="fw-bold fs-4"/>
+                                            <field name="state" widget="badge" decoration-success="state == 'approved'"
+                                                   decoration-warning="state == 'sent'" decoration-danger="state == 'changes'"/>
+                                        </div>
+                                        <div class="small text-muted"><field name="note"/></div>
+                                        <div class="d-flex gap-2 mt-2" t-if="record.state.raw_value == 'sent'">
+                                            <button name="action_client_approve" type="object" class="btn btn-success"
+                                                    confirm="¿El cliente aprobó esta versión? Es la que se va a fabricar.">
+                                                <i class="fa fa-check me-1" title="Aprobó"/>El cliente aprobó
+                                            </button>
+                                            <button name="action_open_changes" type="object" class="btn btn-warning">
+                                                <i class="fa fa-pencil me-1" title="Cambios"/>Pide cambios
+                                            </button>
+                                        </div>
+                                    </div>
+                                </t>
+                            </templates>
+                        </kanban>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

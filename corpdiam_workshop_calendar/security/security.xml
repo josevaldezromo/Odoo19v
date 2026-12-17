@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_workshop_planner" model="res.groups">
+        <field name="name">Planea el calendario de Taller</field>
+        <field name="implied_ids" eval="[(4, ref('corpdiam_folio.group_folio_taller'))]"/>
+        <field name="comment">Jefa de producción (Anahí): lo que planea queda fijo para los demás y puede pasar el tope de un día.</field>
+    </record>
+
+    <!-- El joyero solo ve lo suyo. -->
+    <record id="rule_work_slot_jeweler" model="ir.rule">
+        <field name="name">Plan del día: el joyero ve lo suyo</field>
+        <field name="model_id" ref="model_folio_work_slot"/>
+        <field name="domain_force">[('jeweler_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('corpdiam_workshop_jeweler.group_workshop_jeweler'))]"/>
+    </record>
+    <record id="rule_work_slot_taller" model="ir.rule">
+        <field name="name">Plan del día: Taller ve todo</field>
+        <field name="model_id" ref="model_folio_work_slot"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('corpdiam_folio.group_folio_taller'))]"/>
+    </record>
+</odoo>

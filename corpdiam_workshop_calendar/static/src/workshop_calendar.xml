@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Desarrollado por Carolina Ruiz (Corpdiam). -->
+<templates xml:space="preserve">
+
+    <!-- Una pieza. Entregas: fondo = color del taller, barra izquierda = tipo de trabajo.
+         Planeación: meta interna sólida; entrega con contorno. -->
+    <t t-name="corpdiam_workshop_calendar.Chip">
+        <div class="o_wc_chip"
+             t-att-class="{
+                'o_wc_chip_delivery': chip.layer === 'delivery',
+                'o_wc_chip_commit': chip.layer === 'commitment',
+                'o_wc_chip_late': chip.state === 'late',
+                'o_wc_chip_buffer': chip.state === 'buffer',
+                'o_wc_chip_fixed': chip.fixed,
+             }"
+             t-att-style="chipStyle(chip)"
+             t-att-draggable="chip.layer !== 'commitment' and !(chip.fixed and chip.layer === 'target') ? 'true' : 'false'"
+             t-att-title="chip.code + (chip.category ? ' · ' + chip.category : '') + (chip.piece ? ' · ' + chip.piece : '') + (chip.workshop_name ? ' · ' + chip.workshop_name : '') + (chip.seller ? ' · ' + chip.seller : '') + (chip.note ? ' · ' + chip.note : '')"
+             t-on-dragstart="(ev) => this.onDragStart(ev, {type: 'folio', id: chip.id, code: chip.code})"
+             t-on-click.stop="() => this.openFolio(chip.id)">
+            <i t-if="chip.layer === 'commitment'" class="fa fa-flag-o o_wc_chip_icon" title="Entrega"/>
+            <i t-elif="chip.express" class="fa fa-bolt o_wc_chip_icon o_wc_express" title="Exprés"/>
+            <span class="o_wc_chip_code" t-esc="chip.code"/>
+            <span class="o_wc_chip_piece" t-if="chip.layer === 'delivery' and chip.category_code" t-esc="chip.category_code"/>
+            <span class="o_wc_chip_piece" t-elif="chip.piece" t-esc="chip.piece"/>
+            <t t-foreach="chip.marks or []" t-as="mark" t-key="mark.cls">
+                <span class="o_wc_mark" t-att-class="mark.cls" t-att-title="mark.label"/>
+            </t>
+            <i t-if="chip.note" class="fa fa-comment-o o_wc_chip_lock" title="Tiene observaciones"/>
+            <i t-if="chip.fixed and chip.layer !== 'delivery'" class="fa fa-lock o_wc_chip_lock" title="Fijado por planeación"/>
+        </div>
+    </t>
+
+    <!-- Detalle de un día (Entregas): totales y la lista completa, con observaciones y cambio de fecha. -->
+    <t t-name="corpdiam_workshop_calendar.DayDetail">
+        <div class="o_wc_detail">
+            <div class="o_wc_detail_head">
+                <div>
+                    <div class="o_wc_detail_date"><t t-esc="day.weekday"/> <t t-esc="day.num"/> <t t-esc="day.monthName"/></div>
+                    <div class="o_wc_detail_totals">
+                        <b t-esc="day.all.length"/> folios ·
+                        <span t-esc="day.servCount"/> servicios ·
+                        <span t-esc="day.fabCount"/> fabricaciones
+                    </div>
+                    <div class="o_wc_detail_cap" t-att-class="'o_wc_level_' + day.level">
+                        Cupo de Taller: <t t-esc="day.fab"/>/<t t-esc="state.data.caps.fabrication"/> fabricaciones ·
+                        <t t-esc="day.serv"/>/<t t-esc="state.data.caps.service"/> servicios
+                        <t t-if="day.level === 'saturated'"> · <b>saturado</b></t>
+                        <t t-elif="day.level === 'full'"> · <b>lleno</b></t>
+                    </div>
+                </div>
+                <div class="o_wc_detail_actions">
+                    <button class="o_wc_pill" t-on-click="() => this.newFolio(day)"><i class="fa fa-plus me-1" title="Nuevo"/>Nuevo folio</button>
+                    <button t-if="state.scale !== 'day'" class="o_wc_icon" title="Cerrar" t-on-click="() => this.closeDetail()"><i class="fa fa-times" title="Cerrar"/></button>
+                </div>
+            </div>
+            <div t-if="!day.all.length" class="o_wc_empty">Sin entregas este día. Arrastra aquí un folio de «Sin fecha de entrega».</div>
+            <div class="o_wc_detail_list">
+                <t t-foreach="day.all" t-as="it" t-key="it.id">
+                    <div class="o_wc_row" t-att-style="'--wc-cat: ' + (it.category_color or 'transparent')">
+                        <div class="o_wc_row_main">
+                            <span class="o_wc_tag" t-att-style="swatch(wsColor(it))" t-att-title="it.workshop_name"><t t-esc="it.workshop or 'Sin taller'"/></span>
+                            <span class="o_wc_tag" t-if="it.category" t-att-style="swatch(it.category_color)" t-esc="it.category"/>
+                            <i t-if="it.express" class="fa fa-bolt o_wc_express" title="Exprés"/>
+                            <a href="#" class="o_wc_row_code" t-on-click.prevent="() => this.openFolio(it.id)" t-esc="it.code"/>
+                            <span class="o_wc_row_sub" t-if="it.piece" t-esc="it.piece"/>
+                            <span class="o_wc_row_sub" t-if="it.stage">· <t t-esc="it.stage"/></span>
+                            <span class="o_wc_row_sub" t-if="it.seller">· <t t-esc="it.seller"/></span>
+                            <t t-foreach="it.marks or []" t-as="mark" t-key="mark.cls">
+                                <span class="badge o_folio_mark" t-att-class="mark.cls" t-esc="mark.label"/>
+                            </t>
+                            <span class="o_wc_row_late" t-if="it.state === 'late'">atrasado</span>
+                        </div>
+                        <div class="o_wc_row_edit">
+                            <label>Entrega
+                                <input type="date" class="form-control form-control-sm" t-att-value="it.commitment"
+                                       t-on-change="(ev) => this.changeDate(it, ev)"/>
+                            </label>
+                            <input type="text" class="form-control form-control-sm o_wc_note" placeholder="Observaciones…"
+                                   t-att-value="it.note" t-on-change="(ev) => this.saveNote(it, ev)"/>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="corpdiam_workshop_calendar.WorkshopCalendar">
+        <div class="o_action o_wc">
+            <!-- Barra -->
+            <div class="o_wc_bar">
+                <div class="o_wc_segment">
+                    <button t-att-class="{'active': state.mode === 'deliveries'}" t-on-click="() => this.setMode('deliveries')">
+                        <i class="fa fa-flag-o me-1" title="Entregas"/>Entregas
+                    </button>
+                    <button t-att-class="{'active': state.mode === 'calendar'}" t-on-click="() => this.setMode('calendar')">
+                        <i class="fa fa-calendar me-1" title="Planeación"/>Planeación
+                    </button>
+                    <button t-att-class="{'active': state.mode === 'jewelers'}" t-on-click="() => this.setMode('jewelers')">
+                        <i class="fa fa-user me-1" title="Joyeros"/>Joyeros
+                    </button>
+                </div>
+                <div class="o_wc_nav">
+                    <button class="o_wc_icon" title="Anterior" t-on-click="() => this.move(-1)"><i class="fa fa-chevron-left" title="Anterior"/></button>
+                    <button class="o_wc_today" t-on-click="() => this.move(0)">Hoy</button>
+                    <button class="o_wc_icon" title="Siguiente" t-on-click="() => this.move(1)"><i class="fa fa-chevron-right" title="Siguiente"/></button>
+                    <span class="o_wc_title" t-esc="title"/>
+                </div>
+                <div class="o_wc_segment o_wc_small" t-if="state.mode === 'deliveries'">
+                    <button t-att-class="{'active': state.scale === 'month'}" t-on-click="() => this.setScale('month')">Mes</button>
+                    <button t-att-class="{'active': state.scale === 'week'}" t-on-click="() => this.setScale('week')">Semana</button>
+                    <button t-att-class="{'active': state.scale === 'day'}" t-on-click="() => this.setScale('day')">Día</button>
+                </div>
+                <div class="o_wc_segment o_wc_small" t-if="state.mode === 'calendar'">
+                    <t t-foreach="[2, 4, 6]" t-as="w" t-key="w">
+                        <button t-att-class="{'active': state.weeks === w}" t-on-click="() => this.setWeeks(w)"><t t-esc="w"/> sem</button>
+                    </t>
+                </div>
+                <div class="o_wc_filters">
+                    <t t-if="state.mode === 'calendar'">
+                        <button class="o_wc_pill" t-att-class="{'active': state.showTargets}" t-on-click="() => this.toggleLayer('showTargets')">
+                            <span class="o_wc_dot o_wc_dot_solid"/>Metas internas
+                        </button>
+                        <button class="o_wc_pill" t-att-class="{'active': state.showCommitments}" t-on-click="() => this.toggleLayer('showCommitments')">
+                            <span class="o_wc_dot o_wc_dot_outline"/>Entregas
+                        </button>
+                        <span class="o_wc_sep"/>
+                    </t>
+                    <button class="o_wc_pill" t-att-class="{'active': state.kind === 'fabrication'}" t-on-click="() => this.setKind('fabrication')">Fabricación</button>
+                    <button class="o_wc_pill" t-att-class="{'active': state.kind === 'service'}" t-on-click="() => this.setKind('service')">Servicio</button>
+                </div>
+            </div>
+            <!-- Leyenda que también filtra: talleres y tipos de trabajo (colores independientes). -->
+            <div class="o_wc_legendbar">
+                <span class="o_wc_legend_label">Taller</span>
+                <t t-foreach="state.data.workshops" t-as="w" t-key="w.id">
+                    <button class="o_wc_swatch_btn" t-att-class="{'active': state.workshopId === w.id, 'dim': state.workshopId and state.workshopId !== w.id}"
+                            t-att-style="swatch(wsColor(w))" t-att-title="'Ver solo ' + w.name" t-on-click="() => this.setWorkshop(w.id)">
+                        <t t-esc="w.name"/>
+                    </button>
+                </t>
+                <t t-if="state.mode === 'deliveries'">
+                    <span class="o_wc_legend_label ms-2">Tipo</span>
+                    <t t-foreach="state.data.categories" t-as="c" t-key="c.id">
+                        <button class="o_wc_swatch_btn" t-att-class="{'active': state.categoryId === c.id, 'dim': state.categoryId and state.categoryId !== c.id}"
+                                t-att-style="swatch(c.hex)" t-att-title="'Ver solo ' + c.name" t-on-click="() => this.setCategory(c.id)">
+                            <t t-esc="c.name"/>
+                        </button>
+                    </t>
+                </t>
+            </div>
+
+            <div t-if="!state.data.enabled and state.mode === 'calendar'" class="o_cd_notice alert alert-warning mx-3">
+                <i class="fa fa-info-circle me-1" title="Aviso"/>El cupo por día está apagado en Ajustes &gt; Taller: las fechas se mueven libres.
+            </div>
+
+            <div class="o_wc_body" t-att-class="{'o_wc_busy': state.busy}">
+                <!-- Lado: lo que falta fechar / planear / asignar -->
+                <aside class="o_wc_side"
+                       t-att-class="{'o_wc_drop': state.dragOver === 'side'}"
+                       t-on-dragover="(ev) => this.onDragOverSide(ev)"
+                       t-on-dragleave="() => this.onDragLeave('side')"
+                       t-on-drop="(ev) => this.onDropUnplan(ev)">
+                    <div class="o_wc_side_head">
+                        <t t-esc="sideTitle"/>
+                        <span class="o_wc_count" t-esc="sideItems.length + (state.mode !== 'jewelers' and state.data.unplanned_more ? '+' : '')"/>
+                    </div>
+                    <div class="o_wc_side_hint">
+                        <t t-if="state.mode === 'deliveries'">Arrastra un folio a un día: ese día queda como su entrega (fecha compromiso).</t>
+                        <t t-elif="state.mode === 'calendar'">Arrastra una pieza a un día: ese día queda como su meta interna.</t>
+                        <t t-else="">Arrastra una pieza al renglón del joyero y al día en que la trabaja.</t>
+                    </div>
+                    <div class="o_wc_side_list">
+                        <t t-foreach="sideItems" t-as="it" t-key="it.id">
+                            <div class="o_wc_card" draggable="true"
+                                 t-att-class="{'o_wc_chip_late': it.state === 'late', 'o_wc_chip_buffer': it.state === 'buffer'}"
+                                 t-att-style="'--wc-color: ' + wsColor(it)"
+                                 t-on-dragstart="(ev) => this.onDragStart(ev, {type: 'folio', id: it.id, code: it.code})"
+                                 t-on-click="() => this.openFolio(it.id)">
+                                <div class="o_wc_card_top">
+                                    <i t-if="it.express" class="fa fa-bolt o_wc_express me-1" title="Exprés"/>
+                                    <span class="o_wc_chip_code" t-esc="it.code"/>
+                                    <span class="o_wc_ws" t-if="it.workshop" t-esc="it.workshop"/>
+                                </div>
+                                <div class="o_wc_card_sub">
+                                    <span t-if="it.category" t-esc="it.category"/>
+                                    <span t-elif="it.piece" t-esc="it.piece"/>
+                                    <span t-if="it.client_date and state.mode === 'deliveries'"> · la pide el <t t-esc="shortDate(it.client_date)"/></span>
+                                    <span t-if="state.mode === 'jewelers' and it.target"> · meta <t t-esc="shortDate(it.target)"/></span>
+                                    <span t-if="state.mode !== 'deliveries' and it.commitment"> · entrega <t t-esc="shortDate(it.commitment)"/></span>
+                                </div>
+                            </div>
+                        </t>
+                        <div t-if="!sideItems.length" class="o_wc_empty">Nada pendiente</div>
+                    </div>
+                </aside>
+
+                <!-- Entregas · Día: el detalle ocupa todo -->
+                <main t-if="state.mode === 'deliveries' and state.scale === 'day'" class="o_wc_main"
+                      t-on-dragover="(ev) => this.onDragOver(ev, 'dayview')" t-on-drop="(ev) => this.onDropDay(ev, selectedDay)">
+                    <t t-set="day" t-value="selectedDay"/>
+                    <t t-call="corpdiam_workshop_calendar.DayDetail"/>
+                </main>
+
+                <!-- Entregas (mes, semana) y Planeación -->
+                <main t-elif="state.mode !== 'jewelers'" class="o_wc_main"
+                      t-att-class="{'o_wc_week': state.mode === 'deliveries' and state.scale === 'week'}">
+                    <div class="o_wc_grid o_wc_head">
+                        <t t-foreach="weekdays" t-as="wd" t-key="wd"><div class="o_wc_wd" t-esc="wd"/></t>
+                    </div>
+                    <t t-foreach="weeks" t-as="week" t-key="week.key">
+                        <div class="o_wc_grid">
+                            <t t-foreach="week.days" t-as="day" t-key="day.key">
+                                <div class="o_wc_day"
+                                     t-att-class="day.cls + (state.dragOver === day.key ? ' o_wc_drop' : '')"
+                                     t-on-click="() => this.selectDay(day)"
+                                     t-on-dragover="(ev) => this.onDragOver(ev, day.key)"
+                                     t-on-dragleave="() => this.onDragLeave(day.key)"
+                                     t-on-drop="(ev) => this.onDropDay(ev, day)">
+                                    <div class="o_wc_day_head">
+                                        <span class="o_wc_num"><t t-esc="day.num"/><small t-if="day.month" class="ms-1" t-esc="day.month"/></span>
+                                        <span class="o_wc_load" t-if="day.fab or day.serv or !day.weekend"
+                                              t-att-title="day.fab + ' de ' + state.data.caps.fabrication + ' fabricaciones · ' + day.serv + ' de ' + state.data.caps.service + ' servicios'">
+                                            <t t-esc="day.fab"/>/<t t-esc="state.data.caps.fabrication"/>
+                                            <span t-if="day.serv" class="o_wc_serv" t-att-class="{'o_wc_serv_full': day.servFull}">
+                                                · <i class="fa fa-wrench" title="Servicios"/> <t t-esc="day.serv"/>/<t t-esc="state.data.caps.service"/>
+                                            </span>
+                                        </span>
+                                    </div>
+                                    <div class="o_wc_meter"><div t-att-style="'width:' + day.meter + '%'"/></div>
+                                    <div class="o_wc_pieces" t-if="day.pieces.length">
+                                        <t t-foreach="day.pieces" t-as="p" t-key="p[0]">
+                                            <span><t t-esc="p[1]"/> <t t-esc="p[0]"/></span>
+                                        </t>
+                                    </div>
+                                    <div class="o_wc_chips">
+                                        <t t-foreach="day.chips" t-as="chip" t-key="chip.layer + chip.id">
+                                            <t t-call="corpdiam_workshop_calendar.Chip"/>
+                                        </t>
+                                        <button t-if="day.hidden" class="o_wc_more" t-on-click.stop="() => this.toggleExpanded(day.key)">
+                                            +<t t-esc="day.hidden"/> más
+                                        </button>
+                                        <button t-if="day.expanded" class="o_wc_more" t-on-click.stop="() => this.toggleExpanded(day.key)">menos</button>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                    <div class="o_wc_legend" t-if="state.mode === 'calendar'">
+                        <span><span class="o_wc_dot o_wc_dot_solid"/>Meta interna (cuenta para el cupo)</span>
+                        <span><span class="o_wc_dot o_wc_dot_outline"/>Entrega (fecha compromiso)</span>
+                        <span><i class="fa fa-bolt o_wc_express" title="Exprés"/> Exprés</span>
+                        <span><i class="fa fa-lock" title="Fijo"/> Fijado por planeación</span>
+                        <span><span class="o_wc_swatch o_wc_swatch_late"/>Atrasado</span>
+                        <span><span class="o_wc_swatch o_wc_swatch_buffer"/>En colchón</span>
+                        <span><span class="o_wc_meter_mini o_wc_level_full"/>Día lleno · <span class="o_wc_meter_mini o_wc_level_saturated"/>Saturado</span>
+                    </div>
+                    <div class="o_wc_legend" t-else="">
+                        <span>Toca un día para ver la lista completa con totales. Fondo = taller · barra izquierda = tipo de trabajo.</span>
+                        <span><i class="fa fa-bolt o_wc_express" title="Exprés"/> Exprés</span>
+                        <span><i class="fa fa-comment-o" title="Observaciones"/> Tiene observaciones</span>
+                        <span><span class="o_wc_swatch o_wc_swatch_late"/>Atrasado</span>
+                    </div>
+                </main>
+
+                <!-- Joyeros: qué trabaja cada uno cada día (sin horas) -->
+                <main t-else="" class="o_wc_main">
+                    <div t-if="!state.data.jewelers.length" class="o_wc_empty o_wc_empty_big">
+                        Todavía no hay joyeros. Se dan de alta en Folios &gt; Configuración &gt; Usuarios, columna «Joyero».
+                    </div>
+                    <div t-else="" class="o_wc_jgrid" t-att-style="'grid-template-columns: 150px repeat(' + days.length + ', minmax(92px, 1fr))'">
+                        <div class="o_wc_jcorner"/>
+                        <t t-foreach="days" t-as="day" t-key="day.key">
+                            <div class="o_wc_jday" t-att-class="{'o_wc_today_cell': day.isToday, 'o_wc_weekend': day.weekend}">
+                                <span t-esc="day.weekday"/> <b t-esc="day.num"/><small t-if="day.month" class="ms-1" t-esc="day.month"/>
+                            </div>
+                        </t>
+                        <t t-foreach="jewelerRows" t-as="row" t-key="row.id">
+                            <div class="o_wc_jname">
+                                <b t-esc="row.name"/>
+                                <small><t t-esc="row.cap"/> por día</small>
+                            </div>
+                            <t t-foreach="row.cells" t-as="cell" t-key="cell.key">
+                                <div class="o_wc_jcell"
+                                     t-att-class="{'o_wc_weekend': cell.day.weekend, 'o_wc_drop': state.dragOver === cell.key, 'o_wc_over': cell.over}"
+                                     t-on-dragover="(ev) => this.onDragOver(ev, cell.key)"
+                                     t-on-dragleave="() => this.onDragLeave(cell.key)"
+                                     t-on-drop="(ev) => this.onDropJeweler(ev, row, cell)">
+                                    <span t-if="cell.slots.length" class="o_wc_jcount"><t t-esc="cell.slots.length"/>/<t t-esc="row.cap"/></span>
+                                    <t t-foreach="cell.slots" t-as="slot" t-key="slot.id">
+                                        <div class="o_wc_chip" t-att-class="{'o_wc_chip_fixed': slot.fixed}"
+                                             t-att-style="'--wc-color: ' + color(slot.color)"
+                                             t-att-draggable="slot.fixed ? 'false' : 'true'"
+                                             t-att-title="slot.code + (slot.piece ? ' · ' + slot.piece : '') + (slot.fixed ? ' · fijado por planeación' : '')"
+                                             t-on-dragstart="(ev) => this.onDragStart(ev, {type: 'slot', id: slot.id, code: slot.code})"
+                                             t-on-click="() => this.openFolio(slot.folio_id)">
+                                            <i t-if="slot.express" class="fa fa-bolt o_wc_chip_icon o_wc_express" title="Exprés"/>
+                                            <span class="o_wc_chip_code" t-esc="slot.code"/>
+                                            <i t-if="slot.fixed" class="fa fa-lock o_wc_chip_lock" title="Fijado por planeación"/>
+                                            <button t-else="" class="o_wc_x" title="Quitar de este día"
+                                                    t-on-click.stop="() => this.removeSlot(slot)">×</button>
+                                        </div>
+                                    </t>
+                                </div>
+                            </t>
+                        </t>
+                    </div>
+                </main>
+
+                <!-- Detalle del día elegido (Entregas · mes o semana) -->
+                <aside t-if="state.mode === 'deliveries' and state.scale !== 'day' and selectedDay" class="o_wc_drawer">
+                    <t t-set="day" t-value="selectedDay"/>
+                    <t t-call="corpdiam_workshop_calendar.DayDetail"/>
+                </aside>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_corpdiam_workshop_stage_notify_requester,corpdiam.workshop.stage.notify.requester,model_corpdiam_workshop_stage_notify,corpdiam_workshop_flow.group_workshop_requester,1,0,0,0
+access_corpdiam_workshop_stage_notify_manager,corpdiam.workshop.stage.notify.manager,model_corpdiam_workshop_stage_notify,corpdiam_workshop_flow.group_workshop_manager,1,1,1,1
+access_corpdiam_workshop_stage_notify_system,corpdiam.workshop.stage.notify.system,model_corpdiam_workshop_stage_notify,base.group_system,1,1,1,1

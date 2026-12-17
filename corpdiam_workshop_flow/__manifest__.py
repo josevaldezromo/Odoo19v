@@ -1,0 +1,28 @@
+{
+    "name": "CorpDiam - Flujo Taller, Botón SdC Taller y Seguimiento de Proyectos",
+    "version": "19.0.1.0.0",
+    "category": "Sales/Project",
+    "summary": "Flujo multiempresa de Taller: secuencias de venta, botón SdC Taller con notas/secciones/adjuntos, aviso de stock insuficiente, propagación de etapas/fechas y alertas de proyecto.",
+    "author": "Raymundo Valdez",
+    "license": "LGPL-3",
+    "depends": [
+        "sale_management",
+        "sale_stock",
+        "purchase",
+        "sale_project",
+        "mail",
+    ],
+    "data": [
+        "security/security.xml",
+        "security/ir.model.access.csv",
+        "data/mail_template_data.xml",
+        "data/ir_cron.xml",
+        "views/workshop_stage_notify_views.xml",
+        "views/res_config_settings_views.xml",
+        "views/res_users_views.xml",
+        "views/sale_order_views.xml",
+        "views/purchase_order_views.xml",
+    ],
+    "installable": True,
+    "application": False,
+}

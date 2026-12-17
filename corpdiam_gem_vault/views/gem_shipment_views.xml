@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corpdiam_gem_shipment_list" model="ir.ui.view">
+        <field name="name">corpdiam.gem.shipment.list</field>
+        <field name="model">corpdiam.gem.shipment</field>
+        <field name="arch" type="xml">
+            <list string="Guías de Tráfico y Costos Indirectos"
+                  decoration-info="state in ('in_transit', 'customs')"
+                  decoration-warning="state == 'lpe'"
+                  decoration-success="state == 'received'"
+                  decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="carrier"/>
+                <field name="tracking_number"/>
+                <field name="origin_hub"/>
+                <field name="eta_monterrey"/>
+                <field name="lot_count"/>
+                <field name="po_count"/>
+                <field name="total_indirect_usd" optional="show"/>
+                <field name="total_indirect_mxn" sum="Total Indirectos MXN"/>
+                <field name="indirect_applied" widget="boolean"/>
+                <field name="state" widget="badge"
+                       decoration-info="state in ('in_transit', 'customs')"
+                       decoration-warning="state == 'lpe'"
+                       decoration-success="state == 'received'"
+                       decoration-danger="state == 'cancel'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_gem_shipment_kanban" model="ir.ui.view">
+        <field name="name">corpdiam.gem.shipment.kanban</field>
+        <field name="model">corpdiam.gem.shipment</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column">
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="o_kanban_record_title"><field name="name"/></strong>
+                            <span class="badge text-bg-secondary"><field name="carrier"/></span>
+                        </div>
+                        <div class="small font-monospace text-muted mb-1" t-if="record.tracking_number.raw_value">
+                            <i class="fa fa-barcode me-1" title="Tracking"/><field name="tracking_number"/>
+                        </div>
+                        <div class="small mb-1">
+                            <i class="fa fa-plane me-1" title="Origen"/><field name="origin_hub"/>
+                            <t t-if="record.eta_monterrey.raw_value"> · ETA MTY: <strong><field name="eta_monterrey"/></strong></t>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small pt-1 border-top">
+                            <span><i class="fa fa-diamond me-1" title="Piezas"/><field name="lot_count"/> pieza(s)</span>
+                            <span class="fw-bold"><field name="total_indirect_mxn"/> MXN</span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_gem_shipment_form" model="ir.ui.view">
+        <field name="name">corpdiam.gem.shipment.form</field>
+        <field name="model">corpdiam.gem.shipment</field>
+        <field name="arch" type="xml">
+            <form string="Guía de Tráfico">
+                <header>
+                    <button name="action_mark_in_transit" string="Marcar En Tránsito" type="object"
+                            class="btn-primary" invisible="state != 'draft'"
+                            groups="corpdiam_gem_vault.group_gem_vault_manager"/>
+                    <button name="action_mark_customs" string="Pasar a Aduana" type="object"
+                            class="btn-primary" invisible="state != 'in_transit'"
+                            groups="corpdiam_gem_vault.group_gem_vault_manager"/>
+                    <button name="action_mark_lpe" string="Marcar LPE (Listo)" type="object"
+                            class="btn-primary" invisible="state not in ('in_transit', 'customs')"
+                            groups="corpdiam_gem_vault.group_gem_vault_manager"/>
+                    <button name="action_mark_received" string="Confirmar Recibido en Oficina" type="object"
+                            class="btn-success" invisible="state not in ('in_transit', 'customs', 'lpe')"
+                            groups="corpdiam_gem_vault.group_gem_vault_manager"/>
+                    <button name="action_apply_indirect_costs" string="Prorratear Costos Indirectos" type="object"
+                            class="btn-warning" invisible="indirect_applied or state == 'cancel'"
+                            groups="corpdiam_gem_vault.group_gem_vault_manager"/>
+                    <button name="action_open_pos_reception" string="Abrir Recepción POS / QR" type="object"
+                            class="btn-secondary" invisible="state in ('draft', 'cancel')"
+                            groups="corpdiam_gem_vault.group_gem_vault_manager"/>
+                    <button name="action_cancel" string="Cancelar" type="object"
+                            invisible="state in ('received', 'cancel')"
+                            groups="corpdiam_gem_vault.group_gem_vault_manager"/>
+                    <button name="action_reset_draft" string="Volver a Borrador" type="object"
+                            invisible="state != 'cancel'"
+                            groups="corpdiam_gem_vault.group_gem_vault_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,in_transit,customs,lpe,received"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Datos de la Guía">
+                            <field name="carrier"/>
+                            <field name="tracking_number" placeholder="Ej. 7748 9210 3341"/>
+                            <field name="origin_hub"/>
+                            <field name="eta_monterrey"/>
+                            <field name="responsible_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Timeline de Tránsito">
+                            <field name="date_shipped"/>
+                            <field name="date_customs"/>
+                            <field name="date_lpe"/>
+                            <field name="date_received"/>
+                            <field name="indirect_applied"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Piezas y Órdenes de Compra" name="items">
+                            <group>
+                                <field name="lot_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                                <field name="purchase_order_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </group>
+                            <field name="lot_ids" nolabel="1" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="gem_cert_number"/>
+                                    <field name="gem_shape"/>
+                                    <field name="gem_carat"/>
+                                    <field name="gem_color"/>
+                                    <field name="gem_clarity"/>
+                                    <field name="standard_price" string="Costo Real (MXN)" groups="corpdiam_gem_vault.group_gem_vault_manager"/>
+                                    <field name="gem_indirect_cost_mxn" groups="corpdiam_gem_vault.group_gem_vault_manager"/>
+                                    <field name="gem_transit_state" widget="badge"/>
+                                    <field name="gem_eta_monterrey"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Costos Indirectos &amp; Prorrateo" name="indirect_costs" groups="corpdiam_gem_vault.group_gem_vault_manager">
+                            <group>
+                                <group string="Gastos en USD">
+                                    <field name="exchange_rate" readonly="indirect_applied"/>
+                                    <field name="cost_wire_usd" readonly="indirect_applied"/>
+                                    <field name="cost_shipping_usd" readonly="indirect_applied"/>
+                                    <field name="cost_transport_usd" readonly="indirect_applied"/>
+                                    <field name="cost_logistics_usd" readonly="indirect_applied"/>
+                                    <field name="cost_strategy_usd" readonly="indirect_applied"/>
+                                </group>
+                                <group string="Totales y Método de Reparto">
+                                    <field name="cost_other_mxn" readonly="indirect_applied"/>
+                                    <field name="total_indirect_usd"/>
+                                    <field name="total_indirect_mxn" class="fw-bold"/>
+                                    <field name="split_method" readonly="indirect_applied"/>
+                                </group>
+                            </group>
+                            <separator string="Desglose de Prorrateo Aplicado por Pieza"/>
+                            <field name="allocation_ids" nolabel="1">
+                                <list>
+                                    <field name="lot_id"/>
+                                    <field name="base_cost_mxn"/>
+                                    <field name="allocated_indirect_mxn" sum="Total Prorrateado"/>
+                                    <field name="final_cost_mxn"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Notas de Aduana / Logística" name="notes">
+                            <field name="notes" placeholder="Observaciones de aduana, agente aduanal, seguro o entrega..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_gem_shipment_search" model="ir.ui.view">
+        <field name="name">corpdiam.gem.shipment.search</field>
+        <field name="model">corpdiam.gem.shipment</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Guías de Tráfico">
+                <field name="name"/>
+                <field name="tracking_number"/>
+                <field name="lot_ids"/>
+                <filter string="En Camino (Activas)" name="active_transit" domain="[('state', 'in', ('draft', 'in_transit', 'customs', 'lpe'))]"/>
+                <filter string="En Aduana" name="in_customs" domain="[('state', '=', 'customs')]"/>
+                <filter string="Pendiente Prorrateo" name="pending_indirect" domain="[('indirect_applied', '=', False), ('state', '!=', 'cancel')]"/>
+                <group>
+                    <filter string="Etapa" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Paquetería" name="group_carrier" context="{'group_by': 'carrier'}"/>
+                    <filter string="Origen" name="group_origin" context="{'group_by': 'origin_hub'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_gem_shipment" model="ir.actions.act_window">
+        <field name="name">Tráfico &amp; Guías</field>
+        <field name="res_model">corpdiam.gem.shipment</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_active_transit': 1}</field>
+    </record>
+</odoo>

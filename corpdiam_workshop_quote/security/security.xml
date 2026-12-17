@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Quien revisa las piedras de cada pieza vendida, arma el sobre y la libera a Taller
+         (la encargada del material de cada empresa). -->
+    <record id="res_groups_privilege_workshop_material" model="res.groups.privilege">
+        <field name="name">Material para Taller</field>
+        <field name="sequence">3</field>
+        <field name="category_id" ref="base.module_category_supply_chain_inventory"/>
+    </record>
+    <record id="group_workshop_material" model="res.groups">
+        <field name="name">Revisa material para Taller</field>
+        <field name="privilege_id" ref="res_groups_privilege_workshop_material"/>
+        <field name="implied_ids" eval="[(4, ref('stock.group_stock_user'))]"/>
+        <field name="comment">Revisa qué piedras lleva cada pieza vendida de sus empresas, arma el sobre (número de serie y corte de los diamantes), pide a Corpdiam lo que falte y libera la pieza a Taller.</field>
+    </record>
+    <record id="rule_request_material_company" model="ir.rule">
+        <field name="name">Solicitudes a Taller: material de mis empresas</field>
+        <field name="model_id" ref="model_workshop_quote_request"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('group_workshop_material'))]"/>
+    </record>
+    <!-- La vendedora ve las solicitudes de sus empresas; Taller ve las de todas. -->
+    <!-- Cada vendedora ve solo sus piezas (aunque en Ventas tenga «Todos los documentos»);
+         los gerentes de Ventas y el administrador, las de sus empresas. -->
+    <record id="rule_request_seller_company" model="ir.rule">
+        <field name="name">Solicitudes a Taller: solo las de la vendedora</field>
+        <field name="model_id" ref="model_workshop_quote_request"/>
+        <field name="domain_force">[('company_id', 'in', company_ids), ('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_request_sale_manager_company" model="ir.rule">
+        <field name="name">Solicitudes a Taller: gerentes y administrador, sus empresas</field>
+        <field name="model_id" ref="model_workshop_quote_request"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_manager')), (4, ref('base.group_system'))]"/>
+    </record>
+    <!-- Las vendedoras ya no ven el tablero de Taller: ven sus piezas en Ventas > Mis piezas. -->
+    <record id="corpdiam_folio.folio_menu_board_stage" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('corpdiam_folio.group_folio_operator')), (4, ref('corpdiam_folio.group_folio_taller')),
+                                       (4, ref('base.group_system')), (4, ref('corpdiam_sale_quote_validity.group_quote_price')),
+                                       (4, ref('group_workshop_material')), (4, ref('sales_team.group_sale_manager'))]"/>
+    </record>
+    <record id="rule_request_pricer_all" model="ir.rule">
+        <field name="name">Solicitudes a Taller: Taller ve todas</field>
+        <field name="model_id" ref="model_workshop_quote_request"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('corpdiam_sale_quote_validity.group_quote_price'))]"/>
+    </record>
+    <!-- Producción (Folios: taller) autoriza la entrada de las piezas: lee todas las solicitudes. -->
+    <record id="rule_request_folio_taller_all" model="ir.rule">
+        <field name="name">Solicitudes a Taller: Producción ve todas</field>
+        <field name="model_id" ref="model_workshop_quote_request"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('corpdiam_folio.group_folio_taller'))]"/>
+    </record>
+    <!-- Taller (Cotizaciones y precios) consulta el catálogo de diseños de todas las empresas. -->
+    <record id="rule_folio_pricer_all" model="ir.rule">
+        <field name="name">Folios: Cotizaciones y precios ve todos</field>
+        <field name="model_id" ref="corpdiam_folio.model_folio_folio"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('corpdiam_sale_quote_validity.group_quote_price'))]"/>
+    </record>
+    <record id="rule_reentry_pricer_all" model="ir.rule">
+        <field name="name">Reentradas: Cotizaciones y precios ve todas</field>
+        <field name="model_id" ref="corpdiam_folio.model_folio_reentry"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('corpdiam_sale_quote_validity.group_quote_price'))]"/>
+    </record>
+
+    <!-- Taller (Cotizaciones y precios) ve todo lo de Folios, como Taller y el administrador. -->
+    <record id="corpdiam_folio.folio_menu_folios" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('corpdiam_sale_quote_validity.group_quote_price'))]"/>
+    </record>
+    <record id="corpdiam_folio.folio_menu_catalog" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('corpdiam_sale_quote_validity.group_quote_price'))]"/>
+    </record>
+    <record id="corpdiam_folio.folio_menu_board" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('corpdiam_sale_quote_validity.group_quote_price'))]"/>
+    </record>
+    <record id="corpdiam_folio.folio_menu_taller" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('corpdiam_sale_quote_validity.group_quote_price'))]"/>
+    </record>
+    <record id="corpdiam_folio.folio_menu_reentries" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('corpdiam_sale_quote_validity.group_quote_price'))]"/>
+    </record>
+    <!-- Material en Taller: cada empresa el suyo; Taller y el administrador, todo. -->
+    <record id="rule_material_balance_company" model="ir.rule">
+        <field name="name">Material en Taller: el de mis empresas</field>
+        <field name="model_id" ref="model_folio_material_balance"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="rule_material_balance_taller" model="ir.rule">
+        <field name="name">Material en Taller: Taller ve todo</field>
+        <field name="model_id" ref="model_folio_material_balance"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('corpdiam_sale_quote_validity.group_quote_price')), (4, ref('corpdiam_folio.group_folio_taller')), (4, ref('base.group_system'))]"/>
+    </record>
+</odoo>

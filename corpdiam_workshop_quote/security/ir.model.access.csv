@@ -1,0 +1,24 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_request_seller,request seller,model_workshop_quote_request,sales_team.group_sale_salesman,1,1,1,0
+access_request_pricer,request pricer,model_workshop_quote_request,corpdiam_sale_quote_validity.group_quote_price,1,1,1,0
+access_cost_line_pricer,cost line pricer,model_workshop_quote_cost_line,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1
+access_similar_pricer,similar pricer,model_workshop_similar_work,corpdiam_sale_quote_validity.group_quote_price,1,0,0,0
+access_fab_wizard,fab wizard,model_workshop_fabrication_wizard,sales_team.group_sale_salesman,1,1,1,1
+access_fab_wizard_line,fab wizard line,model_workshop_fabrication_wizard_line,sales_team.group_sale_salesman,1,1,1,1
+access_accept_wizard,accept wizard,model_workshop_accept_wizard,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1
+access_material_balance_user,material balance user,model_folio_material_balance,base.group_user,1,0,0,0
+access_material_wizard_pricer,material wizard pricer,model_workshop_material_wizard,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1
+access_material_wizard_taller,material wizard taller,model_workshop_material_wizard,corpdiam_folio.group_folio_taller,1,1,1,1
+access_request_material,request material,model_workshop_quote_request,group_workshop_material,1,1,0,0
+access_envelope_wizard,envelope wizard,model_workshop_envelope_wizard,group_workshop_material,1,1,1,1
+access_envelope_wizard_line,envelope wizard line,model_workshop_envelope_wizard_line,group_workshop_material,1,1,1,1
+access_envelope_wizard_admin,envelope wizard admin,model_workshop_envelope_wizard,base.group_system,1,1,1,1
+access_envelope_wizard_line_admin,envelope wizard line admin,model_workshop_envelope_wizard_line,base.group_system,1,1,1,1
+access_stone_purchase_wizard,stone purchase wizard,model_workshop_stone_purchase_wizard,group_workshop_material,1,1,1,1
+access_stone_purchase_wizard_line,stone purchase wizard line,model_workshop_stone_purchase_wizard_line,group_workshop_material,1,1,1,1
+access_stone_purchase_wizard_admin,stone purchase wizard admin,model_workshop_stone_purchase_wizard,base.group_system,1,1,1,1
+access_stone_purchase_wizard_line_admin,stone purchase wizard line admin,model_workshop_stone_purchase_wizard_line,base.group_system,1,1,1,1
+access_client_price_wizard,client price wizard,model_workshop_client_price_wizard,sales_team.group_sale_salesman,1,1,1,1
+access_client_price_wizard_line,client price wizard line,model_workshop_client_price_wizard_line,sales_team.group_sale_salesman,1,1,1,1
+access_accept_wizard_taller,accept wizard taller,model_workshop_accept_wizard,corpdiam_folio.group_folio_taller,1,1,1,1
+access_request_taller,request taller,model_workshop_quote_request,corpdiam_folio.group_folio_taller,1,0,0,0

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_folio_cast_trees" name="Árboles de casteo" sequence="40"
+              parent="corpdiam_folio.folio_menu_taller" action="workshop_cast_tree_action"/>
+    <menuitem id="menu_folio_productions" name="Órdenes de fabricación" sequence="45"
+              parent="corpdiam_folio.folio_menu_taller" action="mrp_production_action_folios"
+              groups="mrp.group_mrp_user"/>
+    <menuitem id="menu_folio_stations" name="Estaciones" sequence="20"
+              parent="corpdiam_folio.folio_menu_config" action="mrp_workcenter_action_stations"
+              groups="mrp.group_mrp_manager"/>
+</odoo>

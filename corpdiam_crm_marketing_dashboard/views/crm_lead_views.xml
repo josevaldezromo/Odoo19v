@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Formulario: plaza, fecha de entrada, ID de HubSpot y monto reportado -->
+    <record id="crm_lead_view_form_mkt_dashboard" model="ir.ui.view">
+        <field name="name">crm.lead.form.mkt.dashboard</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="corpdiam_crm_marketing.crm_lead_view_form_mkt"/>
+        <field name="arch" type="xml">
+            <field name="mkt_channel_id" position="after">
+                <field name="mkt_plaza_id" options="{'no_create': True, 'no_open': True}"/>
+                <field name="mkt_origin" readonly="1"/>
+            </field>
+            <field name="mkt_status_id" position="after">
+                <field name="mkt_entry_date"/>
+                <field name="mkt_hubspot_id" groups="corpdiam_crm_marketing.group_crm_mkt_manager"/>
+                <field name="mkt_sale_amount" groups="corpdiam_crm_marketing.group_crm_mkt_manager" widget="monetary"
+                       options="{'currency_field': 'company_currency'}" invisible="not mkt_won"/>
+                <field name="mkt_won" invisible="1"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Lista en crudo del tablero: todo lo que usa cada número, exportable -->
+    <record id="crm_lead_view_list_mkt_raw" model="ir.ui.view">
+        <field name="name">crm.lead.list.mkt.raw</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <list string="Contactos (datos en crudo)" multi_edit="1">
+                <field name="company_currency" column_invisible="1"/>
+                <field name="mkt_entry_date"/>
+                <field name="name" string="Lead"/>
+                <field name="contact_name" optional="show"/>
+                <field name="phone" optional="show"/>
+                <field name="email_from" optional="hide"/>
+                <field name="company_id" string="Empresa" widget="badge" options="{'no_open': True}"/>
+                <field name="user_id" string="Responsable" widget="many2one_avatar_user" optional="show"/>
+                <field name="mkt_plaza_id" optional="show" options="{'no_create': True}"/>
+                <field name="mkt_lead_type_id" optional="show" options="{'no_create': True}"/>
+                <field name="mkt_channel_id" optional="show" options="{'no_create': True}"/>
+                <field name="mkt_origin" optional="show"/>
+                <field name="mkt_piece_id" optional="show" options="{'no_create': True}"/>
+                <field name="mkt_status_id" optional="show" options="{'no_create': True}"/>
+                <field name="mkt_budget" sum="Budget" widget="monetary" options="{'currency_field': 'company_currency'}" optional="show"/>
+                <field name="mkt_tier_id" widget="badge" optional="hide"/>
+                <field name="date_closed" string="Fecha de cierre" widget="date" optional="show"/>
+                <field name="mkt_sale_amount" sum="Reportado" optional="hide" widget="monetary"
+                       options="{'currency_field': 'company_currency'}"/>
+                <field name="mkt_amount" sum="Monto" widget="monetary" options="{'currency_field': 'company_currency'}"/>
+                <field name="mkt_hubspot_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="crm_lead_view_pivot_mkt_raw" model="ir.ui.view">
+        <field name="name">crm.lead.pivot.mkt.raw</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <pivot string="Contactos" sample="1">
+                <field name="mkt_channel_id" type="row"/>
+                <field name="mkt_origin" type="col"/>
+                <field name="mkt_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="crm_lead_view_search_mkt_raw" model="ir.ui.view">
+        <field name="name">crm.lead.search.mkt.raw</field>
+        <field name="model">crm.lead</field>
+        <field name="mode">primary</field>
+        <field name="inherit_id" ref="crm.view_crm_case_leads_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="mkt_plaza_id"/>
+                <field name="mkt_channel_id"/>
+                <field name="mkt_hubspot_id"/>
+                <filter name="mkt_won" string="Marcados cerrado" domain="[('mkt_won', '=', True)]"/>
+                <filter name="mkt_open" string="En proceso" domain="[('mkt_won', '=', False), ('mkt_lost', '=', False)]"/>
+                <filter name="mkt_unknown" string="Sin origen" domain="[('mkt_origin', '=', 'unknown')]"/>
+                <group>
+                    <filter name="group_mkt_origin" string="Origen" context="{'group_by': 'mkt_origin'}"/>
+                    <filter name="group_mkt_channel" string="Canal" context="{'group_by': 'mkt_channel_id'}"/>
+                    <filter name="group_mkt_plaza" string="Plaza" context="{'group_by': 'mkt_plaza_id'}"/>
+                    <filter name="group_mkt_entry" string="Mes de entrada" context="{'group_by': 'mkt_entry_date:month'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="crm_lead_action_mkt_raw" model="ir.actions.act_window">
+        <field name="name">Contactos (datos en crudo)</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">list,pivot,form</field>
+        <field name="search_view_id" ref="crm_lead_view_search_mkt_raw"/>
+        <field name="context">{'active_test': False}</field>
+    </record>
+    <record id="crm_lead_action_mkt_raw_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="crm_lead_view_list_mkt_raw"/>
+        <field name="act_window_id" ref="crm_lead_action_mkt_raw"/>
+    </record>
+    <record id="crm_lead_action_mkt_raw_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="crm_lead_view_pivot_mkt_raw"/>
+        <field name="act_window_id" ref="crm_lead_action_mkt_raw"/>
+    </record>
+</odoo>

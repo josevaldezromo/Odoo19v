@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="folio_transfer_view_list" model="ir.ui.view">
+        <field name="name">folio.transfer.list</field>
+        <field name="model">folio.transfer</field>
+        <field name="arch" type="xml">
+            <list string="Traslados" decoration-info="state == 'sent'" decoration-danger="state == 'discrepancy'"
+                  decoration-muted="state == 'received'">
+                <field name="name" class="fw-bold"/>
+                <field name="origin_workshop_id" placeholder="Administración"/>
+                <field name="dest_workshop_id" placeholder="Administración"/>
+                <field name="folio_count"/>
+                <field name="missing_count" optional="show"/>
+                <field name="carrier" optional="show"/>
+                <field name="sent_date"/>
+                <field name="sent_by" optional="hide"/>
+                <field name="received_date"/>
+                <field name="received_by"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'sent'" decoration-danger="state == 'discrepancy'"
+                       decoration-success="state == 'received'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="folio_transfer_view_form" model="ir.ui.view">
+        <field name="name">folio.transfer.form</field>
+        <field name="model">folio.transfer</field>
+        <field name="arch" type="xml">
+            <form string="Traslado">
+                <header>
+                    <field name="needs_transport" invisible="1"/>
+                    <button name="action_send" type="object" string="Enviar" icon="fa-truck"
+                            class="btn-primary" invisible="state != 'draft' or not needs_transport"
+                            confirm="¿Ya salió el paquete? Las piezas quedarán «en camino» hasta que el taller confirme que las recibió."/>
+                    <button name="action_deliver_direct" type="object" string="Confirmar entrega" icon="fa-handshake-o"
+                            class="btn-primary" invisible="state != 'draft' or needs_transport"
+                            confirm="Confirma que TÚ recibes estas piezas en el taller. Quedarás como responsable."/>
+                    <button name="action_confirm_receipt" type="object" string="Confirmar recepción" icon="fa-check"
+                            class="btn-primary" invisible="state not in ('sent', 'discrepancy')"
+                            confirm="Confirma que recibiste las piezas marcadas en «Llegó». Quedarás como responsable."/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,sent,received"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1 class="display-5 fw-bold"><field name="name"/></h1>
+                    </div>
+                    <div class="o_cd_notice alert alert-danger fs-5" role="alert" invisible="state != 'discrepancy'">
+                        <i class="fa fa-exclamation-triangle me-2" title="Faltantes"/>
+                        Faltan <field name="missing_count" class="fw-bold"/> pieza(s) por llegar. Cuando lleguen,
+                        márcalas en «Llegó» y pulsa «Confirmar recepción».
+                    </div>
+                    <group>
+                        <group>
+                            <field name="origin_workshop_id" placeholder="Administración"
+                                   readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="dest_workshop_id" placeholder="Administración"
+                                   readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="carrier" readonly="state != 'draft'" invisible="not needs_transport"/>
+                        </group>
+                        <group>
+                            <field name="sent_date" invisible="state == 'draft'"/>
+                            <field name="sent_by" invisible="state == 'draft'"/>
+                            <field name="received_date" invisible="state in ('draft', 'sent')"/>
+                            <field name="received_by" invisible="state in ('draft', 'sent')"/>
+                        </group>
+                    </group>
+                    <separator string="Piezas"/>
+                    <field name="line_ids" readonly="state == 'received'">
+                        <list editable="bottom" create="state == 'draft'" delete="state == 'draft'"
+                              decoration-success="received" decoration-danger="not received and parent.state == 'discrepancy'">
+                            <field name="cover_image" widget="image" options="{'size': [64, 64]}" readonly="1"/>
+                            <field name="folio_id" class="fw-bold fs-5" readonly="parent.state != 'draft'"
+                                   options="{'no_create': True}"/>
+                            <field name="description" readonly="1"/>
+                            <field name="stage_id" widget="badge" readonly="1"/>
+                            <field name="received" widget="boolean_toggle" readonly="parent.state == 'draft'"/>
+                        </list>
+                    </field>
+                    <separator string="Fotos de evidencia" invisible="not needs_transport"/>
+                    <div class="text-muted mb-2" invisible="not needs_transport">
+                        Foto del paquete y de las piezas al salir. Obligatoria para enviar. No se pueden quitar.
+                    </div>
+                    <field name="photo_ids" widget="folio_photos" nolabel="1" invisible="not needs_transport"
+                           options="{'accepted_file_extensions': 'image/*'}" class="o_folio_photos o_folio_photos_locked"/>
+                    <field name="note" placeholder="Notas del envío o de la recepción..."/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="folio_transfer_view_search" model="ir.ui.view">
+        <field name="name">folio.transfer.search</field>
+        <field name="model">folio.transfer</field>
+        <field name="arch" type="xml">
+            <search string="Traslados">
+                <field name="name"/>
+                <field name="line_ids" string="Folio" filter_domain="[('line_ids.folio_id.code', 'ilike', self)]"/>
+                <field name="dest_workshop_id"/>
+                <filter name="open" string="Por recibir" domain="[('state', 'in', ('sent', 'discrepancy'))]"/>
+                <filter name="discrepancy" string="Con faltantes" domain="[('state', '=', 'discrepancy')]"/>
+                <filter name="draft" string="Preparando" domain="[('state', '=', 'draft')]"/>
+                <separator/>
+                <filter name="filter_sent" string="Fecha de envío" date="sent_date"/>
+                <group>
+                    <filter name="group_dest" string="Destino" context="{'group_by': 'dest_workshop_id'}"/>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="folio_transfer_action" model="ir.actions.act_window">
+        <field name="name">Traslados</field>
+        <field name="res_model">folio.transfer</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay traslados</p>
+            <p>Desde el Backlog por taller, filtra «Pendientes de traslado», selecciona las piezas y usa
+               Acciones &gt; Enviar al taller. También puedes usar el botón «Enviar al taller» del folio.</p>
+        </field>
+    </record>
+</odoo>

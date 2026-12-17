@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="mail_template_negative_stock" model="mail.template">
+            <field name="name">Inventario: Notificación de Stock Negativo</field>
+            <field name="model_id" ref="stock.model_stock_quant"/>
+            <field name="subject">{{ (object.company_id or object.location_id.company_id).name or 'Inventario' }} - Aviso de Stock Negativo: {{ object.product_id.display_name }}</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Plantilla para notificar cuando la existencia interna de un producto activo cruza de &gt;= 0 a &lt; 0.</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px;">
+    <p style="margin: 0px; padding: 0px; font-size: 13px;">
+        Hola,<br/><br/>
+        Se detectó una existencia interna en negativo en la empresa
+        <strong t-out="(object.company_id or object.location_id.company_id).name or ''">Empresa</strong>:<br/><br/>
+        <strong>Producto:</strong> <span t-out="object.product_id.display_name">Producto</span><br/>
+        <strong>Ubicación:</strong> <span t-out="object.location_id.complete_name">WH/Stock</span><br/>
+        <t t-if="object.lot_id">
+            <strong>Lote / Serie:</strong> <span t-out="object.lot_id.name">LOT-001</span><br/>
+        </t>
+        <strong>Cantidad actual:</strong>
+        <span style="color: #b91c1c; font-weight: bold;" t-out="'%.2f' % object.quantity">-1.00</span>
+        <span t-out="object.product_uom_id.name">Unidades</span><br/><br/>
+        Por favor revisa los movimientos y existencias en Odoo para regularizar el inventario.
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+    </data>
+</odoo>

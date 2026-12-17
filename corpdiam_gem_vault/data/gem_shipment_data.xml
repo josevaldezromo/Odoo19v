@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_corpdiam_gem_shipment" model="ir.sequence">
+            <field name="name">Guía de Tráfico Vault (GUIA-)</field>
+            <field name="code">corpdiam.gem.shipment</field>
+            <field name="prefix">GUIA-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

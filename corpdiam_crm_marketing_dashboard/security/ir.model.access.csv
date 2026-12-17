@@ -1,0 +1,2 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_crm_mkt_month_manager,crm.mkt.month manager,model_crm_mkt_month,corpdiam_crm_marketing.group_crm_mkt_manager,1,1,1,1

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_order_form_inherit_corpdiam_pct" model="ir.ui.view">
+        <field name="name">purchase.order.form.corpdiam.purchase.crm.tracking</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <field name="purchase_crm_tracking_enabled" invisible="1"/>
+                <field name="stage_entered_at" invisible="1"/>
+                <field name="last_stage_duration_hours" invisible="1"/>
+                <field name="last_recorded_stage_id" invisible="1"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_purchase_stage_history"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-history"
+                        groups="corpdiam_purchase_crm_tracking.group_purchase_crm_tracking_user"
+                        invisible="not purchase_crm_tracking_enabled and purchase_stage_history_count == 0">
+                    <field name="purchase_stage_history_count" widget="statinfo" string="Historial Etapas"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='partner_ref']" position="after">
+                <field name="purchase_stage_id"
+                       invisible="not purchase_crm_tracking_enabled and not purchase_stage_id"
+                       options="{'no_create': True}"/>
+                <field name="purchase_substatus"
+                       invisible="not purchase_crm_tracking_enabled and not purchase_substatus"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_kanban_inherit_corpdiam_pct" model="ir.ui.view">
+        <field name="name">purchase.order.kanban.corpdiam.purchase.crm.tracking</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.view_purchase_order_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="inside">
+                <field name="purchase_crm_tracking_enabled"/>
+                <field name="purchase_stage_id"/>
+                <field name="purchase_substatus"/>
+            </xpath>
+            <xpath expr="//t[@t-name='card']//footer" position="before">
+                <div t-if="record.purchase_stage_id.value or record.purchase_substatus.value"
+                     class="d-flex flex-wrap gap-1 mt-1">
+                    <span t-if="record.purchase_stage_id.value" class="badge text-bg-info">
+                        <field name="purchase_stage_id"/>
+                    </span>
+                    <span t-if="record.purchase_substatus.value" class="badge text-bg-secondary">
+                        <field name="purchase_substatus"/>
+                    </span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_kanban_stages_view" model="ir.ui.view">
+        <field name="name">purchase.order.kanban.stages.corpdiam.pct</field>
+        <field name="model">purchase.order</field>
+        <field name="mode">primary</field>
+        <field name="inherit_id" ref="purchase.view_purchase_order_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="attributes">
+                <attribute name="default_group_by">purchase_stage_id</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_search_inherit_corpdiam_pct" model="ir.ui.view">
+        <field name="name">purchase.order.search.corpdiam.purchase.crm.tracking</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.view_purchase_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="purchase_stage_id"/>
+                <field name="purchase_substatus"/>
+            </xpath>
+            <xpath expr="//group" position="inside">
+                <filter string="Etapa de Compra"
+                        name="group_by_purchase_stage"
+                        context="{'group_by': 'purchase_stage_id'}"/>
+                <filter string="Sub-estado"
+                        name="group_by_purchase_substatus"
+                        context="{'group_by': 'purchase_substatus'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_purchase_order_kanban_stages" model="ir.actions.act_window">
+        <field name="name">Seguimiento por Etapas (Kanban)</field>
+        <field name="res_model">purchase.order</field>
+        <field name="view_mode">kanban,list,form,pivot,activity</field>
+        <field name="view_id" ref="purchase_order_kanban_stages_view"/>
+        <field name="context">{'group_by': 'purchase_stage_id'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Seguimiento operativo de compras por etapa
+            </p>
+            <p>
+                Arrastra las órdenes de compra entre etapas para registrar automáticamente la duración en el historial.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_corpdiam_purchase_order_kanban_stages"
+              name="Seguimiento por Etapas (Kanban)"
+              parent="purchase.menu_procurement_management"
+              action="action_corpdiam_purchase_order_kanban_stages"
+              groups="corpdiam_purchase_crm_tracking.group_purchase_crm_tracking_user"
+              sequence="25"/>
+</odoo>

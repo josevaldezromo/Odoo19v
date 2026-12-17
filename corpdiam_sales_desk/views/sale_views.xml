@@ -1,0 +1,542 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Mis ventas: tablero por etapa ===================== -->
+    <record id="sale_order_view_kanban_desk" model="ir.ui.view">
+        <field name="name">sale.order.kanban.desk</field>
+        <field name="model">sale.order</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_kanban" default_group_by="desk_stage" records_draggable="0" groups_draggable="0"
+                    group_create="0" group_delete="0" group_edit="0" quick_create="0"
+                    on_create="corpdiam_sales_desk.action_desk_quick_sale"
+                    default_order="date_order desc">
+                <field name="desk_stage"/>
+                <field name="desk_paid_percent"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <field name="partner_id" class="fw-bold fs-5"/>
+                            <field name="amount_total" widget="monetary" class="fw-semibold"/>
+                        </div>
+                        <div class="small text-muted">
+                            <field name="name"/> · <field name="desk_piece_id"/> · <field name="desk_order_type"/>
+                        </div>
+                        <div class="progress mt-2" role="progressbar" style="height: 6px;"
+                             t-att-title="'Pagado ' + Math.round(record.desk_paid_percent.raw_value) + '%'">
+                            <div class="progress-bar bg-success"
+                                 t-attf-style="width: {{ Math.min(record.desk_paid_percent.raw_value, 100) }}%"/>
+                        </div>
+                        <div class="d-flex justify-content-between small mt-1">
+                            <span>Pagado <field name="desk_paid_percent" widget="integer"/>%</span>
+                            <field name="desk_promise_date" widget="remaining_days"/>
+                        </div>
+                        <div class="small text-muted"><i class="fa fa-user me-1" title="Vendedora"/><field name="user_id"/></div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="sale_order_view_list_desk" model="ir.ui.view">
+        <field name="name">sale.order.list.desk</field>
+        <field name="model">sale.order</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <list string="Mis ventas" create="0" decoration-success="desk_stage == 'delivered'">
+                <header>
+                    <button name="%(corpdiam_sales_desk.action_desk_quick_sale)d" type="action" string="Nueva venta"
+                            class="btn-primary" display="always"/>
+                </header>
+                <field name="date_order" widget="date"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="desk_piece_id" optional="show"/>
+                <field name="desk_order_type"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="desk_paid_percent" widget="progressbar" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="desk_stage" widget="badge" decoration-success="desk_stage == 'delivered'"
+                       decoration-info="desk_stage in ('ready', 'in_transit', 'released')"
+                       decoration-warning="desk_stage in ('new', 'payment')"/>
+                <field name="user_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sale_order_view_search_desk" model="ir.ui.view">
+        <field name="name">sale.order.search.desk</field>
+        <field name="model">sale.order</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id" string="Clienta o teléfono"/>
+                <field name="name" string="Venta"/>
+                <field name="user_id" string="Vendedora"/>
+                <filter name="mine" string="Mis ventas" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="open" string="En curso" domain="[('desk_stage', 'not in', ('delivered', False))]"/>
+                <filter name="ready" string="Listas para entregar" domain="[('desk_stage', '=', 'ready')]"/>
+                <filter name="unpaid" string="Pago por confirmar" domain="[('desk_stage', 'in', ('new', 'payment'))]"/>
+                <separator/>
+                <filter name="date_order" string="Fecha" date="date_order"/>
+                <group>
+                    <filter name="group_month" string="Mes" context="{'group_by': 'date_order:month'}"/>
+                    <filter name="group_stage" string="Etapa" context="{'group_by': 'desk_stage'}"/>
+                    <filter name="group_type" string="Tipo de pedido" context="{'group_by': 'desk_order_type'}"/>
+                    <filter name="group_seller" string="Vendedora" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ===================== La venta (negocio), con el acomodo de HubSpot =====================
+         Izquierda: tarjeta del negocio con botones rápidos y «Acerca de esta venta».
+         Centro: actividades (el historial de Odoo). Derecha: tarjetas asociadas (clienta, piezas, pagos, entrega). -->
+    <record id="sale_order_view_form_desk" model="ir.ui.view">
+        <field name="name">sale.order.form.desk</field>
+        <field name="model">sale.order</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <form string="Venta" class="o_cd_hub_form">
+                <field name="desk_can_deliver" invisible="1"/>
+                <field name="state" invisible="1"/>
+                <field name="workshop_draft_count" invisible="1"/>
+                <field name="workshop_waiting_count" invisible="1"/>
+                <field name="workshop_incomplete_count" invisible="1"/>
+                <field name="workshop_quoted_count" invisible="1"/>
+                <field name="workshop_unpriced_count" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <sheet>
+                    <div class="o_cd_hub_left">
+                        <div class="o_cd_card o_cd_record">
+                            <div class="o_cd_record_title">
+                                <span class="o_cd_record_icon"><i class="fa fa-handshake-o" title="Venta"/></span>
+                                <h2 class="m-0"><field name="desk_title" readonly="1"/></h2>
+                            </div>
+                            <div class="o_cd_record_facts">
+                                <div><span>Valor:</span> <field name="amount_total" class="fw-semibold"/></div>
+                                <div><span>Fecha de venta:</span> <field name="date_order" widget="date" readonly="1"/></div>
+                                <div><span>Fecha prometida:</span> <field name="desk_promise_date"/></div>
+                                <div><span>Pipeline:</span> <field name="company_id" readonly="1" options="{'no_open': True}"/></div>
+                                <div><span>Etapa:</span> <field name="desk_stage" widget="badge"
+                                       decoration-success="desk_stage == 'delivered'"
+                                       decoration-info="desk_stage in ('ready', 'in_transit', 'released')"
+                                       decoration-warning="desk_stage in ('new', 'payment')"/></div>
+                                <div invisible="desk_stage != 'quote' or not price_valid_until">
+                                    <span>Precio válido hasta:</span> <field name="price_valid_until"/>
+                                </div>
+                            </div>
+                            <div class="o_cd_actions">
+                                <button name="action_desk_convert_to_sale" type="object" class="o_cd_action o_cd_action_primary"
+                                        invisible="desk_stage != 'quote'">
+                                    <i class="fa fa-check" title="Convertir en venta"/><span>Vender</span>
+                                </button>
+                                <!-- Piezas de Taller: completar, pedir precio, poner el de la clienta y confirmar -->
+                                <button name="action_open_workshop_capture" type="object" class="o_cd_action o_cd_action_primary"
+                                        invisible="not workshop_incomplete_count or state not in ('draft', 'sent')">
+                                    <i class="fa fa-pencil" title="Completar descripción y fotos"/><span>Completar</span>
+                                </button>
+                                <button name="action_request_workshop_quote" type="object" class="o_cd_action o_cd_action_primary"
+                                        invisible="not workshop_draft_count or workshop_incomplete_count or state not in ('draft', 'sent')"
+                                        confirm="Se envían a Taller las piezas con su descripción y fotos para que les pongan precio. ¿Continuar?">
+                                    <i class="fa fa-paper-plane" title="Pedir precio a Taller"/><span>Pedir a Taller</span>
+                                </button>
+                                <button name="action_open_client_price" type="object" class="o_cd_action o_cd_action_primary"
+                                        invisible="not workshop_unpriced_count or state not in ('draft', 'sent')">
+                                    <i class="fa fa-tag" title="Poner precio para la clienta"/><span>Precio</span>
+                                </button>
+                                <button name="action_open_client_price" type="object" class="o_cd_action"
+                                        invisible="workshop_unpriced_count or not workshop_quoted_count or state not in ('draft', 'sent')">
+                                    <i class="fa fa-tag" title="Precio para la clienta"/><span>Precio</span>
+                                </button>
+                                <button name="action_confirm" type="object" class="o_cd_action o_cd_action_primary"
+                                        invisible="desk_order_type not in ('fabrication', 'service') or not workshop_quoted_count or workshop_unpriced_count or workshop_draft_count or workshop_waiting_count or state not in ('draft', 'sent')"
+                                        confirm="Se confirma la venta y la pieza pasa a revisión de material (Valeria) y luego a Taller. ¿Continuar?">
+                                    <i class="fa fa-check" title="Confirmar venta"/><span>Confirmar</span>
+                                </button>
+                                <button name="action_desk_send_quote" type="object" class="o_cd_action"
+                                        invisible="desk_stage != 'quote'">
+                                    <i class="fa fa-paper-plane" title="Enviar cotización"/><span>Enviar</span>
+                                </button>
+                                <button name="%(sale.action_report_saleorder)d" type="action" class="o_cd_action"
+                                        invisible="desk_stage != 'quote'">
+                                    <i class="fa fa-file-pdf-o" title="PDF"/><span>PDF</span>
+                                </button>
+                                <button name="action_desk_add_payment" type="object" class="o_cd_action"
+                                        invisible="state == 'cancel' or desk_stage in ('delivered', 'quote')">
+                                    <i class="fa fa-money" title="Pago"/><span>Pago</span>
+                                </button>
+                                <button name="action_desk_deliver" type="object" class="o_cd_action"
+                                        invisible="not desk_can_deliver">
+                                    <i class="fa fa-gift" title="Entregar"/><span>Entregar</span>
+                                </button>
+                                <button name="action_add_fabrication" type="object" class="o_cd_action"
+                                        invisible="desk_order_type != 'fabrication' or state not in ('draft', 'sent')">
+                                    <i class="fa fa-diamond" title="Fabricación"/><span>Fabricación</span>
+                                </button>
+                                <button name="action_add_service" type="object" class="o_cd_action"
+                                        invisible="desk_order_type != 'service' or state not in ('draft', 'sent')">
+                                    <i class="fa fa-wrench" title="Servicio"/><span>Servicio</span>
+                                </button>
+                                <button name="action_desk_schedule_activity" type="object" class="o_cd_action">
+                                    <i class="fa fa-calendar-check-o" title="Tarea"/><span>Tarea</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="o_cd_card">
+                            <div class="o_cd_card_head"><span>Acerca de esta venta</span></div>
+                            <div class="o_cd_props">
+                                <label for="desk_title" string="Nombre del negocio"/>
+                                <field name="desk_title" readonly="1"/>
+                                <label for="partner_id" string="Clienta"/>
+                                <field name="partner_id" readonly="state != 'draft'"
+                                       context="{'form_view_ref': 'corpdiam_sales_desk.res_partner_view_form_desk'}"/>
+                                <label for="desk_piece_id"/>
+                                <field name="desk_piece_id" options="{'no_create': True, 'no_open': True}"/>
+                                <label for="desk_order_type"/>
+                                <field name="desk_order_type" readonly="state == 'sale'"/>
+                                <label for="desk_sale_type_id"/>
+                                <field name="desk_sale_type_id" options="{'no_create': True, 'no_open': True}"/>
+                                <label for="name" string="Número de venta"/>
+                                <field name="name" readonly="1"/>
+                                <label for="desk_folio_id"/>
+                                <field name="desk_folio_id" options="{'no_create': True, 'no_open': True}"/>
+                                <label for="desk_extra_folio"/>
+                                <field name="desk_extra_folio"/>
+                                <label for="desk_offer_description"/>
+                                <field name="desk_offer_description"/>
+                                <label for="desk_karat"/>
+                                <field name="desk_karat"/>
+                                <label for="desk_metal_color"/>
+                                <field name="desk_metal_color"/>
+                                <label for="desk_finger_size"/>
+                                <field name="desk_finger_size"/>
+                                <label for="desk_maker" invisible="desk_order_type not in ('fabrication', 'service')"/>
+                                <field name="desk_maker" invisible="desk_order_type not in ('fabrication', 'service')"/>
+                                <label for="desk_promise_days"/>
+                                <field name="desk_promise_days"/>
+                                <label for="desk_released_date" invisible="not desk_released_date"/>
+                                <field name="desk_released_date" invisible="not desk_released_date"/>
+                                <label for="user_id" string="Propietaria del negocio"/>
+                                <field name="user_id" readonly="1" widget="many2one_avatar_user"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <chatter/>
+
+                    <div class="o_cd_hub_right">
+                        <div class="o_cd_card">
+                            <div class="o_cd_card_head"><span>Clienta</span></div>
+                            <div class="o_cd_assoc">
+                                <field name="partner_id" readonly="1" class="fw-semibold"
+                                       context="{'form_view_ref': 'corpdiam_sales_desk.res_partner_view_form_desk'}"/>
+                                <div class="text-muted small"><field name="desk_partner_phone" widget="phone" readonly="1"/></div>
+                                <div class="text-muted small"><field name="desk_partner_email" widget="email" readonly="1"/></div>
+                            </div>
+                        </div>
+                        <div class="o_cd_card">
+                            <div class="o_cd_card_head">
+                                <span>Pagos (<field name="desk_payment_count" class="d-inline"/>)</span>
+                                <button name="action_desk_add_payment" type="object" class="btn btn-link p-0"
+                                        string="+ Agregar" invisible="state == 'cancel' or desk_stage == 'delivered'"/>
+                            </div>
+                            <div class="o_cd_paid">
+                                <field name="desk_paid_percent" widget="progressbar"/>
+                                <div class="small d-flex justify-content-between">
+                                    <span>Confirmado <field name="desk_paid_confirmed" class="d-inline"/></span>
+                                    <span>Saldo <field name="desk_balance" class="d-inline"/></span>
+                                </div>
+                                <div class="small text-warning" invisible="not desk_paid_pending">
+                                    Por confirmar <field name="desk_paid_pending" class="d-inline"/>
+                                </div>
+                            </div>
+                            <field name="desk_payment_ids" mode="kanban" readonly="1" nolabel="1" class="o_cd_assoc_list">
+                                <kanban can_open="0" class="o_cd_mini_kanban">
+                                    <field name="currency_id"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <div class="d-flex justify-content-between">
+                                                <field name="amount" widget="monetary" class="fw-semibold text-primary"/>
+                                                <field name="state" widget="badge" decoration-success="state == 'confirmed'"
+                                                       decoration-warning="state == 'pending'" decoration-danger="state == 'rejected'"/>
+                                            </div>
+                                            <div class="small text-muted"><field name="date"/> · <field name="method"/></div>
+                                            <div class="small text-danger" t-if="record.reject_reason.raw_value"><field name="reject_reason"/></div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </div>
+                        <div class="o_cd_card">
+                            <div class="o_cd_card_head"><span>Piezas (<field name="desk_line_count" class="d-inline"/>)</span></div>
+                            <field name="order_line" mode="kanban" readonly="1" nolabel="1" class="o_cd_assoc_list">
+                                <kanban can_open="0" class="o_cd_mini_kanban">
+                                    <field name="currency_id"/>
+                                    <field name="display_type"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <t t-if="!record.display_type.raw_value">
+                                                <field name="product_id" class="fw-semibold text-primary"/>
+                                                <div class="small text-muted">
+                                                    <field name="product_uom_qty"/> × <field name="price_unit" widget="monetary"/>
+                                                    = <field name="price_total" widget="monetary"/>
+                                                </div>
+                                            </t>
+                                            <t t-else=""><field name="name" class="small text-muted"/></t>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </div>
+                        <div class="o_cd_card" invisible="not workshop_request_ids">
+                            <div class="o_cd_card_head"><span>Taller</span></div>
+                            <field name="workshop_request_ids" mode="kanban" readonly="1" nolabel="1" class="o_cd_assoc_list">
+                                <kanban can_open="0" class="o_cd_mini_kanban">
+                                    <field name="seller_progress"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <field name="display_name" class="fw-semibold"/>
+                                                <field name="seller_step" widget="badge"/>
+                                            </div>
+                                            <div class="progress my-1" style="height: 4px;">
+                                                <div class="progress-bar" t-attf-style="width: {{ record.seller_progress.raw_value }}%"/>
+                                            </div>
+                                            <a name="action_desk_open_piece" type="object" class="small">
+                                                Ver la pieza · pedir reentrada
+                                            </a>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </div>
+                        <div class="o_cd_card" invisible="not desk_folios_label">
+                            <div class="o_cd_card_head"><span>Folios</span></div>
+                            <field name="desk_folios_label" class="o_cd_assoc small" style="white-space: pre-line;"/>
+                        </div>
+                        <div class="o_cd_card" invisible="not desk_delivered_date">
+                            <div class="o_cd_card_head"><span>Entrega</span></div>
+                            <div class="o_cd_assoc small">
+                                <div>Entregado el <field name="desk_delivered_date" class="d-inline"/></div>
+                                <div>Por <field name="desk_delivered_by_id" class="d-inline"/></div>
+                                <field name="desk_delivery_proof" filename="desk_delivery_proof_name"/>
+                                <field name="desk_delivery_proof_name" invisible="1"/>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="sale_order_action_desk" model="ir.actions.act_window">
+        <field name="name">Mis ventas</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('desk_stage', '!=', False)]</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="search_view_id" ref="sale_order_view_search_desk"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('sale_order_view_kanban_desk')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('sale_order_view_list_desk')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('sale_order_view_form_desk')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Registra tu primera venta</p>
+            <p>Pulsa «Nueva venta» (arriba a la derecha): clienta, pieza, tipo de pedido y comprobante, en una pantalla.</p>
+        </field>
+    </record>
+
+    <!-- ===================== Pagos ===================== -->
+    <record id="sales_desk_payment_view_list_confirm" model="ir.ui.view">
+        <field name="name">sales.desk.payment.list.confirm</field>
+        <field name="model">sales.desk.payment</field>
+        <field name="arch" type="xml">
+            <list string="Pagos por confirmar" create="0" decoration-muted="state == 'rejected'"
+                  decoration-success="state == 'confirmed'">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirmar" class="btn-success" icon="fa-check"/>
+                    <button name="action_reject" type="object" string="Rechazar" class="btn-secondary" icon="fa-times"/>
+                </header>
+                <field name="date"/>
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <field name="seller_id"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="method"/>
+                <field name="note" optional="show"/>
+                <field name="proof" filename="proof_name" widget="binary"/>
+                <field name="proof_name" column_invisible="1"/>
+                <field name="order_amount" optional="show"/>
+                <field name="order_paid_percent" widget="progressbar" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'confirmed'"
+                       decoration-warning="state == 'pending'" decoration-danger="state == 'rejected'"/>
+                <field name="company_id" optional="hide"/>
+                <button name="action_confirm" type="object" icon="fa-check" title="Confirmar" class="text-success"
+                        invisible="state != 'pending'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sales_desk_payment_view_form" model="ir.ui.view">
+        <field name="name">sales.desk.payment.form</field>
+        <field name="model">sales.desk.payment</field>
+        <field name="arch" type="xml">
+            <form string="Pago">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirmar" class="btn-success" icon="fa-check"
+                            invisible="state != 'pending'" groups="corpdiam_sales_desk.group_desk_payment_confirm"/>
+                    <button name="action_reject" type="object" string="Rechazar" class="btn-secondary" icon="fa-times"
+                            invisible="state != 'pending'" groups="corpdiam_sales_desk.group_desk_payment_confirm"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="order_id" readonly="1"/>
+                            <field name="partner_id"/>
+                            <field name="seller_id"/>
+                            <field name="amount" readonly="state != 'pending'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="date" readonly="state != 'pending'"/>
+                            <field name="method" readonly="state != 'pending'"/>
+                            <field name="note"/>
+                        </group>
+                        <group>
+                            <field name="proof" filename="proof_name" readonly="state != 'pending'"/>
+                            <field name="proof_name" invisible="1"/>
+                            <field name="order_amount"/>
+                            <field name="order_paid_percent" widget="progressbar"/>
+                            <field name="created_by_id"/>
+                            <field name="confirmed_by_id" invisible="not confirmed_by_id"/>
+                            <field name="confirmed_date" invisible="not confirmed_date"/>
+                            <field name="reject_reason" invisible="not reject_reason"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="sales_desk_payment_view_form_quick" model="ir.ui.view">
+        <field name="name">sales.desk.payment.form.quick</field>
+        <field name="model">sales.desk.payment</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <form string="Registrar pago">
+                <group>
+                    <group>
+                        <field name="order_id" readonly="1"/>
+                        <field name="amount"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="date"/>
+                        <field name="method"/>
+                    </group>
+                    <group>
+                        <field name="proof" filename="proof_name"/>
+                        <field name="proof_name" invisible="1"/>
+                        <field name="note"/>
+                    </group>
+                </group>
+                <div class="text-muted small">Finanzas lo confirma. Al llegar al porcentaje de la empresa, la venta se libera sola.</div>
+                <footer>
+                    <button special="save" string="Guardar" class="btn-primary"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="sales_desk_payment_view_search" model="ir.ui.view">
+        <field name="name">sales.desk.payment.search</field>
+        <field name="model">sales.desk.payment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <field name="seller_id"/>
+                <filter name="pending" string="Por confirmar" domain="[('state', '=', 'pending')]"/>
+                <filter name="confirmed" string="Confirmados" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="rejected" string="Rechazados" domain="[('state', '=', 'rejected')]"/>
+                <separator/>
+                <filter name="date" string="Fecha" date="date"/>
+                <group>
+                    <filter name="group_seller" string="Vendedora" context="{'group_by': 'seller_id'}"/>
+                    <filter name="group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="sales_desk_payment_action_confirm" model="ir.actions.act_window">
+        <field name="name">Pagos por confirmar</field>
+        <field name="res_model">sales.desk.payment</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('sales_desk_payment_view_list_confirm')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('sales_desk_payment_view_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hay pagos por confirmar</p>
+            <p>Revisa el comprobante contra el banco y pulsa «Confirmar» (puedes marcar varios y confirmarlos juntos).
+               Al llegar al porcentaje de la empresa, la venta se libera sola.</p>
+        </field>
+    </record>
+
+    <!-- ===================== Asistentes ===================== -->
+    <record id="sales_desk_delivery_view_form" model="ir.ui.view">
+        <field name="name">sales.desk.delivery.form</field>
+        <field name="model">sales.desk.delivery</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="order_id"/>
+                        <field name="delivered_date"/>
+                        <field name="proof" filename="proof_name"/>
+                        <field name="proof_name" invisible="1"/>
+                    </group>
+                    <group string="¿Cobraste al entregar?">
+                        <field name="balance"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="pay_amount"/>
+                        <field name="pay_method" invisible="not pay_amount"/>
+                        <field name="pay_proof" filename="pay_proof_name" invisible="not pay_amount"/>
+                        <field name="pay_proof_name" invisible="1"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Registrar entrega" class="btn-success" icon="fa-check"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="sales_desk_payment_reject_view_form" model="ir.ui.view">
+        <field name="name">sales.desk.payment.reject.form</field>
+        <field name="model">sales.desk.payment.reject</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="payment_ids" readonly="1">
+                    <list>
+                        <field name="order_id"/>
+                        <field name="partner_id"/>
+                        <field name="amount"/>
+                        <field name="currency_id" column_invisible="1"/>
+                    </list>
+                </field>
+                <group>
+                    <field name="reason" placeholder="Por ejemplo: no aparece en el banco, monto distinto…"/>
+                </group>
+                <footer>
+                    <button name="action_reject" type="object" string="Rechazar" class="btn-danger"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

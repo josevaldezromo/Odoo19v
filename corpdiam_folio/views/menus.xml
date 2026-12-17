@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="folio_menu_root" name="Folios" sequence="45" web_icon="corpdiam_folio,static/description/icon.svg"/>
+    <menuitem id="folio_menu_board_stage" name="Tablero por etapa" parent="folio_menu_root"
+              action="folio_folio_action_stage" sequence="5"/>
+    <menuitem id="folio_menu_folios" name="Folios" parent="folio_menu_root"
+              action="folio_folio_action" sequence="10"
+              groups="group_folio_operator,group_folio_taller,base.group_system"/>
+    <menuitem id="folio_menu_catalog" name="Catálogo de diseños" parent="folio_menu_root"
+              action="folio_folio_action_catalog" sequence="12"
+              groups="group_folio_taller,base.group_system"/>
+    <menuitem id="folio_menu_board" name="Tablero por empresa" parent="folio_menu_root"
+              action="folio_folio_action_board" sequence="15"
+              groups="group_folio_taller,base.group_system"/>
+
+    <menuitem id="folio_menu_taller" name="Taller" parent="folio_menu_root" sequence="18"
+              groups="group_folio_taller,base.group_system"/>
+    <menuitem id="folio_menu_priority" name="Prioridades y atrasados" parent="folio_menu_taller"
+              action="folio_folio_action_priority" sequence="5"/>
+    <menuitem id="folio_menu_backlog" name="Backlog por taller" parent="folio_menu_taller"
+              action="folio_folio_action_backlog" sequence="10"/>
+    <menuitem id="folio_menu_planning" name="Planeación (2 semanas)" parent="folio_menu_taller"
+              action="folio_folio_server_action_planning" sequence="20"/>
+    <menuitem id="folio_menu_transfers" name="Traslados" parent="folio_menu_taller"
+              action="folio_transfer_action" sequence="30"/>
+
+    <menuitem id="folio_menu_reentries" name="Reentradas" parent="folio_menu_root"
+              action="folio_reentry_action" sequence="20"
+              groups="group_folio_operator,group_folio_taller,base.group_system"/>
+    <menuitem id="folio_menu_config" name="Configuración" parent="folio_menu_root"
+              sequence="90" groups="group_folio_manager"/>
+    <menuitem id="folio_menu_users" name="Usuarios" parent="folio_menu_config"
+              action="res_users_action_folio" sequence="5"/>
+    <menuitem id="folio_menu_stages" name="Etapas" parent="folio_menu_config"
+              action="folio_stage_action" sequence="10"/>
+    <menuitem id="folio_menu_workshops" name="Talleres" parent="folio_menu_config"
+              action="folio_workshop_action" sequence="15"/>
+    <menuitem id="folio_menu_tags" name="Etiquetas" parent="folio_menu_config"
+              action="folio_tag_action" sequence="20"/>
+</odoo>

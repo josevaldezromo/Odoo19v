@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corpdiam_supplier_batch_template_list" model="ir.ui.view">
+        <field name="name">corpdiam.supplier.batch.template.list</field>
+        <field name="model">corpdiam.supplier.batch.template</field>
+        <field name="arch" type="xml">
+            <list string="Plantillas de Lotes a Proveedores">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="partner_id"/>
+                <field name="send_mode"/>
+                <field name="cutoff_hour" widget="float_time"/>
+                <field name="recipient_email"/>
+                <field name="require_availability_check" widget="boolean_toggle"/>
+                <field name="auto_send_email" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_supplier_batch_template_form" model="ir.ui.view">
+        <field name="name">corpdiam.supplier.batch.template.form</field>
+        <field name="model">corpdiam.supplier.batch.template</field>
+        <field name="arch" type="xml">
+            <form string="Plantilla de Lote a Proveedor">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Ej. ALTR India / Feronia / SARRAF JEWEL"/></h1>
+                    </div>
+                    <group>
+                        <group string="Configuración de Envío">
+                            <field name="code"/>
+                            <field name="partner_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="send_mode"/>
+                            <field name="cutoff_hour" widget="float_time"/>
+                            <field name="send_days"/>
+                            <field name="recipient_email"/>
+                            <field name="auto_send_email"/>
+                            <field name="require_availability_check"/>
+                        </group>
+                        <group string="Pestañas del Excel y Umbral de Incidencias">
+                            <field name="include_tab_purchases"/>
+                            <field name="include_tab_holds"/>
+                            <field name="include_tab_media"/>
+                            <field name="owner_alert_count_threshold"/>
+                            <field name="owner_alert_pct_threshold"/>
+                        </group>
+                    </group>
+                    <group string="Campos a Compartir (El Folio de Venta es obligatorio; Cliente y Precio de Venta nunca se comparten)">
+                        <group>
+                            <field name="include_folio" readonly="1"/>
+                            <field name="include_supplier_design_folio"/>
+                            <field name="include_description"/>
+                            <field name="include_specs_cert_stock"/>
+                            <field name="include_cost"/>
+                            <field name="include_priority"/>
+                        </group>
+                        <group>
+                            <field name="include_gold_color"/>
+                            <field name="include_size"/>
+                            <field name="include_photo_url"/>
+                            <field name="include_owner_supplier"/>
+                            <field name="include_hold_expiry"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_supplier_batch_templates" model="ir.actions.act_window">
+        <field name="name">Plantillas de Lotes (ALTR / Feronia / Otros)</field>
+        <field name="res_model">corpdiam.supplier.batch.template</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_corpdiam_supplier_batches" model="ir.actions.act_window">
+        <field name="name">Lotes Masivos a Proveedores</field>
+        <field name="res_model">corpdiam.supplier.batch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_corpdiam_owner_supplier_incidences" model="ir.actions.act_window">
+        <field name="name">Incidencias por Proveedor Dueño</field>
+        <field name="res_model">corpdiam.owner.supplier.incidence</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <menuitem id="menu_corpdiam_supplier_batch_templates"
+              name="Plantillas de Lotes (ALTR / Feronia)"
+              parent="purchase.menu_purchase_config"
+              action="action_corpdiam_supplier_batch_templates"
+              groups="corpdiam_gem_purchases.group_corpdiam_purchases_buyer,base.group_system"
+              sequence="85"/>
+
+    <menuitem id="menu_corpdiam_owner_incidences"
+              name="Incidencias Proveedor Dueño"
+              parent="purchase.menu_purchase_config"
+              action="action_corpdiam_owner_supplier_incidences"
+              groups="corpdiam_gem_purchases.group_corpdiam_purchases_buyer,base.group_system"
+              sequence="86"/>
+</odoo>

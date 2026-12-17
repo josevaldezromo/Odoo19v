@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_saleorder_document_quote_validity" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//div[@name='so_total_summary']" position="after">
+            <div t-if="doc.state in ['draft', 'sent'] and doc.quote_legend_text"
+                 name="quote_validity_legend" class="mt-3 p-2 border border-dark rounded">
+                <strong>Vigencia del precio: </strong><span t-out="doc.quote_legend_text"/>
+            </div>
+        </xpath>
+    </template>
+</odoo>

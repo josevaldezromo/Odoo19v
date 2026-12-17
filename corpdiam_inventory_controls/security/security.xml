@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Nivel 1: Operador Inventario/Entregas -->
+    <record id="group_inventory_controls_user" model="res.groups">
+        <field name="name">Controles de Inventario: Operador Inventario/Entregas</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <!-- Nivel 2: Administrador de Controles de Inventario -->
+    <record id="group_inventory_controls_manager" model="res.groups">
+        <field name="name">Controles de Inventario: Administrador</field>
+        <field name="implied_ids" eval="[(4, ref('corpdiam_inventory_controls.group_inventory_controls_user'))]"/>
+    </record>
+
+    <!-- Los Administradores de Ajustes heredan acceso completo -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('corpdiam_inventory_controls.group_inventory_controls_manager'))]"/>
+    </record>
+</odoo>

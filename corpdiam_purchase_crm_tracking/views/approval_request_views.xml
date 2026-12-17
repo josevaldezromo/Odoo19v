@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="approval_request_view_form_inherit_corpdiam_pct" model="ir.ui.view">
+        <field name="name">approval.request.form.corpdiam.purchase.crm.tracking</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="approvals.approval_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <field name="purchase_crm_tracking_enabled" invisible="1"/>
+                <field name="copied_sale_order_id" invisible="1"/>
+            </xpath>
+            <xpath expr="//group[@name='request_details']" position="inside">
+                <field name="source_sale_order_id"
+                       invisible="not purchase_crm_tracking_enabled and not source_sale_order_id"
+                       options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="approval_request_view_tree_inherit_corpdiam_pct" model="ir.ui.view">
+        <field name="name">approval.request.list.corpdiam.purchase.crm.tracking</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="approvals.approval_request_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='request_status']" position="before">
+                <field name="source_sale_order_id" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

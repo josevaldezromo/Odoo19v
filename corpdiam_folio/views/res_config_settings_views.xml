@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Ajustes > Taller: un solo lugar para encender o apagar lo de Taller por empresa (cada
+         módulo agrega aquí su interruptor) y para dar los roles por usuario. -->
+    <record id="res_config_settings_view_form_folio" model="ir.ui.view">
+        <field name="name">res.config.settings.folio</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Taller" string="Taller" name="corpdiam_folio" groups="base.group_system">
+                    <block title="Por empresa" name="corpdiam_workshop_company"
+                           help="Se aplica a la empresa elegida arriba a la derecha. Apagado, esa empresa trabaja como antes.">
+                        <setting id="folio_min_description" string="Descripción mínima de la pieza" company_dependent="1"
+                                 help="Caracteres que pide la descripción de la vendedora para Taller.">
+                            <div class="d-flex align-items-center gap-2">
+                                <field name="folio_min_description_length" class="text-center" style="width: 5rem;"/>
+                                <span>caracteres</span>
+                            </div>
+                        </setting>
+                        <setting id="folio_board_delivered_days" string="Piezas entregadas en el tablero" company_dependent="1"
+                                 help="La tarjeta dice «Entregado hace N días» y sale del tablero al llegar a esos días. Sigue en Folios y en el Catálogo.">
+                            <div class="d-flex align-items-center gap-2">
+                                <field name="folio_board_delivered_days" class="text-center" style="width: 5rem;"/>
+                                <span>días</span>
+                            </div>
+                        </setting>
+                        <setting id="folio_catalog_curated" company_dependent="1"
+                                 help="En el Catálogo de diseños salen solo las piezas que Taller agrega desde el folio («Agregar al catálogo de diseños»). Apagado: salen todos los folios.">
+                            <field name="folio_catalog_curated"/>
+                        </setting>
+                        <setting id="folio_marks_enabled" company_dependent="1"
+                                 help="Semipreciosa (amarillo), pieza externa (azul), oro a entregar (verde) y grabado (naranja), como la columna A del Drive. Se encienden solas al leer la descripción.">
+                            <field name="folio_marks_enabled"/>
+                        </setting>
+                    </block>
+                    <block title="Por usuario" name="corpdiam_workshop_users">
+                        <setting id="folio_user_roles" string="Roles de Taller"
+                                 help="Quién cotiza precios, revisa material, es joyero o administra folios. Se marca por persona.">
+                            <button name="%(corpdiam_folio.res_users_action_folio)d" type="action" icon="oi-arrow-right"
+                                    string="Roles por usuario" class="btn-link"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

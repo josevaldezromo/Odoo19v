@@ -1,0 +1,1625 @@
+// Desarrollado por Carolina Ruiz (Corpdiam).
+// Capa de diseño sobre el Catálogo de gemas (corpdiam_gem_vault). Todo vive bajo .o_cd_ui:
+// sin esa clase (función apagada) el Catálogo se ve exactamente como antes.
+// Principios: contenido primero, una sola acción principal por pantalla, jerarquía con tipografía y espacio
+// (no con colores), superficies claras, objetivos táctiles de 44 px y transiciones cortas.
+
+// Se compila para modo claro y para oscuro (Odoo arma un paquete de estilos por cada uno): los colores que no
+// vienen de los tokens del Catálogo (--cd-*) tienen aquí sus dos versiones.
+$cd-dark: $o-webclient-color-scheme == dark;
+$cd-glass: if($cd-dark, rgba(15, 17, 21, 0.74), rgba(255, 255, 255, 0.86));
+$cd-glass-ring: if($cd-dark, rgba(255, 255, 255, 0.12), rgba(29, 44, 63, 0.08));
+$cd-ink-faint: if($cd-dark, rgba(236, 234, 228, 0.32), rgba(29, 44, 63, 0.28));
+$cd-ring: if($cd-dark, rgba(185, 208, 226, 0.32), rgba(29, 44, 63, 0.14));
+$cd-solid-bg: if($cd-dark, rgba(236, 234, 228, 0.92), rgba(29, 44, 63, 0.82));
+$cd-solid-fg: if($cd-dark, #13202f, #ffffff);
+// Sin foto: un fondo con algo de tono para que el folio y el estado (etiquetas de vidrio) se distingan.
+$cd-media-bg: if($cd-dark, linear-gradient(180deg, #262a33 0%, #1d2028 100%),
+                 linear-gradient(180deg, #ebe9e3 0%, #dedbd3 100%));
+$cd-pill-bg: if($cd-dark, #262a33, #ffffff);
+$cd-pill-hover: if($cd-dark, #2f343e, #f7f7f5);
+$cd-pill-line: if($cd-dark, rgba(255, 255, 255, 0.14), rgba(29, 44, 63, 0.14));
+$cd-pill-fg: if($cd-dark, #eceae4, #1d2c3f);
+$cd-count-bg: if($cd-dark, rgba(236, 214, 168, 0.16), #f1ece2);
+$cd-count-fg: if($cd-dark, #ecd6a8, #7a5b1e);
+
+$cd-sm: 576px;
+$cd-md: 768px;
+$cd-lg: 992px;
+
+.o_gem_vault_root.o_cd_ui {
+    --cd-accent: var(--cd-primary);
+    --cd-accent-fg: var(--cd-primary-fg);
+    --cd-tint: rgba(118, 118, 128, 0.12);
+    --cd-tint-hover: rgba(118, 118, 128, 0.2);
+    --cd-media-bg: #{$cd-media-bg};
+    --cd-touch: 44px;
+    --cd-gap: 16px;
+
+    padding: 16px !important;
+    -webkit-font-smoothing: antialiased;
+
+    @media (min-width: $cd-md) {
+        padding: 20px 24px !important;
+    }
+
+    // ------------------------------------------------------------ Botones: un acento, lo demás en gris
+    .btn {
+        border-radius: 10px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+
+        &:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+    }
+
+    .btn-primary,
+    .o_cd_primary {
+        background-color: var(--cd-accent) !important;
+        border-color: var(--cd-accent) !important;
+        color: var(--cd-accent-fg) !important;
+
+        &:hover:not(:disabled) {
+            filter: brightness(1.15);
+        }
+    }
+
+    .btn-secondary {
+        background-color: var(--cd-tint);
+        border-color: transparent;
+        color: var(--cd-fg);
+    }
+
+    .text-primary {
+        color: var(--cd-fg) !important;
+    }
+
+    // Encabezados (portada y catálogo): botones secundarios en gris, sin bordes de colores.
+    .o_gem_vault_header,
+    .o_gem_gate_wrapper > div:first-child {
+        .btn:not(.o_cd_primary):not(.btn-primary) {
+            background-color: var(--cd-tint);
+            border-color: transparent;
+            color: var(--cd-fg);
+            font-weight: 500;
+
+            &:hover {
+                background-color: var(--cd-tint-hover);
+            }
+
+            .fa {
+                color: var(--cd-muted-fg);
+            }
+        }
+
+        .btn {
+            white-space: nowrap;
+            min-height: 34px;
+        }
+
+        .badge.text-bg-success {
+            background-color: var(--cd-accent) !important;
+            color: var(--cd-accent-fg) !important;
+            border-radius: 999px;
+        }
+    }
+
+    // Encabezado del catálogo: se queda arriba al bajar por las piezas, con fondo translúcido.
+    .o_gem_vault_header {
+        @media (min-width: $cd-md) {
+            position: sticky;
+            z-index: 6;
+            background-color: color-mix(in srgb, var(--cd-bg) 82%, transparent);
+            backdrop-filter: saturate(180%) blur(18px);
+            -webkit-backdrop-filter: saturate(180%) blur(18px);
+            border-bottom: 1px solid var(--cd-border);
+            top: -20px;
+            margin: -20px -24px 16px !important;
+            padding: 14px 24px;
+        }
+
+        .o_gem_title {
+            font-size: 1.5rem;
+            letter-spacing: -0.02em;
+
+            .fa-diamond {
+                color: var(--cd-muted-fg) !important;
+                font-size: 1.1rem;
+            }
+        }
+
+        .btn-group .btn {
+            min-width: 36px;
+        }
+    }
+
+    // ------------------------------------------------------------ Portada (bento)
+    .o_gem_gate_wrapper {
+        max-width: 1120px;
+    }
+
+    .o_gem_hero_title {
+        font-size: #{"clamp(1.9rem, 1.2rem + 2.4vw, 2.75rem)"};
+    }
+
+    .o_gem_bento_tile {
+        &.o_cd_empty {
+            opacity: 0.55;
+            filter: grayscale(0.6);
+
+            &:hover {
+                transform: none;
+                box-shadow: var(--cd-shadow-card) !important;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ Categorías y lista de precios
+    .o_gem_cat_btn {
+        border-color: transparent;
+        background-color: var(--cd-tint);
+        padding: 0.4rem 0.95rem;
+        white-space: nowrap;
+
+        &:hover {
+            background-color: var(--cd-tint-hover);
+            border-color: transparent;
+        }
+
+        &.active {
+            background-color: var(--cd-fg);
+            border-color: var(--cd-fg);
+        }
+    }
+
+    // ------------------------------------------------------------ Filtros
+    .o_gem_filter_card {
+        padding: 14px 16px !important;
+        border-radius: 16px;
+
+        .form-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+        }
+
+        .form-control,
+        .form-select {
+            min-height: 36px;
+            background-color: var(--cd-tint);
+            border-color: transparent;
+
+            &:focus {
+                background-color: var(--cd-card);
+                border-color: var(--cd-accent);
+                box-shadow: 0 0 0 3px $cd-ring;
+            }
+        }
+
+        .btn {
+            min-height: 36px;
+        }
+
+        .btn-outline-secondary {
+            background-color: var(--cd-tint);
+            border-color: transparent;
+            color: var(--cd-fg);
+
+            &:hover {
+                background-color: var(--cd-tint-hover);
+            }
+        }
+
+        .badge.text-bg-light {
+            background-color: var(--cd-accent-fg) !important;
+            color: var(--cd-accent) !important;
+            border-radius: 999px;
+        }
+    }
+
+    .o_gem_chip {
+        border-color: transparent;
+        background-color: var(--cd-tint);
+
+        &:hover {
+            background-color: var(--cd-tint-hover);
+            border-color: transparent;
+        }
+
+        // Elegido: sólido y legible en claro y oscuro (sin esto quedaba texto blanco sobre gris claro).
+        &.active,
+        &.active:hover {
+            background-color: var(--cd-fg);
+            border-color: var(--cd-fg);
+            color: var(--cd-bg);
+        }
+    }
+
+    // ------------------------------------------------------------ Rejilla de tarjetas
+    .o_cd_grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: var(--cd-gap);
+        margin: 0;
+
+        > * {
+            width: auto;
+            max-width: none;
+            min-width: 0;  // un texto largo sin espacios no ensancha la tarjeta
+            padding: 0;
+            margin: 0;
+        }
+
+        .card-body {
+            overflow-wrap: anywhere;
+        }
+
+        @media (min-width: 1600px) {
+            --cd-gap: 20px;
+        }
+    }
+
+    .o_gem_card {
+        border-radius: 16px;
+        border-color: transparent !important;
+        box-shadow: 0 0 0 1px var(--cd-border), 0 1px 3px rgba(16, 24, 40, 0.06) !important;
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 0 1px var(--cd-border-strong), 0 12px 28px -10px rgba(16, 24, 40, 0.22) !important;
+        }
+
+        .card-body {
+            padding: 12px 14px 14px !important;
+            font-size: 0.875rem;
+
+            > .d-flex:first-child .fw-bold {
+                font-size: 0.95rem;
+                font-weight: 600 !important;
+                letter-spacing: -0.015em;
+            }
+        }
+
+        .font-monospace {
+            font-family: inherit !important;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .border-top {
+            border-color: var(--cd-border) !important;
+        }
+
+        .fs-6.fw-bold {
+            font-size: 1.05rem !important;
+            letter-spacing: -0.02em;
+        }
+
+        // Acciones: «Agregar» es la principal; ver y WhatsApp quedan en gris.
+        .btn-sm {
+            min-height: 34px;
+            border-radius: 10px;
+        }
+
+        .btn-outline-secondary,
+        .btn-outline-success {
+            background-color: var(--cd-tint);
+            border-color: transparent;
+            color: var(--cd-fg);
+            min-width: 38px;
+
+            &:hover {
+                background-color: var(--cd-tint-hover);
+            }
+        }
+
+        .badge.border {
+            border-color: var(--cd-border-strong) !important;
+            background-color: transparent !important;
+            color: var(--cd-muted-fg) !important;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+
+        .btn-outline-success .fa-whatsapp {
+            color: #1f8f4e;
+        }
+
+        &.o_gem_card_selected {
+            border: 0 !important;
+            box-shadow: 0 0 0 2px #1f8f4e, 0 8px 22px -10px rgba(31, 143, 78, 0.45) !important;
+        }
+
+        .btn-success {
+            background-color: #1f8f4e !important;
+            border-color: #1f8f4e !important;
+        }
+    }
+
+    // Foto: fondo claro y proporción fija; sin la foto, un ícono discreto (el nombre ya va abajo).
+    .o_gem_card_media {
+        height: auto;
+        aspect-ratio: 4 / 3;
+        max-height: 230px;
+        background: var(--cd-media-bg);
+        color: $cd-ink-faint;
+
+        .o_gem_thumb {
+            background: #ffffff;
+        }
+
+        .o_gem_placeholder {
+            .fa {
+                font-size: 2.25rem;
+                opacity: 1 !important;
+            }
+
+            span {
+                display: none;
+            }
+        }
+
+        // Folio y estado: etiquetas de vidrio, discretas.
+        > .badge {
+            margin: 10px !important;
+            padding: 0.3em 0.6em;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 600 !important;
+            letter-spacing: 0.01em;
+            background-color: $cd-glass !important;
+            color: var(--cd-fg) !important;
+            box-shadow: 0 0 0 1px $cd-glass-ring;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        > .badge.text-bg-dark {
+            background-color: $cd-solid-bg !important;
+            color: $cd-solid-fg !important;
+        }
+
+        > .badge.text-bg-warning:first-of-type {
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    // Punto de color para el estado (en la tarjeta y en la ficha).
+    .o_gem_card_media > .badge.end-0,
+    .o_gem_modal .card-header .badge:last-child {
+        &::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: #8e8e93;
+            flex-shrink: 0;
+        }
+
+        &.text-bg-success::before { background-color: #30a46c; }
+        &.text-bg-primary::before { background-color: #5b8db8; }
+        &.text-bg-warning::before { background-color: #f5a524; }
+        &.text-bg-info::before { background-color: #0091ff; }
+        &.text-bg-danger::before { background-color: #e5484d; }
+    }
+
+    .o_gem_lab_badge {
+        background-color: var(--cd-tint);
+        border-color: transparent;
+        font-size: 0.7rem;
+    }
+
+    // ------------------------------------------------------------ Ficha de la pieza (modal)
+    .o_gem_backdrop {
+        background-color: rgba(15, 17, 21, 0.4);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+    }
+
+    .o_gem_modal {
+        max-width: 880px;
+        border-radius: 22px;
+        border: 0 !important;
+        animation: o_cd_pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+        .card-header {
+            background-color: transparent;
+            border-bottom: 1px solid var(--cd-border);
+            padding: 12px 16px !important;
+
+            .badge {
+                border-radius: 999px;
+                font-weight: 600 !important;
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                background-color: var(--cd-tint) !important;
+                color: var(--cd-fg) !important;
+            }
+
+            .btn-outline-secondary {
+                width: 32px;
+                height: 32px;
+                padding: 0;
+                border-radius: 50%;
+                border-color: transparent;
+                background-color: var(--cd-tint);
+                color: var(--cd-muted-fg);
+            }
+        }
+
+        .card-footer {
+            background-color: var(--cd-card);
+            border-top: 1px solid var(--cd-border);
+            padding: 12px 16px !important;
+        }
+
+        .btn-outline-success,
+        .btn-outline-secondary,
+        .btn-outline-primary {
+            background-color: var(--cd-tint);
+            border-color: transparent;
+            color: var(--cd-fg);
+        }
+    }
+
+    .o_gem_modal_media {
+        background: var(--cd-media-bg);
+        color: $cd-ink-faint;
+        border-radius: 16px;
+    }
+
+    .o_gem_price_box {
+        background-color: var(--cd-tint);
+        border-color: transparent;
+    }
+
+    .o_gem_drawer {
+        border-radius: 22px 0 0 22px !important;
+        border-left: 0 !important;
+    }
+
+    // ------------------------------------------------------------ Laptop chica (13") y tablet
+    @media (max-width: 1399.98px) {
+        .o_gem_vault_header .o_gem_title {
+            font-size: 1.3rem;
+        }
+    }
+
+    // ------------------------------------------------------------ Tablet y celular
+    @media (max-width: ($cd-lg - 0.02px)) {
+        // Categorías en una sola fila que se desliza.
+        .o_cd_pills {
+            flex-wrap: nowrap !important;
+            overflow-x: auto;
+            scrollbar-width: none;
+            max-width: 100%;
+            padding-bottom: 2px;
+            scroll-snap-type: x proximity;
+
+            &::-webkit-scrollbar {
+                display: none;
+            }
+
+            > .btn {
+                flex-shrink: 0;
+                scroll-snap-align: start;
+            }
+        }
+    }
+
+    @media (max-width: ($cd-md - 0.02px)) {
+        // Encabezados: solo íconos (el texto queda como descripción), en una fila que se desliza.
+        .o_gem_vault_header,
+        .o_gem_gate_wrapper > div:first-child {
+            > div:last-child {
+                width: 100%;
+                flex-wrap: nowrap !important;
+                overflow-x: auto;
+                scrollbar-width: none;
+
+                &::-webkit-scrollbar {
+                    display: none;
+                }
+            }
+
+            > div:last-child > .btn:not(.o_cd_primary) {
+                font-size: 0;
+                width: var(--cd-touch);
+                height: var(--cd-touch);
+                padding: 0 !important;
+                border-radius: 50% !important;
+                flex-shrink: 0;
+                position: relative;
+
+                .fa {
+                    font-size: 1rem;
+                    margin: 0 !important;
+                }
+
+                .badge {
+                    position: absolute;
+                    top: -2px;
+                    right: -2px;
+                    font-size: 0.65rem;
+                    margin: 0 !important;
+                }
+            }
+
+            .o_cd_primary {
+                min-height: var(--cd-touch);
+                border-radius: 999px !important;
+                flex-shrink: 0;
+            }
+
+            .btn-group {
+                flex-shrink: 0;
+            }
+        }
+
+        .o_gem_vault_header {
+            > div:first-child {
+                flex-wrap: nowrap !important;
+                min-width: 0;
+            }
+
+            > div:first-child > .btn {
+                font-size: 0;
+                width: var(--cd-touch);
+                height: var(--cd-touch);
+                padding: 0 !important;
+                border-radius: 50% !important;
+                flex-shrink: 0;
+
+                .fa {
+                    font-size: 1rem;
+                    margin: 0 !important;
+                }
+            }
+
+            .o_gem_title {
+                font-size: 1.1rem;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+
+                .fa-diamond,
+                .o_gem_lab_badge {
+                    display: none !important;
+                }
+            }
+
+            .btn-group {
+                display: none !important;
+            }
+        }
+
+        .o_gem_hero_title {
+            font-size: 2rem;
+        }
+
+        .o_gem_bento_tile {
+            min-height: 0 !important;
+            padding: 18px !important;
+
+            .mt-auto.pt-5 {
+                padding-top: 0 !important;
+                padding-right: 64px;
+            }
+        }
+
+        .o_gem_bento_art {
+            width: 46px;
+            height: 46px;
+            border-radius: 13px;
+        }
+    }
+
+    @media (max-width: ($cd-sm - 0.02px)) {
+        .o_cd_grid {
+            grid-template-columns: minmax(0, 1fr);
+            --cd-gap: 12px;
+        }
+
+        .o_gem_card_media {
+            aspect-ratio: 16 / 10;
+        }
+
+        // Ficha: hoja a pantalla completa que sube desde abajo; botones siempre visibles.
+        .o_gem_backdrop {
+            align-items: flex-end;
+        }
+
+        .o_gem_modal {
+            width: 100vw;
+            max-width: none;
+            max-height: 94vh;
+            height: 94vh;
+            border-radius: 22px 22px 0 0;
+            animation: o_cd_sheet 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+            .card-header > div:first-child {
+                flex-wrap: wrap;
+                row-gap: 4px !important;
+                min-width: 0;
+            }
+
+            .card-footer {
+                padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+
+                > * {
+                    width: 100%;
+                }
+
+                > .d-flex {
+                    display: grid !important;
+                    grid-auto-flow: column;
+                    grid-auto-columns: 1fr;
+                }
+
+                .btn {
+                    min-height: var(--cd-touch);
+                    white-space: nowrap;
+                    font-size: 0.85rem;
+                }
+            }
+        }
+
+        .o_gem_modal_media {
+            height: 220px;
+        }
+
+        .o_gem_drawer {
+            width: 100vw;
+            max-width: none;
+            border-radius: 0 !important;
+        }
+    }
+
+    // ------------------------------------------------------------ Pantallas táctiles: objetivos de 44 px
+    @media (pointer: coarse) {
+        .o_gem_card .btn-sm,
+        .o_gem_filter_card .btn,
+        .o_gem_cat_btn,
+        .o_gem_chip {
+            min-height: var(--cd-touch);
+        }
+
+        .o_gem_card .btn-outline-secondary,
+        .o_gem_card .btn-outline-success {
+            min-width: var(--cd-touch);
+        }
+
+        .o_gem_card_media .rounded-circle {
+            width: 36px !important;
+            height: 36px !important;
+            line-height: 34px !important;
+        }
+
+        .o_gem_card:hover,
+        .o_gem_bento_tile:hover {
+            transform: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .o_gem_card,
+        .o_gem_bento_tile,
+        .o_gem_modal,
+        .btn {
+            transition: none !important;
+            animation: none !important;
+        }
+    }
+}
+
+@keyframes o_cd_pop {
+    from {
+        opacity: 0;
+        transform: scale(0.97) translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes o_cd_sheet {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: none;
+    }
+}
+
+// ======================================================================== Carrito (panel lateral)
+.o_gem_vault_root.o_cd_ui {
+    --cd-champagne: #a08a63;
+
+    .o_cd_eyebrow {
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--cd-champagne);
+    }
+
+    .o_gem_drawer {
+        width: 100vw;
+        max-width: 460px;
+        background-color: var(--cd-card);
+        animation: o_cd_drawer 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+        > .card-header {
+            background-color: transparent;
+            border-bottom: 0;
+            padding: 24px 24px 12px !important;
+            align-items: flex-start !important;
+
+            > .btn {
+                width: 34px;
+                height: 34px;
+                padding: 0;
+                border-radius: 50%;
+                border: 0;
+                background-color: var(--cd-tint);
+                color: var(--cd-muted-fg);
+                flex-shrink: 0;
+            }
+        }
+
+        > .card-body {
+            padding: 4px 24px 16px !important;
+        }
+
+        > .card-footer {
+            background-color: var(--cd-card);
+            border-top: 1px solid var(--cd-border);
+            padding: 16px 24px calc(16px + env(safe-area-inset-bottom)) !important;
+        }
+    }
+
+    .o_cd_drawer_h {
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+        margin-top: 2px;
+    }
+
+    .o_cd_drawer_sub {
+        color: var(--cd-muted-fg);
+        font-size: 0.875rem;
+        margin-top: 2px;
+    }
+
+    // Cada pieza: miniatura, nombre, datos y precio editable; «quitar» discreto.
+    .o_cd_cart_item {
+        display: grid;
+        grid-template-columns: 64px 1fr 28px;
+        gap: 14px;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--cd-border);
+
+        &:first-child {
+            padding-top: 8px;
+        }
+    }
+
+    .o_cd_cart_thumb {
+        width: 64px;
+        height: 64px;
+        border-radius: 14px;
+        background: var(--cd-media-bg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        color: $cd-ink-faint;
+        font-size: 1.4rem;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #ffffff;
+        }
+    }
+
+    .o_cd_cart_info {
+        min-width: 0;
+    }
+
+    .o_cd_cart_title {
+        font-weight: 600;
+        font-size: 0.975rem;
+        letter-spacing: -0.015em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .o_cd_cart_meta {
+        color: var(--cd-muted-fg);
+        font-size: 0.8rem;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        .o_cd_folio {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+        }
+    }
+
+    .o_cd_cart_fields {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .o_cd_field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 0;
+        flex: 1 1 auto;
+        min-width: 0;
+
+        &.o_cd_field_ct {
+            flex: 0 0 96px;
+        }
+    }
+
+    .o_cd_field_label {
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: var(--cd-muted-fg);
+    }
+
+    .o_cd_field_box {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 38px;
+        padding: 0 10px;
+        border-radius: 10px;
+        background-color: var(--cd-tint);
+        border: 1px solid transparent;
+        transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:focus-within {
+            background-color: var(--cd-card);
+            border-color: var(--cd-accent);
+            box-shadow: 0 0 0 3px $cd-ring;
+        }
+
+        input {
+            flex: 1 1 auto;
+            min-width: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: var(--cd-fg);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+            -moz-appearance: textfield;
+
+            &::-webkit-outer-spin-button,
+            &::-webkit-inner-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+            }
+
+            &::placeholder {
+                color: var(--cd-muted-fg);
+                font-weight: 400;
+            }
+        }
+    }
+
+    .o_cd_unit {
+        color: var(--cd-muted-fg);
+        font-size: 0.8rem;
+    }
+
+    .o_cd_cart_remove {
+        width: 28px;
+        height: 28px;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--cd-muted-fg);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.15s ease, color 0.15s ease;
+
+        &:hover {
+            background-color: var(--cd-error-bg);
+            color: var(--cd-error-fg);
+        }
+    }
+
+    // Cliente y nota
+    .o_gem_drawer .card-body > .border-top {
+        border-top: 0 !important;
+        margin-top: 8px !important;
+        padding-top: 8px !important;
+
+        .form-label {
+            font-size: 0.8rem;
+            font-weight: 600 !important;
+            color: var(--cd-fg);
+        }
+
+        .form-control,
+        .form-select {
+            min-height: 42px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+        }
+
+        input.form-control {
+            padding-left: 38px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: 13px center;
+        }
+
+        .input-group > .btn {
+            border-radius: 0 12px 12px 0;
+            border: 0;
+            background-color: var(--cd-tint);
+        }
+
+        .text-success {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 8px !important;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background-color: var(--cd-success-bg);
+            color: var(--cd-success-fg) !important;
+        }
+    }
+
+    .o_gem_partner_list {
+        max-height: 240px;
+        border: 0;
+        border-radius: 12px;
+        box-shadow: 0 0 0 1px var(--cd-border), 0 10px 24px -12px rgba(16, 24, 40, 0.25);
+        background-color: var(--cd-card);
+
+        .list-group-item {
+            border: 0;
+            border-bottom: 1px solid var(--cd-border);
+            padding: 10px 14px !important;
+            font-size: 0.9rem !important;
+
+            &:last-child {
+                border-bottom: 0;
+            }
+
+            &:hover {
+                background-color: var(--cd-tint);
+            }
+        }
+    }
+
+    // Pie: total y acciones
+    .o_cd_total_label {
+        font-weight: 600;
+        color: var(--cd-fg);
+
+        span {
+            font-weight: 400;
+            color: var(--cd-muted-fg);
+        }
+    }
+
+    .o_gem_drawer > .card-footer {
+        .fs-5 {
+            font-size: 1.5rem !important;
+            letter-spacing: -0.02em;
+        }
+
+        .btn {
+            min-height: 46px;
+            border-radius: 14px;
+            font-weight: 600 !important;
+        }
+
+        .btn-success,
+        .o_cd_relabel {
+            background-color: var(--cd-accent) !important;
+            border-color: var(--cd-accent) !important;
+            color: var(--cd-accent-fg) !important;
+
+            &:disabled {
+                opacity: 0.32;
+            }
+        }
+
+        .btn-warning,
+        .btn-info {
+            background-color: var(--cd-tint);
+            border-color: transparent;
+            color: var(--cd-fg);
+
+            &:hover {
+                background-color: var(--cd-tint-hover);
+            }
+        }
+
+        .btn-outline-secondary {
+            min-height: 0;
+            border: 0;
+            background: transparent;
+            color: var(--cd-muted-fg);
+            font-weight: 500 !important;
+
+            &:hover {
+                color: var(--cd-error-fg);
+            }
+        }
+    }
+
+    .o_cd_relabel {
+        font-size: 0;
+
+        > .fa,
+        > .me-1 {
+            display: none;
+        }
+
+        > .o_cd_label {
+            font-size: 1rem;
+
+            .fa {
+                font-size: 0.85em;
+                margin-right: 4px;
+            }
+        }
+    }
+
+    .o_cd_hint {
+        text-align: center;
+        font-size: 0.8rem;
+        color: var(--cd-muted-fg);
+        margin-top: -2px;
+    }
+
+    // ==================================================================== Proveedores
+    .o_cd_feed {
+        .o_gem_feed_hero {
+            background: var(--cd-card);
+            border: 0;
+            border-radius: 20px;
+            box-shadow: 0 0 0 1px var(--cd-border), 0 1px 3px rgba(16, 24, 40, 0.05);
+
+            h3 {
+                font-size: 1.75rem;
+                letter-spacing: -0.03em;
+            }
+
+            .fs-4.text-primary {
+                font-weight: 700 !important;
+                letter-spacing: -0.02em;
+            }
+
+            .btn {
+                border-radius: 999px;
+                white-space: nowrap;
+            }
+
+            .btn-outline-secondary,
+            .btn-outline-success {
+                background-color: var(--cd-tint);
+                border-color: transparent;
+                color: var(--cd-fg);
+
+                &:hover {
+                    background-color: var(--cd-tint-hover);
+                }
+            }
+
+            .btn-group .btn {
+                border-radius: 0;
+
+                &:first-child {
+                    border-radius: 999px 0 0 999px;
+                }
+
+                &:last-child {
+                    border-radius: 0 999px 999px 0;
+                }
+            }
+
+            .btn-dark,
+            .btn-success,
+            .btn-primary {
+                background-color: var(--cd-accent) !important;
+                border-color: var(--cd-accent) !important;
+                color: var(--cd-accent-fg) !important;
+            }
+
+            .badge.text-bg-success {
+                background-color: var(--cd-accent) !important;
+                color: var(--cd-accent-fg) !important;
+                border-radius: 999px;
+            }
+
+            .badge.border {
+                background-color: var(--cd-success-bg) !important;
+                color: var(--cd-success-fg) !important;
+                border: 0 !important;
+            }
+        }
+
+        .o_gem_feed_pill {
+            border: 0;
+            background-color: var(--cd-tint);
+            color: var(--cd-fg);
+            font-size: 0.8rem;
+            padding: 7px 14px;
+            white-space: nowrap;
+
+            &:hover {
+                background-color: var(--cd-tint-hover);
+            }
+
+            &.active {
+                background-color: var(--cd-fg);
+                color: var(--cd-card);
+                box-shadow: none;
+            }
+        }
+
+        .o_gem_feed_filter_dock {
+            border: 0 !important;
+            border-radius: 16px;
+            box-shadow: 0 0 0 1px var(--cd-border), 0 1px 3px rgba(16, 24, 40, 0.05) !important;
+
+            .border-top {
+                border-color: var(--cd-border) !important;
+            }
+
+            .btn-sm {
+                border-radius: 999px;
+                font-size: 0.8rem !important;
+            }
+
+            .btn-outline-secondary {
+                background-color: var(--cd-tint);
+                border-color: transparent;
+                color: var(--cd-fg);
+
+                &:hover {
+                    background-color: var(--cd-tint-hover);
+                }
+            }
+
+            .btn-dark,
+            .btn-info,
+            .btn-primary,
+            .btn-danger {
+                background-color: var(--cd-fg) !important;
+                border-color: var(--cd-fg) !important;
+                color: var(--cd-card) !important;
+            }
+
+            .form-control,
+            .form-select,
+            .input-group-text {
+                background-color: var(--cd-tint);
+                border-color: transparent !important;
+                min-height: 34px;
+            }
+
+            .input-group-text {
+                color: var(--cd-muted-fg);
+            }
+        }
+
+        .o_gem_feed_card {
+            border: 0 !important;
+            border-radius: 16px !important;
+            box-shadow: 0 0 0 1px var(--cd-border), 0 1px 3px rgba(16, 24, 40, 0.06) !important;
+
+            &:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 0 0 1px var(--cd-border-strong), 0 12px 28px -10px rgba(16, 24, 40, 0.22) !important;
+
+                .o_gem_feed_media img {
+                    transform: scale(1.03);
+                }
+            }
+
+            .o_gem_feed_media {
+                height: auto;
+                aspect-ratio: 4 / 3;
+                max-height: 190px;
+                background: var(--cd-media-bg);
+
+                img {
+                    padding: 18px;
+                    background: #ffffff;
+                }
+
+                .fa-diamond {
+                    color: $cd-ink-faint !important;
+                    opacity: 1 !important;
+                    font-size: 2.25rem;
+                }
+
+                .text-uppercase {
+                    display: none;
+                }
+
+                // Proveedor y tipo: etiquetas de vidrio, sin colores por proveedor.
+                .badge {
+                    background-color: $cd-glass !important;
+                    color: var(--cd-fg) !important;
+                    border: 0 !important;
+                    box-shadow: 0 0 0 1px $cd-glass-ring;
+                    backdrop-filter: blur(10px);
+                    -webkit-backdrop-filter: blur(10px);
+                    font-size: 0.68rem;
+                    font-weight: 600;
+                    max-width: 150px;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+
+                // El tipo (Lab/Natural/Gema) ya va en los filtros y en los datos: solo el proveedor.
+                .badge + .badge {
+                    display: none;
+                }
+
+                .position-absolute.start-0 {
+                    right: 112px;
+                    flex-wrap: nowrap !important;
+                }
+
+                .rounded-circle {
+                    width: 32px !important;
+                    height: 32px !important;
+                    line-height: 30px !important;
+                    border: 0 !important;
+                    background-color: $cd-glass !important;
+                    backdrop-filter: blur(10px);
+                    -webkit-backdrop-filter: blur(10px);
+                    box-shadow: 0 0 0 1px $cd-glass-ring !important;
+
+                    .fa {
+                        color: var(--cd-fg) !important;
+                    }
+                }
+            }
+
+            .card-body {
+                padding: 14px 16px 12px !important;
+            }
+
+            .o_cd_feed_title {
+                font-size: 0.975rem;
+                font-weight: 600;
+                letter-spacing: -0.015em;
+            }
+
+            .o_gem_feed_spec_chip {
+                background-color: var(--cd-tint);
+                font-weight: 500;
+                font-size: 0.7rem;
+                padding: 3px 8px;
+
+                &.text-primary {
+                    color: var(--cd-fg) !important;
+                    font-weight: 600;
+                }
+            }
+
+            .font-monospace {
+                font-family: inherit !important;
+                font-variant-numeric: tabular-nums;
+            }
+
+            .card-footer {
+                padding: 12px 16px 14px !important;
+                border-color: var(--cd-border) !important;
+
+                .text-primary {
+                    font-size: 1.05rem !important;
+                    letter-spacing: -0.02em;
+                }
+
+                .btn {
+                    min-height: 36px;
+                    border-radius: 999px;
+                }
+            }
+        }
+    }
+
+    @media (max-width: ($cd-md - 0.02px)) {
+        .o_cd_feed {
+            .o_gem_feed_hero {
+                padding: 16px !important;
+
+                > div:first-child {
+                    > div:last-child {
+                        width: 100%;
+                        flex-wrap: nowrap !important;
+                        overflow-x: auto;
+                        scrollbar-width: none;
+
+                        &::-webkit-scrollbar {
+                            display: none;
+                        }
+
+                        .btn-group {
+                            display: none !important;
+                        }
+
+                        > .btn:not(:last-child) {
+                            font-size: 0;
+                            width: var(--cd-touch);
+                            height: var(--cd-touch);
+                            padding: 0 !important;
+                            flex-shrink: 0;
+                            position: relative;
+
+                            .fa {
+                                font-size: 1rem;
+                                margin: 0 !important;
+                            }
+
+                            .badge {
+                                position: absolute;
+                                top: -2px;
+                                right: -2px;
+                                font-size: 0.65rem;
+                                margin: 0 !important;
+                            }
+                        }
+                    }
+                }
+
+                h3 {
+                    font-size: 1.4rem;
+                }
+
+                > div:last-child {
+                    flex-wrap: nowrap !important;
+                    overflow-x: auto;
+                    scrollbar-width: none;
+
+                    &::-webkit-scrollbar {
+                        display: none;
+                    }
+
+                    > .btn {
+                        flex-shrink: 0;
+                    }
+                }
+            }
+
+            .o_gem_feed_filter_dock > div:last-child > div:first-child {
+                flex-wrap: nowrap !important;
+                overflow-x: auto;
+                scrollbar-width: none;
+                width: 100%;
+
+                > * {
+                    flex-shrink: 0;
+                }
+            }
+        }
+
+        .o_cd_drawer_h {
+            font-size: 1.5rem;
+        }
+
+        .o_gem_drawer > .card-header,
+        .o_gem_drawer > .card-body,
+        .o_gem_drawer > .card-footer {
+            padding-left: 18px !important;
+            padding-right: 18px !important;
+        }
+    }
+}
+
+@keyframes o_cd_drawer {
+    from {
+        transform: translateX(24px);
+        opacity: 0;
+    }
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+// ==================== Foto rápida ====================
+// Fuera de .o_cd_ui: funciona aunque el diseño nuevo del Catálogo esté apagado.
+.o_gem_card_media .o_gem_placeholder .o_cd_quick_photo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: $cd-pill-bg;
+    border: 1px solid $cd-pill-line;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    color: $cd-pill-fg;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+
+    .fa {
+        font-size: 14px !important;
+        opacity: 1 !important;
+        margin: 0 !important;
+    }
+
+    &:hover {
+        background: $cd-pill-hover;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+}
+
+.o_cd_missing_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid $cd-pill-line;
+    background: $cd-pill-bg;
+    color: $cd-pill-fg;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    .o_cd_missing_count {
+        min-width: 22px;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: $cd-count-bg;
+        color: $cd-count-fg;
+        font-size: 12px;
+        text-align: center;
+    }
+
+    &.active {
+        background: $cd-pill-fg;
+        border-color: $cd-pill-fg;
+        color: $cd-pill-bg;
+
+        .o_cd_missing_count {
+            background: rgba(127, 127, 127, 0.22);
+            color: inherit;
+        }
+    }
+}
+
+@media (pointer: coarse) {
+    .o_gem_card_media .o_gem_placeholder .o_cd_quick_photo,
+    .o_cd_missing_btn {
+        min-height: 44px;
+    }
+}
+
+// ==================== Vendidos & Resurtido ====================
+// Cifras en el color del texto (no verde/rojo/azul de semáforo); etiquetas en tintes suaves; sin desbordes.
+$cd-ok-bg: if($cd-dark, rgba(48, 164, 108, 0.18), rgba(48, 164, 108, 0.12));
+$cd-ok-fg: if($cd-dark, #8fd6aa, #1f7a4d);
+$cd-bad-bg: if($cd-dark, rgba(229, 72, 77, 0.2), rgba(229, 72, 77, 0.1));
+$cd-bad-fg: if($cd-dark, #ff9b98, #b4232a);
+
+.o_gem_vault_root.o_cd_sold {
+    overflow-x: hidden !important;
+
+    > .row {
+        margin-left: 0;
+        margin-right: 0;
+
+        > * {
+            min-width: 0;
+        }
+    }
+
+    .o_gem_kpi {
+        height: 100%;
+        min-width: 0;
+        border: 0 !important;
+        border-radius: 14px;
+        box-shadow: 0 0 0 1px var(--cd-border) !important;
+
+        .fs-4 {
+            font-size: 1.35rem !important;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
+    .text-success,
+    .text-danger,
+    .text-primary,
+    .o_gem_kpi .o_gem_title {
+        color: var(--cd-fg) !important;
+    }
+
+    .card {
+        border-radius: 14px;
+    }
+
+    // Filtros por tipo: como las categorías del Catálogo (el activo, sólido y legible en los dos modos).
+    .o_gem_chip {
+        border-color: transparent !important;
+        background-color: var(--cd-tint) !important;
+        color: var(--cd-fg) !important;
+        border-radius: 999px;
+
+        &:hover {
+            background-color: var(--cd-tint-hover) !important;
+        }
+
+        &.active {
+            background-color: var(--cd-fg) !important;
+            color: var(--cd-bg) !important;
+        }
+    }
+
+    .badge.text-bg-secondary,
+    .badge.text-bg-warning,
+    .badge.text-bg-info,
+    .badge.text-bg-primary {
+        background-color: var(--cd-tint) !important;
+        color: var(--cd-fg) !important;
+        font-weight: 600;
+    }
+
+    .badge.text-bg-success {
+        background-color: $cd-ok-bg !important;
+        color: $cd-ok-fg !important;
+    }
+
+    .badge.text-bg-danger {
+        background-color: $cd-bad-bg !important;
+        color: $cd-bad-fg !important;
+    }
+
+    // En la foto: folio, «Vendido», resurtido y video como etiquetas de vidrio, igual que en el Catálogo.
+    .o_gem_card_media {
+        background: var(--cd-media-bg);
+
+        .badge {
+            background-color: $cd-glass !important;
+            color: var(--cd-fg) !important;
+            box-shadow: 0 0 0 1px $cd-glass-ring;
+            border-radius: 999px;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .badge.text-bg-danger {
+            color: $cd-bad-fg !important;
+        }
+    }
+}

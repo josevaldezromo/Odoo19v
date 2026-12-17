@@ -1,0 +1,961 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_logistics.LogisticsCenterAction">
+        <div class="o_gem_vault_root bg-view text-body h-100 overflow-auto p-3 p-md-4 position-relative">
+            <!-- Header -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                    <div class="small text-uppercase fw-semibold text-muted" style="letter-spacing: 0.1em;">
+                        <t t-if="state.standaloneDashboards">Reportes &amp; Indicadores</t>
+                        <t t-else="">Operaciones &amp; Tráfico</t>
+                    </div>
+                    <h2 class="o_gem_title m-0 fw-bold d-flex align-items-center gap-2">
+                        <i t-attf-class="fa #{state.standaloneDashboards ? 'fa-bar-chart' : 'fa-plane'} text-primary"/>
+                        <span t-if="state.standaloneDashboards">Dashboards KPIs — Logística e Inventario</span>
+                        <span t-else="">Centro de Logística</span>
+                        <span t-if="state.activeCompanyName" class="badge o_gem_lab_badge fs-6 fw-normal" t-esc="state.activeCompanyName"/>
+                    </h2>
+                    <div class="o_gem_subtitle small">
+                        <t t-if="state.standaloneDashboards">Indicadores en tiempo real de entregas, tránsito, Laredo 1.5%, socio India e inventario</t>
+                        <t t-else="">Facturas sin tracking, guías en ruta, cortes Laredo 1.5%, pedimentos SAT e incidencias</t>
+                    </div>
+                </div>
+                <div t-if="!state.standaloneDashboards" class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" t-attf-class="btn #{state.activeTab === 'bills' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setTab('bills')">
+                            Sin Tracking (<t t-esc="state.kpis.no_tracking_bills"/>)
+                        </button>
+                        <button type="button" t-attf-class="btn #{state.activeTab === 'active' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setTab('active')">
+                            Guías (<t t-esc="state.kpis.active_count"/>)
+                            <span t-if="state.kpis.delayed_count &gt; 0" class="badge text-bg-warning ms-1" t-esc="state.kpis.delayed_count"/>
+                        </button>
+                        <button type="button" t-attf-class="btn #{state.activeTab === 'laredo' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setTab('laredo')">
+                            Laredo 1.5%
+                        </button>
+                        <button type="button" t-attf-class="btn #{state.activeTab === 'pedimentos' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setTab('pedimentos')">
+                            Pedimentos
+                        </button>
+                        <button type="button" t-attf-class="btn #{state.activeTab === 'incidents' ? 'btn-primary' : 'btn-outline-secondary'}" t-on-click="() => this.setTab('incidents')">
+                            Incidencias
+                            <span t-if="state.kpis.open_incidents &gt; 0" class="badge text-bg-danger ms-1" t-esc="state.kpis.open_incidents"/>
+                        </button>
+                    </div>
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold" t-on-click="openPosStandalone">
+                        <i class="fa fa-qrcode me-1"/>Recepción POS / QR
+                    </button>
+                    <button type="button" class="btn btn-outline-warning btn-sm rounded-pill px-3" t-on-click="() => this.openIncidentModal()">
+                        <i class="fa fa-exclamation-triangle me-1"/>Incidencia
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" t-on-click="() => state.showNewShipModal = true">
+                        <i class="fa fa-plus me-1"/>Nueva Guía
+                    </button>
+                </div>
+                <div t-else="" class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" t-on-click="loadDashboards">
+                        <i class="fa fa-refresh me-1"/>Actualizar KPIs
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPIs (solo en vista operativa de Tráfico) -->
+            <div t-if="!state.standaloneDashboards" class="row g-2 mb-3">
+                <div class="col-6 col-md-2"><div class="o_gem_kpi card p-2 px-3"><div class="small text-muted">Activas</div><div class="fs-4 fw-bold text-primary" t-esc="state.kpis.active_count"/></div></div>
+                <div class="col-6 col-md-2"><div class="o_gem_kpi card p-2 px-3"><div class="small text-muted">En Tránsito</div><div class="fs-4 fw-bold text-info" t-esc="state.kpis.in_transit_count"/></div></div>
+                <div class="col-6 col-md-2"><div class="o_gem_kpi card p-2 px-3"><div class="small text-muted">En Aduana</div><div class="fs-4 fw-bold text-warning" t-esc="state.kpis.customs_count"/></div></div>
+                <div class="col-6 col-md-2"><div class="o_gem_kpi card p-2 px-3"><div class="small text-muted">LPE (Listas)</div><div class="fs-4 fw-bold text-success" t-esc="state.kpis.lpe_count"/></div></div>
+                <div class="col-6 col-md-2"><div class="o_gem_kpi card p-2 px-3"><div class="small text-muted">Incidencias</div><div class="fs-4 fw-bold text-danger" t-esc="state.kpis.open_incidents"/></div></div>
+                <div class="col-6 col-md-2"><div class="o_gem_kpi card p-2 px-3"><div class="small text-muted">Indirectos Act.</div><div class="fs-5 fw-bold o_gem_title" t-esc="fmtMoney(state.kpis.total_indirect_mxn)"/></div></div>
+            </div>
+
+            <!-- ==================== TAB: GUÍAS ACTIVAS / HISTÓRICO ==================== -->
+            <div t-if="state.activeTab === 'active' || state.activeTab === 'history'">
+                <div class="o_gem_filter_card card p-3 mb-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-12 col-md-5">
+                            <input type="text" class="form-control form-control-sm" placeholder="Buscar guía, tracking, OC, folio o certificado..." t-att-value="state.filters.search" t-on-input="onSearchInput"/>
+                        </div>
+                        <div t-if="state.activeTab === 'active'" class="col-12 col-md-7 d-flex flex-wrap gap-1 justify-content-md-end">
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.filters.stage === 'active' ? 'active' : ''}" t-on-click="() => this.setStageFilter('active')">Activas</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.filters.stage === 'delayed' ? 'active' : ''}" t-on-click="() => this.setStageFilter('delayed')">Retrasadas</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.filters.stage === 'in_transit' ? 'active' : ''}" t-on-click="() => this.setStageFilter('in_transit')">En Tránsito</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.filters.stage === 'customs' ? 'active' : ''}" t-on-click="() => this.setStageFilter('customs')">Aduana</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.filters.stage === 'lpe' ? 'active' : ''}" t-on-click="() => this.setStageFilter('lpe')">LPE</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.filters.stage === 'history' ? 'active' : ''}" t-on-click="() => this.setStageFilter('history')">Histórico</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bulk Merge Bar -->
+                <div t-if="selectedShipIdList.length &gt;= 2" class="o_gem_filter_card card p-2 px-3 mb-3 d-flex align-items-center justify-content-between">
+                    <div class="small fw-bold"><i class="fa fa-link text-primary me-1"/><t t-esc="selectedShipIdList.length"/> guías seleccionadas</div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-primary fw-semibold" t-on-click="mergeSelectedShipments">
+                            <i class="fa fa-compress me-1"/>Unir Guías en una sola
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.selectedShipIds = {}">Cancelar</button>
+                    </div>
+                </div>
+
+                <div t-if="state.loading" class="text-center py-5 text-muted"><i class="fa fa-spinner fa-spin fa-2x"/></div>
+                <div t-elif="state.shipments.length === 0" class="o_gem_empty_card card p-5 text-center text-muted">
+                    <i class="fa fa-plane fa-2x mb-2 opacity-50"/>
+                    <div class="fw-semibold">No hay guías en esta vista.</div>
+                </div>
+
+                <div t-else="" class="row g-3">
+                    <t t-foreach="state.shipments" t-as="sh" t-key="sh.id">
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div t-attf-class="o_gem_card card h-100 p-3 d-flex flex-column #{isShipSelected(sh.id) ? 'o_gem_card_selected' : ''}">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <input t-if="sh.state !== 'received'" type="checkbox" class="form-check-input mt-0" t-att-checked="isShipSelected(sh.id)" t-on-change="() => this.toggleSelectShip(sh.id)"/>
+                                        <strong class="font-monospace cursor-pointer" t-on-click="() => this.openShipmentForm(sh.id)" t-esc="sh.name"/>
+                                        <span class="badge o_gem_lab_badge small" t-esc="sh.carrier_label"/>
+                                    </div>
+                                    <span t-attf-class="badge #{stageBadgeClass(sh.state)}" t-esc="sh.state_label"/>
+                                </div>
+
+                                <div class="small text-muted mb-2">
+                                    <div t-if="sh.tracking_number" class="font-monospace">
+                                        <i class="fa fa-barcode me-1"/>
+                                        <a t-if="sh.tracking_url" t-att-href="sh.tracking_url" target="_blank" class="text-decoration-none" t-esc="sh.tracking_number"/>
+                                        <span t-else="" t-esc="sh.tracking_number"/>
+                                        <span t-if="sh.is_delayed" class="badge text-bg-warning ms-1">Delay</span>
+                                    </div>
+                                    <div>
+                                        <i class="fa fa-globe me-1"/><t t-esc="sh.origin_label"/>
+                                        <t t-if="sh.eta_laredo"> · Laredo: <strong t-esc="sh.eta_laredo"/></t>
+                                        <t t-if="sh.eta_monterrey"> · MTY: <strong t-esc="sh.eta_monterrey"/></t>
+                                    </div>
+                                    <div>
+                                        <i class="fa fa-diamond me-1"/><t t-esc="sh.received_lots"/>/<t t-esc="sh.lot_count"/> piezas · <t t-esc="sh.po_count"/> OC(s)
+                                        <span t-if="sh.sister_companies &amp;&amp; sh.sister_companies.length &gt; 0" class="ms-1 badge o_gem_lab_badge" t-esc="sh.sister_companies.join(' / ')"/>
+                                    </div>
+                                </div>
+
+                                <!-- Flags & Incidents -->
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{sh.is_direct_client ? 'active' : ''}" t-on-click="() => this.toggleFlag(sh, 'is_direct_client')">
+                                        Directo Cliente
+                                    </button>
+                                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{sh.is_external ? 'active' : ''}" t-on-click="() => this.toggleFlag(sh, 'is_external')">
+                                        Externa
+                                    </button>
+                                    <span t-if="sh.open_incident_count &gt; 0" class="badge text-bg-danger align-self-center">
+                                        <i class="fa fa-exclamation-triangle me-1"/><t t-esc="sh.open_incident_count"/> inc.
+                                    </span>
+                                    <span t-if="sh.indirect_applied" class="badge text-bg-success align-self-center">Indirectos OK</span>
+                                </div>
+
+                                <div class="mt-auto pt-2 border-top">
+                                    <div class="d-flex justify-content-between align-items-baseline mb-2 small">
+                                        <span class="text-muted">Costos Indirectos</span>
+                                        <strong class="text-primary" t-esc="fmtMoney(sh.total_indirect_mxn)"/>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <button t-if="sh.next_state" type="button" class="btn btn-sm btn-primary flex-fill fw-semibold" t-on-click="() => this.advanceShipment(sh)">
+                                            <i class="fa fa-bolt me-1"/><t t-esc="sh.next_state_label"/>
+                                        </button>
+                                        <button t-if="sh.state !== 'received'" type="button" class="btn btn-sm btn-success" title="Recibir Guía en MTY (OK / Incidencia)" t-on-click="() => this.openReceiveGuideModal(sh)">
+                                            <i class="fa fa-check-square-o"/>
+                                        </button>
+                                        <button t-if="sh.state !== 'received'" type="button" class="btn btn-sm btn-outline-info" title="Pasar a siguiente entrega MTY" t-on-click="() => this.moveNextDelivery(sh)">
+                                            <i class="fa fa-calendar-plus-o"/>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" title="Imprimir Doble Etiqueta (Pieza + Certificado)" t-on-click="() => this.printDoubleLabelsPdf(sh.id)">
+                                            <i class="fa fa-tags"/>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" title="Expediente DICEX PDF" t-on-click="() => this.printDicexPacketPdf(sh.id)">
+                                            <i class="fa fa-file-pdf-o"/>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-success" title="Recibir en POS QR" t-on-click="() => this.openPosForShipment(sh)">
+                                            <i class="fa fa-qrcode"/>
+                                        </button>
+                                        <button t-if="!sh.indirect_applied &amp;&amp; sh.total_indirect_mxn &gt; 0 &amp;&amp; sh.lot_count &gt; 0" type="button" class="btn btn-sm btn-outline-warning" title="Prorratear indirectos" t-on-click="() => this.applyIndirects(sh)">
+                                            <i class="fa fa-calculator"/>
+                                        </button>
+                                        <button t-if="sh.lot_count &gt; 1" type="button" class="btn btn-sm btn-outline-secondary" title="Separar guía" t-on-click="() => this.openSplitModal(sh)">
+                                            <i class="fa fa-scissors"/>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" title="Reportar incidencia" t-on-click="() => this.openIncidentModal(sh.id)">
+                                            <i class="fa fa-exclamation-triangle"/>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ==================== TAB: PRÉSTAMOS A CLIENTES ==================== -->
+            <div t-elif="state.activeTab === 'loans'">
+                <div class="o_gem_filter_card card p-3 mb-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-12 col-md-5">
+                            <input type="text" class="form-control form-control-sm" placeholder="Buscar préstamo, folio, certificado, cliente o vendedora..." t-att-value="state.loanSearch" t-on-input="onLoanSearchInput"/>
+                        </div>
+                        <div class="col-12 col-md-7 d-flex flex-wrap gap-1 justify-content-md-end">
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.loanFilter === 'active' ? 'active' : ''}" t-on-click="() => this.setLoanFilter('active')">Activos</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.loanFilter === 'draft' ? 'active' : ''}" t-on-click="() => this.setLoanFilter('draft')">Solicitados (<t t-esc="state.loanKpis.draft_count"/>)</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.loanFilter === 'out' ? 'active' : ''}" t-on-click="() => this.setLoanFilter('out')">En Préstamo (<t t-esc="state.loanKpis.out_count"/>)</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.loanFilter === 'closed' ? 'active' : ''}" t-on-click="() => this.setLoanFilter('closed')">Cerrados</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.loanFilter === 'all' ? 'active' : ''}" t-on-click="() => this.setLoanFilter('all')">Todos</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div t-if="state.loans.length === 0" class="o_gem_empty_card card p-5 text-center text-muted">
+                    <i class="fa fa-handshake-o fa-2x mb-2 opacity-50"/>
+                    <div class="fw-semibold">No hay préstamos en esta vista.</div>
+                    <div class="small mt-1">Usa «+ Préstamo» para registrar salidas controladas con custodia de certificado en bóveda.</div>
+                </div>
+                <div t-else="" class="row g-3">
+                    <t t-foreach="state.loans" t-as="loan" t-key="loan.id">
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="o_gem_card card h-100 p-3 d-flex flex-column">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                    <div>
+                                        <strong class="font-monospace cursor-pointer" t-on-click="() => this.openLoanForm(loan.id)" t-esc="loan.name"/>
+                                        <span t-if="loan.state === 'out'" t-attf-class="badge ms-1 #{loanAlertBadge(loan.alert_level)}">
+                                            <t t-esc="loan.days_out"/>d · <t t-esc="loan.alert_label"/>
+                                        </span>
+                                    </div>
+                                    <span class="badge o_gem_lab_badge" t-esc="loan.state_label"/>
+                                </div>
+
+                                <div class="fw-semibold mb-1">
+                                    <i class="fa fa-diamond text-primary me-1"/><t t-esc="loan.lot_name"/>
+                                    <span t-if="loan.cert_number" class="small font-monospace text-muted ms-1">(<t t-esc="loan.cert_number"/>)</span>
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    <div><i class="fa fa-user me-1"/>Cliente: <strong t-esc="loan.partner_name"/></div>
+                                    <div><i class="fa fa-id-badge me-1"/>Vendedora: <t t-esc="loan.salesperson_name"/></div>
+                                    <div t-if="loan.date_out"><i class="fa fa-clock-o me-1"/>Salida: <t t-esc="loan.date_out"/></div>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    <span t-if="loan.certificate_in_vault" class="badge text-bg-success">
+                                        <i class="fa fa-lock me-1"/>Certificado en Bóveda
+                                    </span>
+                                    <span t-elif="loan.certificate_released" class="badge text-bg-info">
+                                        <i class="fa fa-unlock me-1"/>Certificado Liberado (Venta)
+                                    </span>
+                                    <span t-if="loan.security_checked" class="badge o_gem_lab_badge">
+                                        <i class="fa fa-shield me-1"/>Seguridad OK
+                                    </span>
+                                </div>
+                                <div t-if="loan.certificate_in_vault &amp;&amp; loan.certificate_vault_location" class="small text-muted mb-2">
+                                    Ubicación cert.: <strong t-esc="loan.certificate_vault_location"/>
+                                </div>
+
+                                <div class="mt-auto pt-2 border-top d-flex flex-wrap gap-1">
+                                    <button t-if="loan.state === 'draft'" type="button" class="btn btn-sm btn-primary flex-fill fw-semibold" t-on-click="() => this.loanTransition(loan, 'out')">
+                                        <i class="fa fa-shield me-1"/>Validar Salida Seguridad
+                                    </button>
+                                    <button t-if="loan.state === 'out'" type="button" class="btn btn-sm btn-success flex-fill fw-semibold" t-on-click="() => this.loanTransition(loan, 'return')">
+                                        <i class="fa fa-undo me-1"/>Devuelto a Bóveda
+                                    </button>
+                                    <button t-if="loan.state === 'out'" type="button" class="btn btn-sm btn-outline-primary fw-semibold" t-on-click="() => this.loanTransition(loan, 'sell')">
+                                        <i class="fa fa-shopping-bag me-1"/>A Venta
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Imprimir Carta de Préstamo PDF" t-on-click="() => this.printLoanAgreementPdf(loan.id)">
+                                        <i class="fa fa-file-pdf-o"/>
+                                    </button>
+                                    <button t-if="loan.state === 'draft' || loan.state === 'out'" type="button" class="btn btn-sm btn-outline-secondary" title="Cancelar" t-on-click="() => this.loanTransition(loan, 'cancel')">
+                                        <i class="fa fa-times"/>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ==================== TAB: ENVÍOS OUTBOUND A CLIENTES ==================== -->
+            <div t-elif="state.activeTab === 'outbound'">
+                <div class="o_gem_filter_card card p-3 mb-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-12 col-md-4">
+                            <input type="text" class="form-control form-control-sm" placeholder="Buscar envío, tracking, cliente u orden..." t-att-value="state.outboundSearch" t-on-input="onOutboundSearchInput"/>
+                        </div>
+                        <div class="col-12 col-md-5 d-flex flex-wrap gap-1">
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.outboundFilter === 'active' ? 'active' : ''}" t-on-click="() => this.loadOutbound('active')">Activos (<t t-esc="state.outboundKpis.active_count"/>)</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.outboundFilter === 'delivered' ? 'active' : ''}" t-on-click="() => this.loadOutbound('delivered')">Entregados (<t t-esc="state.outboundKpis.delivered_count"/>)</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.outboundFilter === 'all' ? 'active' : ''}" t-on-click="() => this.loadOutbound('all')">Todos</button>
+                        </div>
+                        <div class="col-12 col-md-3 text-md-end">
+                            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" t-on-click="openOutboundModal">
+                                <i class="fa fa-paper-plane me-1"/>Nuevo Envío
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div t-if="state.outboundShipments.length === 0" class="o_gem_empty_card card p-5 text-center text-muted">
+                    <i class="fa fa-truck fa-2x mb-2 opacity-50"/>
+                    <div class="fw-semibold">Sin envíos a clientes en esta vista.</div>
+                </div>
+                <div t-else="" class="row g-3">
+                    <t t-foreach="state.outboundShipments" t-as="ob" t-key="ob.id">
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="o_gem_card card h-100 p-3 d-flex flex-column">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <strong class="font-monospace cursor-pointer me-1" t-on-click="() => this.openOutboundForm(ob.id)" t-esc="ob.name"/>
+                                        <span class="badge o_gem_lab_badge" t-esc="ob.carrier_label"/>
+                                    </div>
+                                    <span t-attf-class="badge #{ob.state === 'delivered' ? 'text-bg-success' : 'text-bg-info'}" t-esc="ob.state_label"/>
+                                </div>
+                                <div class="fw-semibold mb-1" t-esc="ob.partner_name"/>
+                                <div class="small text-muted mb-2">
+                                    <div t-if="ob.sale_order_name"><i class="fa fa-file-text-o me-1"/>Venta: <strong t-esc="ob.sale_order_name"/></div>
+                                    <div t-if="ob.tracking_number" class="font-monospace"><i class="fa fa-barcode me-1"/><t t-esc="ob.tracking_number"/></div>
+                                    <div t-if="ob.destination_city"><i class="fa fa-map-marker me-1"/><t t-esc="ob.destination_city"/></div>
+                                    <div><i class="fa fa-money me-1"/>Costo envío: <strong t-esc="fmtMoney(ob.shipping_cost_mxn)"/></div>
+                                </div>
+                                <div class="mt-auto pt-2 border-top d-flex flex-wrap gap-1">
+                                    <button t-if="ob.state === 'draft'" type="button" class="btn btn-sm btn-primary flex-fill fw-semibold" t-on-click="() => this.outboundTransition(ob, 'ship')">Marcar Enviado</button>
+                                    <button t-if="ob.state === 'shipped'" type="button" class="btn btn-sm btn-success flex-fill fw-semibold" t-on-click="() => this.outboundTransition(ob, 'deliver')">Confirmar Entrega</button>
+                                    <a t-if="ob.tracking_url" t-att-href="ob.tracking_url" target="_blank" class="btn btn-sm btn-outline-info" title="Rastrear en paquetería"><i class="fa fa-external-link"/></a>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ==================== TAB: SEGURIDAD BÓVEDA (NS-) ==================== -->
+            <div t-elif="state.activeTab === 'vault'">
+                <div class="o_gem_filter_card card p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex gap-1">
+                        <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.vaultFilter === 'out' ? 'active' : ''}" t-on-click="() => this.loadVaultMovements('out')">Fuera de Bóveda (<t t-esc="state.vaultKpis.out_count"/>)</button>
+                        <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.vaultFilter === 'returned' ? 'active' : ''}" t-on-click="() => this.loadVaultMovements('returned')">Devueltos (<t t-esc="state.vaultKpis.returned_count"/>)</button>
+                        <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.vaultFilter === 'all' ? 'active' : ''}" t-on-click="() => this.loadVaultMovements('all')">Todos</button>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" t-on-click="openVaultModal">
+                        <i class="fa fa-shield me-1"/>Registrar Salida Bóveda
+                    </button>
+                </div>
+                <div t-if="state.vaultMovements.length === 0" class="o_gem_empty_card card p-5 text-center text-muted">
+                    <i class="fa fa-lock fa-2x text-success mb-2"/>
+                    <div class="fw-semibold">Todas las piezas están resguardadas en bóveda.</div>
+                </div>
+                <div t-else="" class="d-flex flex-column gap-2">
+                    <t t-foreach="state.vaultMovements" t-as="vm" t-key="vm.id">
+                        <div class="o_gem_pos_card card p-3 d-flex flex-wrap flex-md-nowrap align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                    <strong class="font-monospace cursor-pointer" t-on-click="() => this.openVaultForm(vm.id)" t-esc="vm.name"/>
+                                    <span class="badge o_gem_lab_badge" t-esc="vm.reason_label"/>
+                                    <span t-if="vm.state === 'out'" t-attf-class="badge #{vm.alert_level === 'danger_72h' ? 'text-bg-danger' : (vm.alert_level === 'warn_24h' ? 'text-bg-warning' : 'text-bg-info')}">
+                                        <t t-esc="vm.hours_out"/>h · <t t-esc="vm.alert_label"/>
+                                    </span>
+                                    <span t-else="" t-attf-class="badge #{vm.state === 'returned' ? 'text-bg-success' : 'text-bg-danger'}" t-esc="vm.state_label"/>
+                                </div>
+                                <div class="small">
+                                    Retiró: <strong t-esc="vm.person_name"/> · Piezas (<t t-esc="vm.lot_count"/>): <span class="font-monospace text-primary" t-esc="vm.lot_names.join(', ')"/>
+                                </div>
+                                <div class="small text-muted">Salida: <t t-esc="vm.date_out"/> · Seguridad: <t t-esc="vm.guard_name"/></div>
+                            </div>
+                            <div class="d-flex gap-1">
+                                <button t-if="vm.state === 'out'" type="button" class="btn btn-sm btn-success fw-semibold" t-on-click="() => this.confirmVaultReturn(vm)">
+                                    <i class="fa fa-check me-1"/>Regreso OK
+                                </button>
+                                <button t-if="vm.state === 'out'" type="button" class="btn btn-sm btn-outline-danger" title="Reportar faltante o daño" t-on-click="() => this.reportVaultMissing(vm)">
+                                    <i class="fa fa-exclamation-triangle"/>
+                                </button>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ==================== TAB: PEDIMENTOS SAT ==================== -->
+            <div t-elif="state.activeTab === 'pedimentos'">
+                <div class="o_gem_filter_card card p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <input type="text" class="form-control form-control-sm" style="max-width: 360px;" placeholder="Buscar pedimento SAT, aduana o guía..." t-att-value="state.pedimentoSearch" t-on-input="onPedimentoSearchInput"/>
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" t-on-click="() => state.showPedimentoModal = true">
+                        <i class="fa fa-plus me-1"/>Nuevo Pedimento SAT
+                    </button>
+                </div>
+                <div t-if="state.pedimentos.length === 0" class="o_gem_empty_card card p-5 text-center text-muted">
+                    <i class="fa fa-university fa-2x mb-2 opacity-50"/>
+                    <div class="fw-semibold">Sin pedimentos SAT registrados.</div>
+                </div>
+                <div t-else="" class="o_gem_table_card card overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="o_gem_thead">
+                                <tr>
+                                    <th>Pedimento SAT</th>
+                                    <th>Fecha</th>
+                                    <th>Aduana</th>
+                                    <th>Guías Ligadas</th>
+                                    <th class="text-end">Total Aduana</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.pedimentos" t-as="ped" t-key="ped.id">
+                                    <tr>
+                                        <td class="fw-bold font-monospace cursor-pointer" t-on-click="() => this.openPedimentoForm(ped.id)" t-esc="ped.name"/>
+                                        <td class="small" t-esc="ped.pedimento_date"/>
+                                        <td class="small" t-esc="ped.customs_office || '—'"/>
+                                        <td class="small font-monospace" t-esc="ped.shipment_names.join(', ') || '—'"/>
+                                        <td class="text-end fw-bold text-primary" t-esc="fmtMoney(ped.total_customs_mxn)"/>
+                                        <td><span t-attf-class="badge #{ped.state === 'validated' ? 'text-bg-success' : 'o_gem_lab_badge'}" t-esc="ped.state_label"/></td>
+                                        <td class="text-end">
+                                            <button t-if="ped.state === 'draft'" type="button" class="btn btn-sm btn-success" t-on-click="() => this.validatePedimento(ped)">Validar SAT</button>
+                                            <button t-else="" type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.openPedimentoForm(ped.id)">Abrir</button>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TAB: SIN TRACKING / FACTURAS (2.1 & 2.2) ==================== -->
+            <div t-elif="state.activeTab === 'bills'">
+                <div class="o_gem_filter_card card p-3 mb-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-12 col-md-5">
+                            <input type="text" class="form-control form-control-sm" placeholder="Buscar factura, proveedor u OC..." t-att-value="state.billSearch" t-on-input="onBillSearchInput"/>
+                        </div>
+                        <div class="col-12 col-md-7 d-flex flex-wrap gap-1 justify-content-md-end">
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.billFilter === 'no_tracking' ? 'active' : ''}" t-on-click="() => this.loadBills('no_tracking')">Sin Tracking</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.billFilter === 'paid_no_tracking' ? 'active' : ''}" t-on-click="() => this.loadBills('paid_no_tracking')">Pagadas Sin Tracking</button>
+                            <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.billFilter === 'all' ? 'active' : ''}" t-on-click="() => this.loadBills('all')">Todas</button>
+                        </div>
+                    </div>
+                </div>
+                <div t-if="state.bills.length === 0" class="o_gem_empty_card card p-5 text-center text-muted">
+                    <i class="fa fa-check-circle fa-2x text-success mb-2"/>
+                    <div class="fw-semibold">Sin facturas pendientes en esta vista.</div>
+                </div>
+                <div t-else="" class="o_gem_table_card card overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="o_gem_thead">
+                                <tr>
+                                    <th>Proveedor / Factura</th>
+                                    <th>Pago</th>
+                                    <th>Piezas</th>
+                                    <th class="text-end">Total</th>
+                                    <th>Antigüedad</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.bills" t-as="bl" t-key="bl.id">
+                                    <tr>
+                                        <td>
+                                            <strong t-esc="bl.partner_name"/>
+                                            <div class="small font-monospace text-muted"><t t-esc="bl.ref"/> · <t t-esc="bl.name"/></div>
+                                        </td>
+                                        <td><span t-attf-class="badge #{bl.is_paid ? 'text-bg-success' : 'text-bg-warning'}" t-esc="bl.payment_label"/></td>
+                                        <td t-esc="bl.item_count"/>
+                                        <td class="text-end fw-bold" t-esc="fmtMoney(bl.amount_total)"/>
+                                        <td>
+                                            <span t-attf-class="badge #{bl.alert_10d ? 'text-bg-danger' : 'o_gem_lab_badge'}"><t t-esc="bl.age_days"/>d</span>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" class="btn btn-sm btn-primary me-1" t-on-click="() => this.openAssignBillModal(bl, 'normal')">Asignar Tracking</button>
+                                            <button type="button" class="btn btn-sm btn-outline-info me-1" t-on-click="() => this.openAssignBillModal(bl, 'direct_client')">Directo</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.openAssignBillModal(bl, 'carry_on')">Externa</button>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TAB: ENTREGAS LAREDO 1.5% (2.4) ==================== -->
+            <div t-elif="state.activeTab === 'laredo'">
+                <div class="o_gem_filter_card card p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="small text-muted fw-semibold mb-0">Fecha Entrega MTY (Mié/Vie):</label>
+                        <input type="date" class="form-control form-control-sm" style="width: 170px;" t-model="state.laredoDate"/>
+                        <button type="button" class="btn btn-sm btn-primary fw-semibold" t-on-click="generateLaredoForDate">
+                            <i class="fa fa-calculator me-1"/>Calcular 1.5% / Mínimo
+                        </button>
+                    </div>
+                    <div class="small text-muted">Mínimo Mié: $200 USD · Mínimo Vie: $150 USD · División automática CORP / DIDI / BORN</div>
+                </div>
+                <div t-if="state.laredoDeliveries.length === 0" class="o_gem_empty_card card p-5 text-center text-muted">
+                    Selecciona una fecha de entrega y presiona «Calcular 1.5% / Mínimo» para generar el corte por empresa sin Excel.
+                </div>
+                <div t-else="" class="d-flex flex-column gap-3">
+                    <t t-foreach="state.laredoDeliveries" t-as="lar" t-key="lar.id">
+                        <div class="o_gem_card card p-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <div>
+                                    <strong class="font-monospace fs-6 me-2" t-esc="lar.name"/>
+                                    <span class="badge o_gem_lab_badge me-1">Entrega: <t t-esc="lar.delivery_date"/></span>
+                                    <span t-if="lar.applied_minimum" class="badge text-bg-warning me-1">Mínimo Prorrateado</span>
+                                    <span class="badge text-bg-info" t-esc="lar.state_label"/>
+                                </div>
+                                <div class="d-flex gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.laredoTransition(lar, 'recalc')">Recalcular</button>
+                                    <button t-if="lar.state === 'draft'" type="button" class="btn btn-sm btn-outline-primary" t-on-click="() => this.laredoTransition(lar, 'notify')">Avisar Brenda / Erick</button>
+                                    <button t-if="lar.state !== 'paid'" type="button" class="btn btn-sm btn-success fw-semibold" t-on-click="() => this.laredoTransition(lar, 'paid')">Marcar Pagado</button>
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6 col-md-3"><div class="o_gem_kpi card p-2"><div class="small text-muted">CORPDIAM (Brenda)</div><div class="fw-bold text-primary">$<t t-esc="lar.total_corp_usd"/> USD</div></div></div>
+                                <div class="col-6 col-md-3"><div class="o_gem_kpi card p-2"><div class="small text-muted">DIDIAMANT</div><div class="fw-bold text-info">$<t t-esc="lar.total_didi_usd"/> USD</div></div></div>
+                                <div class="col-6 col-md-3"><div class="o_gem_kpi card p-2"><div class="small text-muted">BORNMIINE</div><div class="fw-bold text-warning">$<t t-esc="lar.total_born_usd"/> USD</div></div></div>
+                                <div class="col-6 col-md-3"><div class="o_gem_kpi card p-2"><div class="small text-muted">TOTAL TRANSPORTE</div><div class="fw-bold text-success">$<t t-esc="lar.total_transport_usd"/> USD</div></div></div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ==================== TAB: HOLDS 10 DÍAS (2.10) ==================== -->
+            <div t-elif="state.activeTab === 'holds'">
+                <div class="o_gem_filter_card card p-3 mb-3 d-flex gap-1">
+                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.holdFilter === 'active' ? 'active' : ''}" t-on-click="() => this.loadHolds('active')">Activos</button>
+                    <button type="button" t-attf-class="btn btn-sm o_gem_chip #{state.holdFilter === 'all' ? 'active' : ''}" t-on-click="() => this.loadHolds('all')">Todos</button>
+                </div>
+                <div t-if="state.holds.length === 0" class="o_gem_empty_card card p-5 text-center text-muted">No hay holds activos.</div>
+                <div t-else="" class="row g-3">
+                    <t t-foreach="state.holds" t-as="hld" t-key="hld.id">
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="o_gem_card card p-3 h-100 d-flex flex-column">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <strong class="font-monospace cursor-pointer" t-on-click="() => this.openHoldForm(hld.id)" t-esc="hld.name"/>
+                                    <span t-attf-class="badge #{hld.is_expired ? 'text-bg-danger' : 'text-bg-info'}"><t t-esc="hld.days_remaining"/>d rest.</span>
+                                </div>
+                                <div class="fw-semibold"><t t-esc="hld.lot_name"/> <span t-if="hld.cert_number" class="small text-muted">(<t t-esc="hld.cert_number"/>)</span></div>
+                                <div class="small text-muted mb-2">Vendedora: <strong t-esc="hld.salesperson_name"/> · Vence: <t t-esc="hld.date_expire"/></div>
+                                <div class="mt-auto pt-2 border-top d-flex gap-1">
+                                    <button t-if="hld.state === 'active'" type="button" class="btn btn-sm btn-outline-primary flex-fill" t-on-click="() => this.holdTransition(hld, 'renew')">+10 días</button>
+                                    <button t-if="hld.state === 'active'" type="button" class="btn btn-sm btn-outline-success flex-fill" t-on-click="() => this.holdTransition(hld, 'release')">Liberar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ==================== TAB: DASHBOARDS KPIs (SECCIÓN 5) ==================== -->
+            <div t-elif="state.activeTab === 'dashboards'">
+                <div t-if="state.dashboards">
+                    <h5 class="fw-bold mb-2">KPIs de Logística</h5>
+                    <div class="row g-2 mb-4">
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">Entregas a Tiempo</div><div class="fs-4 fw-bold text-success"><t t-esc="state.dashboards.logistics.on_time_pct"/>%</div></div></div>
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">Tiempo Tránsito Prom.</div><div class="fs-4 fw-bold text-primary"><t t-esc="state.dashboards.logistics.avg_transit_days"/> días</div></div></div>
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">Tiempo Recepción Prom.</div><div class="fs-4 fw-bold text-info"><t t-esc="state.dashboards.logistics.avg_reception_hours"/> hrs</div></div></div>
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">Pago Laredo Total</div><div class="fs-4 fw-bold">$<t t-esc="state.dashboards.logistics.laredo_total_usd"/> USD</div><div class="small text-muted"><t t-esc="state.dashboards.logistics.laredo_min_days"/> día(s) con mínimo</div></div></div>
+                        <div class="col-6 col-md-4"><div class="o_gem_kpi card p-3"><div class="small text-muted">Guías Retrasadas (&gt;7pm)</div><div class="fs-4 fw-bold text-warning" t-esc="state.dashboards.logistics.delayed_active"/></div></div>
+                        <div class="col-6 col-md-4"><div class="o_gem_kpi card p-3"><div class="small text-muted">Costo Envíos Outbound</div><div class="fs-4 fw-bold" t-esc="fmtMoney(state.dashboards.logistics.outbound_total_mxn)"/></div></div>
+                        <div class="col-12 col-md-4"><div class="o_gem_kpi card p-3"><div class="small text-muted">Acumulado Socio India ($10k meta)</div><div t-attf-class="fs-4 fw-bold #{state.dashboards.logistics.india_ready_10k ? 'text-success' : 'text-primary'}">$<t t-esc="state.dashboards.logistics.india_pending_usd"/> USD</div></div></div>
+                    </div>
+
+                    <h5 class="fw-bold mb-2">KPIs de Inventario</h5>
+                    <div class="row g-2">
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">Piezas Disponibles</div><div class="fs-4 fw-bold text-primary" t-esc="state.dashboards.inventory.available_count"/><div class="small text-muted"><t t-esc="state.dashboards.inventory.total_carat"/> ct</div></div></div>
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">Capital Invertido</div><div class="fs-5 fw-bold" t-esc="fmtMoney(state.dashboards.inventory.capital_mxn)"/></div></div>
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">Valor Potencial Venta</div><div class="fs-5 fw-bold text-success" t-esc="fmtMoney(state.dashboards.inventory.potential_sale_mxn)"/></div></div>
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">Envejecimiento Prom.</div><div class="fs-4 fw-bold text-info"><t t-esc="state.dashboards.inventory.avg_age_days"/> días</div></div></div>
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">En Préstamo</div><div class="fs-4 fw-bold text-warning" t-esc="state.dashboards.inventory.active_loans"/></div></div>
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">En Hold</div><div class="fs-4 fw-bold text-primary" t-esc="state.dashboards.inventory.active_holds"/></div></div>
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">En Consignación / Memo</div><div class="fs-4 fw-bold text-info" t-esc="state.dashboards.inventory.memo_pieces"/></div></div>
+                        <div class="col-6 col-md-3"><div class="o_gem_kpi card p-3"><div class="small text-muted">Fuera de Bóveda (NS-)</div><div class="fs-4 fw-bold text-danger" t-esc="state.dashboards.inventory.vault_out"/></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TAB: INCIDENCIAS & ALERTAS ==================== -->
+            <div t-else="">
+                <div t-if="state.incidents.length === 0" class="o_gem_empty_card card p-5 text-center text-muted">
+                    <i class="fa fa-check-circle fa-2x text-success mb-2"/>
+                    <div class="fw-semibold">Sin incidencias registradas.</div>
+                </div>
+                <div t-else="" class="d-flex flex-column gap-2">
+                    <t t-foreach="state.incidents" t-as="inc" t-key="inc.id">
+                        <div class="o_gem_pos_card card p-3 d-flex flex-wrap flex-md-nowrap align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                    <strong class="font-monospace" t-esc="inc.name"/>
+                                    <span t-attf-class="badge #{sevBadgeClass(inc.severity)}" t-esc="inc.severity_label"/>
+                                    <span class="badge o_gem_lab_badge" t-esc="inc.incident_type_label"/>
+                                    <span class="small text-muted">Guía: <strong t-esc="inc.shipment_name"/></span>
+                                    <span t-if="inc.lot_name" class="small text-muted">· Pieza: <strong t-esc="inc.lot_name"/></span>
+                                </div>
+                                <div class="small" t-esc="inc.description"/>
+                                <div t-if="inc.resolution_note" class="small text-success mt-1">Resolución: <t t-esc="inc.resolution_note"/></div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span t-if="inc.state === 'resolved'" class="badge text-bg-success">Resuelta</span>
+                                <button t-else="" type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" t-on-click="() => this.resolveIncident(inc)">
+                                    <i class="fa fa-check me-1"/>Cerrar Alerta
+                                </button>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ==================== MODAL: NUEVA GUÍA ==================== -->
+            <div t-if="state.showNewShipModal" class="o_gem_backdrop" t-on-click="() => state.showNewShipModal = false">
+                <div class="o_gem_modal card shadow-lg" style="max-width: 600px;" t-on-click.stop="">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="fw-bold"><i class="fa fa-plane text-primary me-2"/>Nueva Guía de Tráfico</div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showNewShipModal = false"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="row g-2">
+                            <div class="col-6"><label class="form-label small text-muted mb-1">Paquetería</label><select class="form-select form-select-sm" t-model="state.newShip.carrier"><option value="fedex">FedEx</option><option value="dhl">DHL</option><option value="ups">UPS</option><option value="malca_amit">Malca-Amit</option><option value="brinks">Brinks</option><option value="ferrari">Ferrari Group</option></select></div>
+                            <div class="col-6"><label class="form-label small text-muted mb-1">Origen</label><select class="form-select form-select-sm" t-model="state.newShip.origin_hub"><option value="usa">USA</option><option value="india">India</option><option value="israel">Israel</option><option value="hk">Hong Kong</option><option value="europe">Europa</option><option value="mx">Nacional (MX)</option></select></div>
+                            <div class="col-6"><label class="form-label small text-muted mb-1">Tracking</label><input type="text" class="form-control form-control-sm font-monospace" t-model="state.newShip.tracking_number"/></div>
+                            <div class="col-6"><label class="form-label small text-muted mb-1">ETA Monterrey</label><input type="date" class="form-control form-control-sm" t-model="state.newShip.eta_monterrey"/></div>
+                            <div class="col-4"><label class="form-label small text-muted mb-1">TC (USD→MXN)</label><input type="number" step="0.1" class="form-control form-control-sm" t-model="state.newShip.exchange_rate"/></div>
+                            <div class="col-4"><label class="form-label small text-muted mb-1">Wire (USD)</label><input type="number" step="1" class="form-control form-control-sm" t-model="state.newShip.cost_wire_usd"/></div>
+                            <div class="col-4"><label class="form-label small text-muted mb-1">Shipping (USD)</label><input type="number" step="1" class="form-control form-control-sm" t-model="state.newShip.cost_shipping_usd"/></div>
+                            <div class="col-4"><label class="form-label small text-muted mb-1">Transporte (USD)</label><input type="number" step="1" class="form-control form-control-sm" t-model="state.newShip.cost_transport_usd"/></div>
+                            <div class="col-4"><label class="form-label small text-muted mb-1">Logística (USD)</label><input type="number" step="1" class="form-control form-control-sm" t-model="state.newShip.cost_logistics_usd"/></div>
+                            <div class="col-4"><label class="form-label small text-muted mb-1">Estrategia (USD)</label><input type="number" step="1" class="form-control form-control-sm" t-model="state.newShip.cost_strategy_usd"/></div>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2 py-2 px-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showNewShipModal = false">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-primary fw-bold" t-on-click="createShipment">Crear Guía</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== MODAL: SEPARAR GUÍA ==================== -->
+            <div t-if="state.splitShipment" class="o_gem_backdrop" t-on-click="() => state.splitShipment = null">
+                <div class="o_gem_modal card shadow-lg" style="max-width: 500px;" t-on-click.stop="">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="fw-bold"><i class="fa fa-scissors me-2"/>Separar Guía <t t-esc="state.splitShipment.name"/></div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.splitShipment = null"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="small text-muted mb-2">Selecciona las piezas que se moverán a una nueva guía:</div>
+                        <div class="d-flex flex-column gap-1 mb-3">
+                            <t t-foreach="state.splitShipment.lots" t-as="splot" t-key="splot.id">
+                                <label class="o_gem_hist_row p-2 d-flex align-items-center gap-2 small cursor-pointer">
+                                    <input type="checkbox" class="form-check-input mt-0" t-on-change="() => this.toggleSplitLot(splot.id)"/>
+                                    <strong t-esc="splot.name"/>
+                                    <span t-esc="splot.shape"/>
+                                    <span t-if="splot.cert_number" class="font-monospace text-muted">(<t t-esc="splot.cert_number"/>)</span>
+                                </label>
+                            </t>
+                        </div>
+                        <label class="form-label small text-muted mb-1">Nuevo Tracking (opcional)</label>
+                        <input type="text" class="form-control form-control-sm font-monospace" t-model="state.splitNewTracking"/>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2 py-2 px-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.splitShipment = null">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-primary fw-bold" t-on-click="confirmSplitShipment">Separar Guía</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== MODAL: NUEVA INCIDENCIA ==================== -->
+            <div t-if="state.showIncidentModal" class="o_gem_backdrop" t-on-click="() => state.showIncidentModal = false">
+                <div class="o_gem_modal card shadow-lg" style="max-width: 500px;" t-on-click.stop="">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="fw-bold"><i class="fa fa-exclamation-triangle text-warning me-2"/>Reportar Incidencia</div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showIncidentModal = false"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="row g-2">
+                            <div class="col-6"><label class="form-label small text-muted mb-1">Tipo</label><select class="form-select form-select-sm" t-model="state.newIncident.incident_type"><option value="missing_piece">Pieza Faltante</option><option value="damaged">Daño / Defecto</option><option value="wrong_cert">Certificado Incorrecto</option><option value="customs_hold">Retención Aduanal</option><option value="carrier_delay">Retraso Paquetería</option><option value="other">Otro</option></select></div>
+                            <div class="col-6"><label class="form-label small text-muted mb-1">Severidad</label><select class="form-select form-select-sm" t-model="state.newIncident.severity"><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option><option value="critical">Crítica</option></select></div>
+                            <div class="col-12"><label class="form-label small text-muted mb-1">Descripción *</label><textarea rows="3" class="form-control form-control-sm" placeholder="Detalla qué ocurrió con la guía o pieza..." t-model="state.newIncident.description"/></div>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2 py-2 px-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showIncidentModal = false">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-warning fw-bold" t-on-click="createIncident">Guardar Incidencia</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== MODAL: NUEVO PRÉSTAMO A CLIENTE ==================== -->
+            <div t-if="state.showLoanModal" class="o_gem_backdrop" t-on-click="() => state.showLoanModal = false">
+                <div class="o_gem_modal card shadow-lg" style="max-width: 540px;" t-on-click.stop="">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="fw-bold"><i class="fa fa-handshake-o text-primary me-2"/>Nuevo Préstamo a Cliente</div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showLoanModal = false"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="alert alert-info py-2 px-3 small mb-3">
+                            <i class="fa fa-lock me-1"/><strong>Regla de Custodia:</strong> Sale únicamente la pieza física; el certificado permanece retenido en bóveda.
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1">Pieza (Folio / Certificado) *</label>
+                            <input type="text" class="form-control form-control-sm" placeholder="Clic o escribe folio / certificado..." t-att-value="state.lotQuery" t-on-focus="onLoanLotFocus" t-on-input="onLoanLotInput"/>
+                            <div t-if="state.selectedLoanLot" class="small text-success mt-1">
+                                <i class="fa fa-check-circle me-1"/><strong t-esc="state.selectedLoanLot.name"/>
+                                <span t-if="state.selectedLoanLot.cert_number"> · <t t-esc="state.selectedLoanLot.cert_number"/></span>
+                            </div>
+                            <div t-if="state.lotResults.length &gt; 0 &amp;&amp; !state.selectedLoanLot" class="o_gem_partner_list list-group mt-1" style="max-height: 145px; overflow-y: auto;">
+                                <t t-foreach="state.lotResults" t-as="lotopt" t-key="lotopt.id">
+                                    <button type="button" class="list-group-item list-group-item-action py-1 px-2 small" t-on-click="() => this.selectLoanLot(lotopt)">
+                                        <strong t-esc="lotopt.name"/> <span t-if="lotopt.cert_number" class="text-muted">· <t t-esc="lotopt.cert_number"/></span> <span class="text-muted">(<t t-esc="lotopt.shape"/> <t t-esc="lotopt.carat"/>ct)</span>
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1">Cliente *</label>
+                            <input type="text" class="form-control form-control-sm" placeholder="Clic o escribe nombre del cliente..." t-att-value="state.partnerQuery" t-on-focus="onLoanPartnerFocus" t-on-input="onLoanPartnerInput"/>
+                            <div t-if="state.selectedLoanPartner" class="small text-success mt-1">
+                                <i class="fa fa-check-circle me-1"/><strong t-esc="state.selectedLoanPartner.name"/>
+                            </div>
+                            <div t-if="state.partnerResults.length &gt; 0 &amp;&amp; !state.selectedLoanPartner" class="o_gem_partner_list list-group mt-1" style="max-height: 145px; overflow-y: auto;">
+                                <t t-foreach="state.partnerResults" t-as="popt" t-key="popt.id">
+                                    <button type="button" class="list-group-item list-group-item-action py-1 px-2 small" t-on-click="() => this.selectLoanPartner(popt)" t-esc="popt.name"/>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1">Vendedora Solicitante</label>
+                            <input type="text" class="form-control form-control-sm" placeholder="Clic o escribe nombre de vendedora..." t-att-value="state.loanUserQuery" t-on-focus="onLoanUserFocus" t-on-input="onLoanUserInput"/>
+                            <div t-if="state.selectedLoanUser" class="small text-success mt-1">
+                                <i class="fa fa-check-circle me-1"/><strong t-esc="state.selectedLoanUser.name"/>
+                            </div>
+                            <div t-if="state.loanUserResults.length &gt; 0 &amp;&amp; !state.selectedLoanUser" class="o_gem_partner_list list-group mt-1" style="max-height: 145px; overflow-y: auto;">
+                                <t t-foreach="state.loanUserResults" t-as="uopt" t-key="uopt.id">
+                                    <button type="button" class="list-group-item list-group-item-action py-1 px-2 small" t-on-click="() => this.selectLoanUser(uopt)" t-esc="uopt.name"/>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small text-muted mb-1">Ubicación Certificado</label>
+                                <input type="text" class="form-control form-control-sm" t-model="state.newLoan.certificate_vault_location"/>
+                            </div>
+                            <div class="col-3">
+                                <label class="form-label small text-muted mb-1">Alerta (días)</label>
+                                <input type="number" class="form-control form-control-sm" t-model="state.newLoan.alert_warn_days"/>
+                            </div>
+                            <div class="col-3">
+                                <label class="form-label small text-muted mb-1">Crítico (días)</label>
+                                <input type="number" class="form-control form-control-sm" t-model="state.newLoan.alert_danger_days"/>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1">Notas</label>
+                            <textarea rows="2" class="form-control form-control-sm" placeholder="Comentarios de entrega o cliente..." t-model="state.newLoan.notes"/>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="loanAuthNow" t-model="state.newLoan.authorize_now"/>
+                            <label class="form-check-label small" for="loanAuthNow">Validar salida por Seguridad de inmediato</label>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2 py-2 px-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showLoanModal = false">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-primary fw-bold" t-on-click="createLoan">Registrar Préstamo</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== MODAL: NUEVO ENVÍO A CLIENTE ==================== -->
+            <div t-if="state.showOutboundModal" class="o_gem_backdrop" t-on-click="() => state.showOutboundModal = false">
+                <div class="o_gem_modal card shadow-lg" style="max-width: 540px;" t-on-click.stop="">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="fw-bold"><i class="fa fa-paper-plane text-primary me-2"/>Nuevo Envío a Cliente</div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showOutboundModal = false"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1">Orden de Venta (opcional — prellena cliente)</label>
+                            <input type="text" class="form-control form-control-sm" placeholder="Buscar S00..." t-att-value="state.obSoQuery" t-on-focus="onObSoFocus" t-on-input="onObSoInput"/>
+                            <div t-if="state.obSoResults.length &gt; 0 &amp;&amp; !state.selectedObSo" class="o_gem_partner_list list-group mt-1" style="max-height: 130px; overflow-y: auto;">
+                                <t t-foreach="state.obSoResults" t-as="soopt" t-key="soopt.id">
+                                    <button type="button" class="list-group-item list-group-item-action py-1 px-2 small" t-on-click="() => this.selectObSo(soopt)">
+                                        <strong t-esc="soopt.name"/> · <span t-esc="soopt.partner_name"/>
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1">Cliente *</label>
+                            <input type="text" class="form-control form-control-sm" placeholder="Buscar cliente..." t-att-value="state.obPartnerQuery" t-on-focus="onObPartnerFocus" t-on-input="onObPartnerInput"/>
+                            <div t-if="state.selectedObPartner" class="small text-success mt-1"><i class="fa fa-check-circle me-1"/><strong t-esc="state.selectedObPartner.name"/></div>
+                            <div t-if="state.obPartnerResults.length &gt; 0 &amp;&amp; !state.selectedObPartner" class="o_gem_partner_list list-group mt-1" style="max-height: 130px; overflow-y: auto;">
+                                <t t-foreach="state.obPartnerResults" t-as="obpopt" t-key="obpopt.id">
+                                    <button type="button" class="list-group-item list-group-item-action py-1 px-2 small" t-on-click="() => this.selectObPartner(obpopt)" t-esc="obpopt.name"/>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small text-muted mb-1">Paquetería</label><select class="form-select form-select-sm" t-model="state.newOutbound.carrier"><option value="fedex">FedEx</option><option value="ups">UPS</option><option value="dhl">DHL</option><option value="estafeta">Estafeta</option><option value="malca_amit">Malca-Amit</option><option value="mensajeria">Mensajería Local</option><option value="entrega_oficina">Entrega en Oficina</option></select></div>
+                            <div class="col-6"><label class="form-label small text-muted mb-1">Guía / Tracking</label><input type="text" class="form-control form-control-sm font-monospace" t-model="state.newOutbound.tracking_number"/></div>
+                            <div class="col-4"><label class="form-label small text-muted mb-1">Costo Envío (MXN)</label><input type="number" class="form-control form-control-sm" t-model="state.newOutbound.shipping_cost_mxn"/></div>
+                            <div class="col-4"><label class="form-label small text-muted mb-1">Valor Asegurado</label><input type="number" class="form-control form-control-sm" t-model="state.newOutbound.insured_value_mxn"/></div>
+                            <div class="col-4"><label class="form-label small text-muted mb-1">Ciudad Destino</label><input type="text" class="form-control form-control-sm" t-model="state.newOutbound.destination_city"/></div>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="obShipNow" t-model="state.newOutbound.ship_now"/>
+                            <label class="form-check-label small" for="obShipNow">Marcar como Enviado de inmediato</label>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2 py-2 px-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showOutboundModal = false">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-primary fw-bold" t-on-click="createOutboundShipment">Guardar Envío</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== MODAL: SALIDA SEGURIDAD BÓVEDA (NS-) ==================== -->
+            <div t-if="state.showVaultModal" class="o_gem_backdrop" t-on-click="() => state.showVaultModal = false">
+                <div class="o_gem_modal card shadow-lg" style="max-width: 540px;" t-on-click.stop="">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="fw-bold"><i class="fa fa-shield text-primary me-2"/>Salida de Bóveda (Seguridad)</div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showVaultModal = false"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1">Motivo *</label>
+                            <select class="form-select form-select-sm" t-model="state.newVaultMov.reason">
+                                <option value="show_client">Mostrar a Cliente (Oficina)</option>
+                                <option value="workshop">Envío a Taller</option>
+                                <option value="lab">Laboratorio / Certificado</option>
+                                <option value="branch">Traspaso Sucursal</option>
+                                <option value="photo">Sesión Foto / Video</option>
+                                <option value="other">Otro</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1">Persona que Retira (Usuario Odoo) *</label>
+                            <input type="text" class="form-control form-control-sm" placeholder="Buscar usuario / vendedora..." t-att-value="state.vaultUserQuery" t-on-focus="onVaultUserFocus" t-on-input="onVaultUserInput"/>
+                            <div t-if="state.selectedVaultUser" class="small text-success mt-1"><i class="fa fa-check-circle me-1"/><strong t-esc="state.selectedVaultUser.name"/></div>
+                            <div t-if="state.vaultUserResults.length &gt; 0 &amp;&amp; !state.selectedVaultUser" class="o_gem_partner_list list-group mt-1" style="max-height: 130px; overflow-y: auto;">
+                                <t t-foreach="state.vaultUserResults" t-as="vuopt" t-key="vuopt.id">
+                                    <button type="button" class="list-group-item list-group-item-action py-1 px-2 small" t-on-click="() => this.selectVaultUser(vuopt)" t-esc="vuopt.name"/>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1">Piezas a Retirar (Multi-selección) *</label>
+                            <input type="text" class="form-control form-control-sm" placeholder="Escanear o buscar folio / certificado..." t-att-value="state.vaultLotQuery" t-on-focus="onVaultLotFocus" t-on-input="onVaultLotInput"/>
+                            <div t-if="state.selectedVaultLots.length &gt; 0" class="d-flex flex-wrap gap-1 mt-2">
+                                <t t-foreach="state.selectedVaultLots" t-as="svl" t-key="svl.id">
+                                    <span class="badge text-bg-primary d-inline-flex align-items-center gap-1">
+                                        <t t-esc="svl.name"/>
+                                        <i class="fa fa-times cursor-pointer" t-on-click="() => this.removeVaultLot(svl.id)"/>
+                                    </span>
+                                </t>
+                            </div>
+                            <div t-if="state.vaultLotResults.length &gt; 0" class="o_gem_partner_list list-group mt-1" style="max-height: 130px; overflow-y: auto;">
+                                <t t-foreach="state.vaultLotResults" t-as="vlopt" t-key="vlopt.id">
+                                    <button type="button" class="list-group-item list-group-item-action py-1 px-2 small" t-on-click="() => this.addVaultLot(vlopt)">
+                                        <strong t-esc="vlopt.name"/> <span t-if="vlopt.cert_number" class="text-muted">· <t t-esc="vlopt.cert_number"/></span>
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label small text-muted mb-1">Observaciones</label>
+                            <textarea rows="2" class="form-control form-control-sm" t-model="state.newVaultMov.notes"/>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2 py-2 px-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showVaultModal = false">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-primary fw-bold" t-on-click="createVaultMovement">Registrar Salida</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== MODAL: NUEVO PEDIMENTO SAT ==================== -->
+            <div t-if="state.showPedimentoModal" class="o_gem_backdrop" t-on-click="() => state.showPedimentoModal = false">
+                <div class="o_gem_modal card shadow-lg" style="max-width: 520px;" t-on-click.stop="">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="fw-bold"><i class="fa fa-university text-primary me-2"/>Nuevo Pedimento SAT</div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showPedimentoModal = false"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="row g-2">
+                            <div class="col-7"><label class="form-label small text-muted mb-1">Número Pedimento SAT *</label><input type="text" class="form-control form-control-sm font-monospace" placeholder="Ej. 26 40 3120 6001234" t-model="state.newPedimento.name"/></div>
+                            <div class="col-5"><label class="form-label small text-muted mb-1">Aduana</label><input type="text" class="form-control form-control-sm" t-model="state.newPedimento.customs_office"/></div>
+                            <div class="col-12">
+                                <label class="form-label small text-muted mb-1">Guía de Tráfico Ligada</label>
+                                <select class="form-select form-select-sm" t-model="state.newPedimento.shipment_id">
+                                    <option value="">Sin guía específica</option>
+                                    <t t-foreach="state.shipments" t-as="psh" t-key="psh.id">
+                                        <option t-att-value="psh.id" t-esc="psh.name"/>
+                                    </t>
+                                </select>
+                            </div>
+                            <div class="col-3"><label class="form-label small text-muted mb-1">IGI (MXN)</label><input type="number" class="form-control form-control-sm" t-model="state.newPedimento.igi_amount_mxn"/></div>
+                            <div class="col-3"><label class="form-label small text-muted mb-1">IVA (MXN)</label><input type="number" class="form-control form-control-sm" t-model="state.newPedimento.iva_amount_mxn"/></div>
+                            <div class="col-3"><label class="form-label small text-muted mb-1">DTA (MXN)</label><input type="number" class="form-control form-control-sm" t-model="state.newPedimento.dta_amount_mxn"/></div>
+                            <div class="col-3"><label class="form-label small text-muted mb-1">Honorarios</label><input type="number" class="form-control form-control-sm" t-model="state.newPedimento.broker_fee_mxn"/></div>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2 py-2 px-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showPedimentoModal = false">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-primary fw-bold" t-on-click="createPedimento">Guardar Pedimento</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== MODAL: ASIGNAR TRACKING DESDE FACTURA (2.2-03) ==================== -->
+            <div t-if="state.assignBill" class="o_gem_backdrop" t-on-click="() => state.assignBill = null">
+                <div class="o_gem_modal card shadow-lg" style="max-width: 520px;" t-on-click.stop="">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="fw-bold"><i class="fa fa-link text-primary me-2"/>Asignar Tracking · <t t-esc="state.assignBill.ref"/></div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.assignBill = null"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="small text-muted mb-2">Proveedor: <strong t-esc="state.assignBill.partner_name"/> · <t t-esc="state.assignBill.item_count"/> pieza(s)</div>
+                        <div class="row g-2">
+                            <div class="col-6"><label class="form-label small text-muted mb-1">Paquetería</label><select class="form-select form-select-sm" t-model="state.assignForm.carrier"><option value="fedex">FedEx</option><option value="ups">UPS</option><option value="dhl">DHL</option><option value="malca_amit">Malca-Amit</option><option value="other">Otra</option></select></div>
+                            <div class="col-6"><label class="form-label small text-muted mb-1">Origen / Plantilla</label><select class="form-select form-select-sm" t-model="state.assignForm.origin_type"><option value="usa_laredo">USA PO Box Laredo ($10)</option><option value="usa_formal">USA Formal (DICEX)</option><option value="india_formal">India Formal (DICEX)</option></select></div>
+                            <div class="col-12"><label class="form-label small text-muted mb-1">Número de Tracking (opcional)</label><input type="text" class="form-control form-control-sm font-monospace" placeholder="Déjalo vacío si el proveedor no dio tracking" t-model="state.assignForm.tracking_number"/></div>
+                            <div class="col-6"><label class="form-label small text-muted mb-1">ETA Laredo</label><input type="date" class="form-control form-control-sm" t-model="state.assignForm.eta_laredo"/></div>
+                            <div class="col-6"><label class="form-label small text-muted mb-1">ETA Monterrey (auto si se deja vacío)</label><input type="date" class="form-control form-control-sm" t-model="state.assignForm.eta_monterrey"/></div>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2 py-2 px-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.assignBill = null">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-primary fw-bold" t-on-click="confirmAssignBillTracking">Asignar y Pasar a En Tránsito</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== MODAL: RECIBIR GUÍA EN MTY (OK / INCIDENCIA, 2.6-01) ==================== -->
+            <div t-if="state.receiveGuide" class="o_gem_backdrop" t-on-click="() => state.receiveGuide = null">
+                <div class="o_gem_modal card shadow-lg" style="max-width: 620px;" t-on-click.stop="">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="fw-bold"><i class="fa fa-check-square-o text-success me-2"/>Recibir Guía en MTY · <t t-esc="state.receiveGuide.name"/></div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.receiveGuide = null"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="card-body p-3" style="max-height: 60vh; overflow-y: auto;">
+                        <div class="small text-muted mb-2">Marca cada pieza como OK o Incidencia. Las piezas de Didiamant/Bornmiine generarán automáticamente entrega interna a Vale.</div>
+                        <div class="d-flex flex-column gap-2">
+                            <t t-foreach="state.receiveGuide.lots" t-as="rlt" t-key="rlt.id">
+                                <div class="o_gem_hist_row p-2 d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+                                    <div>
+                                        <strong class="font-monospace" t-esc="rlt.name"/>
+                                        <span class="badge o_gem_lab_badge ms-1" t-esc="rlt.sister_company"/>
+                                        <div class="text-muted"><t t-esc="rlt.description"/> <span t-if="rlt.cert_number">· Cert: <t t-esc="rlt.cert_number"/></span></div>
+                                    </div>
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" t-attf-class="btn #{state.receiveItems[rlt.id].status === 'ok' ? 'btn-success' : 'btn-outline-success'}" t-on-click="() => state.receiveItems[rlt.id].status = 'ok'">✓ OK</button>
+                                        <button type="button" t-attf-class="btn #{state.receiveItems[rlt.id].status === 'incident' ? 'btn-danger' : 'btn-outline-danger'}" t-on-click="() => state.receiveItems[rlt.id].status = 'incident'">⚠ Incidencia</button>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2 py-2 px-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.receiveGuide = null">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-success fw-bold" t-on-click="confirmReceiveGuideBatch">Confirmar Recepción MTY</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,72 @@
+// Fotos del folio: solo el administrador ve la "×" para quitar una foto.
+// (El candado real está en el servidor; esto evita que la usuaria la pulse por error.)
+.o_folio_photos_locked .o_attachment_delete {
+    display: none !important;
+}
+// Miniaturas de la sección Fotos: clic = vista previa (no descarga).
+.o_folio_photo_img {
+    width: 120px;
+    height: 120px;
+    object-fit: cover;
+    cursor: zoom-in;
+}
+// Vista previa de la pieza en las tarjetas del tablero.
+.o_folio_cover {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+}
+// Catálogo de diseños: foto grande arriba de la tarjeta.
+.o_folio_catalog_img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    display: block;
+}
+// Tarjeta compacta del tablero (muchos folios por columna).
+.o_folio_cover_sm {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+}
+.o_folio_card_tags .o_tag {
+    font-size: 0.75rem;
+}
+// Catálogo de diseños: todas las tarjetas del mismo alto.
+.o_folio_catalog_card {
+    overflow: hidden;
+}
+.o_folio_catalog_tags {
+    height: 1.6rem;          // un renglón de etiquetas; las que no caben no se ven
+    overflow: hidden;
+}
+.o_folio_catalog_desc {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-height: 1.4;
+    height: calc(4 * 1.4em); // siempre 4 renglones de alto, aunque la descripción sea corta
+    overflow: hidden;
+    white-space: pre-line;
+}
+
+// Contador en vivo de la descripción
+.o_field_folio_counted_text {
+    width: 100%;
+}
+.o_counted_text_bar {
+    height: .5rem;
+}
+
+// Marcas de la columna A del Drive de Taller (mismos colores que usa Karen).
+.o_folio_mark { font-weight: 700; letter-spacing: .02em; }
+.o_folio_mark_semi { --o-folio-mark: #fde047; --o-folio-mark-text: #3f3300; }
+.o_folio_mark_ext { --o-folio-mark: #3b82f6; --o-folio-mark-text: #fff; }
+.o_folio_mark_gold { --o-folio-mark: #16a34a; --o-folio-mark-text: #fff; }
+.o_folio_mark_engr { --o-folio-mark: #f97316; --o-folio-mark-text: #fff; }
+.badge.o_folio_mark { background: var(--o-folio-mark); color: var(--o-folio-mark-text); }
+.o_folio_mark_check {
+    display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .5rem .1rem .25rem;
+    border-left: .35rem solid var(--o-folio-mark); border-radius: .25rem;
+    .o_field_widget { width: auto; }
+}

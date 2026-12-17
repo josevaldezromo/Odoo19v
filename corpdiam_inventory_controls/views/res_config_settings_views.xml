@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_corpdiam_inventory_controls" model="ir.ui.view">
+        <field name="name">res.config.settings.corpdiam.inventory.controls</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='stock']" position="inside">
+                <block title="Controles de Inventario, Entregas y Consignación (CorpDiam)"
+                       name="corpdiam_inventory_controls"
+                       groups="base.group_system">
+                    <setting id="inventory_controls_companies"
+                             string="Empresas con Controles de Inventario activos"
+                             help="Activa los controles de entrega (cotejo, guía y liquidación), ciclo completo de consignación y aviso de stock negativo únicamente para las empresas seleccionadas.">
+                        <field name="inventory_controls_company_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_open': True}"/>
+                    </setting>
+
+                    <setting id="inventory_delivery_controls_setting" company_dependent="1"
+                             invisible="company_id not in inventory_controls_company_ids"
+                             string="Control de Entregas (Cotejo, Guía/Costo y Liquidación)"
+                             help="Exige cotejo de certificado con grabado, liquidación al 100% en entregas en cita o guía/costo real en envíos por paquetería.">
+                        <field name="inventory_delivery_controls_enabled"/>
+                    </setting>
+
+                    <setting id="inventory_consignment_setting" company_dependent="1"
+                             invisible="company_id not in inventory_controls_company_ids"
+                             string="Ciclo de Consignación y Plazos"
+                             help="Configura la activación del ciclo de consignación, el plazo por defecto y los días previos para el estado 'Por vencer'.">
+                        <div class="content-group">
+                            <div>
+                                <field name="inventory_consignment_enabled"/>
+                                <label for="inventory_consignment_enabled" class="ms-2"/>
+                            </div>
+                            <div class="mt8" invisible="not inventory_consignment_enabled">
+                                <label for="inventory_consignment_default_days" class="me-2"/>
+                                <field name="inventory_consignment_default_days"/>
+                            </div>
+                            <div class="mt8" invisible="not inventory_consignment_enabled">
+                                <label for="inventory_consignment_warning_days" class="me-2"/>
+                                <field name="inventory_consignment_warning_days"/>
+                            </div>
+                            <div class="mt8" invisible="not inventory_consignment_enabled">
+                                <label for="inventory_consignment_notify_group_ids"/>
+                                <field name="inventory_consignment_notify_group_ids" widget="many2many_tags"
+                                       options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8" invisible="not inventory_consignment_enabled">
+                                <label for="inventory_consignment_notify_user_ids"/>
+                                <field name="inventory_consignment_notify_user_ids" widget="many2many_tags"
+                                       options="{'no_create': True}"/>
+                            </div>
+                        </div>
+                    </setting>
+
+                    <setting id="inventory_negative_stock_setting" company_dependent="1"
+                             invisible="company_id not in inventory_controls_company_ids"
+                             string="Aviso de Stock Negativo"
+                             help="Notifica a los grupos y usuarios configurados cuando una existencia interna de un producto activo cruza de &gt;= 0 a &lt; 0.">
+                        <div class="content-group">
+                            <div>
+                                <field name="inventory_negative_stock_alert"/>
+                                <label for="inventory_negative_stock_alert" class="ms-2"/>
+                            </div>
+                            <div class="mt8" invisible="not inventory_negative_stock_alert">
+                                <label for="inventory_negative_stock_mail_template_id" class="me-2"/>
+                                <field name="inventory_negative_stock_mail_template_id"/>
+                            </div>
+                            <div class="mt8" invisible="not inventory_negative_stock_alert">
+                                <label for="inventory_negative_stock_notify_group_ids"/>
+                                <field name="inventory_negative_stock_notify_group_ids" widget="many2many_tags"
+                                       options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8" invisible="not inventory_negative_stock_alert">
+                                <label for="inventory_negative_stock_notify_user_ids"/>
+                                <field name="inventory_negative_stock_notify_user_ids" widget="many2many_tags"
+                                       options="{'no_create': True}"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

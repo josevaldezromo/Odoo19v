@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_mkt_dashboard_action" model="ir.actions.client">
+        <field name="name">Marketing y ventas</field>
+        <field name="tag">corpdiam_crm_marketing_dashboard.dashboard</field>
+    </record>
+    <menuitem id="crm_menu_mkt_dashboard" name="Tablero" parent="corpdiam_crm_marketing.crm_menu_mkt"
+              action="crm_mkt_dashboard_action" sequence="0" groups="corpdiam_crm_marketing.group_crm_mkt_manager"/>
+    <menuitem id="crm_menu_mkt_raw" name="Contactos (datos en crudo)" parent="corpdiam_crm_marketing.crm_menu_mkt"
+              action="crm_lead_action_mkt_raw" sequence="3" groups="corpdiam_crm_marketing.group_crm_mkt_manager"/>
+    <menuitem id="crm_menu_mkt_month_results" name="Pauta y resultados por mes" parent="corpdiam_crm_marketing.crm_menu_mkt"
+              action="crm_mkt_month_action" sequence="4" groups="corpdiam_crm_marketing.group_crm_mkt_manager"/>
+</odoo>

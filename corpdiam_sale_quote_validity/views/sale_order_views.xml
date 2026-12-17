@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_quote_validity" model="ir.ui.view">
+        <field name="name">sale.order.form.quote.validity</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="price_expired" invisible="1"/>
+                <field name="price_validity_applies" invisible="1"/>
+                <field name="can_adjust_price" invisible="1"/>
+                <button name="action_open_price_review" type="object" string="Ajustar precios"
+                        icon="fa-diamond" class="btn-primary btn-lg"
+                        invisible="not can_adjust_price or not price_expired"/>
+                <button name="action_open_price_review" type="object" string="Ajustar precios"
+                        icon="fa-diamond" class="btn-secondary"
+                        invisible="not can_adjust_price or price_expired or not price_validity_applies"/>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger fs-5 mb-0 rounded-0 text-center" role="alert" invisible="not price_expired">
+                    <i class="fa fa-exclamation-triangle me-2" title="Vencida"/>
+                    <strong>Precio vencido</strong> desde el <field name="price_valid_until" readonly="1" class="fw-bold"/>.
+                    <span invisible="can_adjust_price">Taller debe revisar el precio antes de confirmar: ya aparece en su lista «Precios por revisar».</span>
+                    <span invisible="not can_adjust_price">Pulsa «Ajustar precios» antes de confirmar.</span>
+                </div>
+                <div class="alert alert-success fs-5 mb-0 rounded-0 text-center" role="status"
+                     invisible="price_expired or not price_validity_applies">
+                    <i class="fa fa-clock-o me-2" title="Vigente"/>
+                    Precio vigente hasta el <field name="price_valid_until" readonly="1" class="fw-bold"/>
+                </div>
+                <div class="alert alert-warning mb-0 rounded-0 text-center" role="status"
+                     invisible="not price_override_by or state not in ('draft', 'sent')">
+                    Precio vencido autorizado por <field name="price_override_by" readonly="1" options="{'no_open': True}"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='validity_date']" position="after">
+                <field name="price_valid_until" invisible="not price_validity_applies"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_quotation_tree_quote_validity" model="ir.ui.view">
+        <field name="name">sale.order.list.quote.validity</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_quotation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="price_valid_until" optional="show" widget="remaining_days"
+                       invisible="state not in ('draft', 'sent')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

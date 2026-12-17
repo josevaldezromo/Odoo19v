@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_client_price_wizard_view_form" model="ir.ui.view">
+        <field name="name">workshop.client.price.wizard.form</field>
+        <field name="model">workshop.client.price.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Precio para mi cliente">
+                <field name="order_id" invisible="1" force_save="1"/>
+                <field name="currency_id" invisible="1"/>
+                <div class="o_cd_notice alert alert-info fs-6" role="status">
+                    <i class="fa fa-info-circle me-1" title="Cómo funciona"/>
+                    El <b>precio de Taller</b> es lo que Taller le cobra a tu empresa. Escribe el
+                    <b>precio para tu cliente</b>: abajo ves cuánto ganas. Si queda en rojo, es menos que el precio de Taller.
+                </div>
+                <field name="line_ids" nolabel="1" class="o_client_price_lines">
+                    <list editable="bottom" create="0" delete="0" decoration-danger="below_cost">
+                        <field name="currency_id" column_invisible="1"/>
+                        <field name="below_cost" column_invisible="1"/>
+                        <field name="sale_line_id" column_invisible="1" force_save="1"/>
+                        <field name="image" widget="image" options="{'size': [48, 48]}" readonly="1" string=" "/>
+                        <field name="product_name" readonly="1" class="fw-semibold"/>
+                        <field name="quantity" readonly="1" optional="hide"/>
+                        <field name="workshop_cost" readonly="1"/>
+                        <field name="client_price" class="fw-bold fs-5 text-primary" required="1"/>
+                        <field name="margin" decoration-success="margin &gt; 0" decoration-danger="margin &lt; 0"/>
+                        <field name="margin_percent" decoration-success="margin_percent &gt; 0"
+                               decoration-danger="margin_percent &lt; 0"/>
+                    </list>
+                </field>
+                <div class="d-flex justify-content-end gap-4 fs-5 mt-2">
+                    <div>Taller: <field name="amount_workshop" class="d-inline fw-bold"/></div>
+                    <div>Cliente: <field name="amount_client" class="d-inline fw-bold text-primary"/></div>
+                    <div>Ganas: <field name="amount_margin" class="d-inline fw-bold"
+                                       decoration-success="amount_margin &gt; 0" decoration-danger="amount_margin &lt; 0"/></div>
+                </div>
+                <footer>
+                    <button name="action_apply" type="object" string="Guardar precios" icon="fa-check"
+                            class="btn-primary"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

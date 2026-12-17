@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_lead_search_inherit_corpdiam_pct" model="ir.ui.view">
+        <field name="name">crm.lead.search.corpdiam.purchase.crm.tracking</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_opportunities_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='activities_overdue']" position="after">
+                <filter string="Cotización Enviada + Actividades atrasadas"
+                        name="cotizacion_enviada_overdue"
+                        domain="[('stage_id.name', '=', 'Cotización Enviada'), ('activity_date_deadline', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

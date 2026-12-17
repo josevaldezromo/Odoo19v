@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Cotizaciones y precios: costeo con «Costos-*» en lugar del «Costo real» a mano. -->
+    <record id="workshop_quote_request_view_form_costing" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.costing</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_close_cost']" position="before">
+                <field name="costing_enabled" invisible="1"/>
+                <button name="action_compute_costing" type="object" icon="fa-calculator"
+                        string="Calcular costeo" class="btn-primary"
+                        invisible="not costing_enabled or not can_price or state != 'accepted' or costing_date"
+                        groups="corpdiam_sale_quote_validity.group_quote_price"/>
+                <button name="action_compute_costing" type="object" icon="fa-refresh"
+                        string="Recalcular costeo" class="btn-secondary"
+                        invisible="not costing_enabled or not can_price or state != 'accepted' or not costing_date"
+                        groups="corpdiam_sale_quote_validity.group_quote_price"
+                        confirm="Se vuelven a poner los conceptos automáticos (lo que agregaste a mano en la venta se queda). ¿Recalcular?"/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_close_cost']" position="attributes">
+                <attribute name="string">Cerrar costo y facturar</attribute>
+                <attribute name="confirm">Se confirma la venta de Taller con el costeo, la compra queda en la empresa y la factura en borrador para Administración. ¿Cerrar?</attribute>
+            </xpath>
+            <xpath expr="//page[@name='final_cost']" position="attributes">
+                <attribute name="invisible">costing_enabled or state not in ('accepted', 'closed')</attribute>
+            </xpath>
+            <xpath expr="//page[@name='final_cost']" position="before">
+                <page string="Costeo" name="costing" invisible="not costing_enabled or state not in ('accepted', 'closed')"
+                      groups="corpdiam_sale_quote_validity.group_quote_price">
+                    <field name="costing_date" invisible="1"/>
+                    <div class="o_cd_notice alert alert-info fs-5" role="status" invisible="costing_date">
+                        <i class="fa fa-info-circle me-2" title="Costeo"/>
+                        El costeo se arma solo cuando la pieza pasa <b>Control de calidad</b> (o pulsa «Calcular costeo»).
+                    </div>
+                    <div class="o_cd_notice alert alert-success fs-5" role="status" invisible="not costing_date or state != 'accepted'">
+                        <i class="fa fa-check-circle me-2" title="Listo"/>
+                        Revisa los conceptos. Para cambiar cantidades o precios, o agregar otro (melees, adicionales…),
+                        abre la <b>Venta de Taller</b>. Se cierra cuando la pieza está lista para entregar.
+                    </div>
+                    <div class="card border-primary mb-3" invisible="not costing_date">
+                        <div class="card-body">
+                            <h4 class="card-title"><i class="fa fa-sliders me-2" title="Ajuste"/>Ajuste rápido</h4>
+                            <p class="text-muted mb-2">Lo que más se reajusta. Al guardar se cambia solo en la venta de Taller.</p>
+                            <div class="d-flex flex-wrap gap-4 align-items-end">
+                                <div>
+                                    <label for="costing_labor" class="fw-bold d-block"/>
+                                    <field name="costing_labor" class="fs-4" readonly="state != 'accepted'"/>
+                                </div>
+                                <div>
+                                    <label for="costing_profit" class="fw-bold d-block"/>
+                                    <field name="costing_profit" class="fs-4" readonly="state != 'accepted'"/>
+                                </div>
+                                <div class="text-muted">
+                                    = <field name="costing_profit_percent" class="d-inline fw-bold"/> % sobre el costo
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <field name="costing_summary" nolabel="1" invisible="not costing_date"/>
+                    <group invisible="not costing_date">
+                        <group>
+                            <field name="costing_total" class="fs-3 fw-bold text-success"/>
+                            <field name="workshop_price" string="Cotizado"/>
+                            <field name="costing_difference" decoration-danger="costing_difference &gt; 0"
+                                   decoration-success="costing_difference &lt; 0"/>
+                        </group>
+                        <group>
+                            <field name="costing_by"/>
+                            <field name="costing_date" readonly="1"/>
+                            <field name="final_note" string="Nota del costeo" readonly="state != 'accepted'"
+                                   placeholder="Por qué cambió: más oro, más melees, retrabajo…"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

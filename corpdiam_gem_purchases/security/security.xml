@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_corpdiam_purchases_buyer" model="res.groups">
+        <field name="name">Compras Gemas / Comprador</field>
+        <field name="implied_ids" eval="[(4, ref('corpdiam_gem_vault.group_gem_vault_manager'))]"/>
+    </record>
+
+    <record id="group_corpdiam_purchases_manager" model="res.groups">
+        <field name="name">Compras Gemas / Manager</field>
+        <field name="implied_ids" eval="[(4, ref('corpdiam_gem_purchases.group_corpdiam_purchases_buyer'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+</odoo>

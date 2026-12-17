@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_workshop_vault" model="ir.ui.view">
+        <field name="name">res.config.settings.workshop.vault</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.res_config_settings_view_form_workshop_quote"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='workshop_material_review_enabled']" position="after">
+                <setting id="workshop_vault_enabled" company_dependent="1"
+                         help="«Piedras del sobre» se abre con las piedras vendidas del Catálogo; el corte sale de la forma y las piedras se nombran con quilates, forma, nat/lab y certificado.">
+                    <field name="workshop_vault_enabled"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

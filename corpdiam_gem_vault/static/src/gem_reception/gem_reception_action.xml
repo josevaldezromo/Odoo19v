@@ -1,0 +1,692 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_gem_vault.GemReceptionAction">
+        <div class="o_gem_pos_root bg-view text-body h-100 overflow-auto p-3 p-md-4 position-relative">
+            <!-- Header -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                    <div class="small text-uppercase fw-semibold text-muted" style="letter-spacing: 0.1em;">Logística &amp; Bóveda</div>
+                    <h2 class="o_gem_title m-0 fw-bold d-flex align-items-center gap-2">
+                        <i class="fa fa-truck text-primary"/>
+                        <span>Centro de Logística &amp; Bóveda</span>
+                    </h2>
+                    <div class="o_gem_subtitle small">
+                        Recepción de Órdenes de Compra de Compras · Entregas a Clientes · Escáner POS &amp; Etiquetas QR
+                    </div>
+                </div>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    <div class="btn-group btn-group-sm">
+                        <button type="button"
+                                t-attf-class="btn #{state.activeTab === 'incoming_pos' ? 'btn-primary fw-bold' : 'btn-outline-secondary'}"
+                                t-on-click="() => this.setActiveTab('incoming_pos')">
+                            <i class="fa fa-download me-1"/>1. Por Recibir (OCs)
+                            <span t-if="state.incomingPos.length &gt; 0" class="badge text-bg-warning ms-1" t-esc="state.incomingPos.length"/>
+                        </button>
+                        <button type="button"
+                                t-attf-class="btn #{state.activeTab === 'deliveries' ? 'btn-primary fw-bold' : 'btn-outline-secondary'}"
+                                t-on-click="() => this.setActiveTab('deliveries')">
+                            <i class="fa fa-truck me-1"/>2. Por Entregar (Ventas)
+                            <span t-if="state.pendingDeliveries.length &gt; 0" class="badge text-bg-info ms-1" t-esc="state.pendingDeliveries.length"/>
+                        </button>
+                        <button type="button"
+                                t-attf-class="btn #{state.activeTab === 'scanner' ? 'btn-primary fw-bold' : 'btn-outline-secondary'}"
+                                t-on-click="() => this.setActiveTab('scanner')">
+                            <i class="fa fa-qrcode me-1"/>3. Escáner POS &amp; QR
+                        </button>
+                    </div>
+                    <button t-if="state.sessionHistory.length &gt; 0"
+                            type="button"
+                            class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold"
+                            t-on-click="() => state.showSummaryModal = true">
+                        <i class="fa fa-check-square-o me-1"/>Finalizar Recepción (<t t-esc="state.sessionHistory.length"/>)
+                    </button>
+                    <button t-if="state.sessionHistory.length &gt; 0"
+                            type="button"
+                            class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold"
+                            t-on-click="printAllSessionLabels">
+                        <i class="fa fa-print me-1"/>Imprimir Lote QR (<t t-esc="state.sessionHistory.length"/>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- ==================== TAB 1: POR RECIBIR (OCs DE COMPRAS) ==================== -->
+            <div t-if="state.activeTab === 'incoming_pos'">
+                <div class="card shadow-sm p-3 mb-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-12 col-md-6">
+                            <input type="text" class="form-control form-control-sm"
+                                   placeholder="Buscar OC, proveedor, guía o descripción..."
+                                   t-model="state.incomingSearch"
+                                   t-on-change="loadIncomingPos"/>
+                        </div>
+                        <div class="col-auto ms-auto d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="loadIncomingPos">
+                                <i class="fa fa-refresh me-1"/>Actualizar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div t-if="state.loadingIncoming" class="text-center py-5 text-muted">
+                    <i class="fa fa-spinner fa-spin fa-2x mb-2"/><div>Cargando órdenes por recibir...</div>
+                </div>
+                <div t-elif="state.incomingPos.length === 0" class="card p-5 text-center text-muted">
+                    <i class="fa fa-check-circle fa-2x text-success mb-2 opacity-75"/>
+                    <div class="fw-semibold">No hay Órdenes de Compra pendientes de recepción en MTY.</div>
+                </div>
+                <div t-else="" class="row g-3">
+                    <t t-foreach="state.incomingPos" t-as="po" t-key="po.id">
+                        <div class="col-12 col-xl-6">
+                            <div class="card shadow-sm h-100">
+                                <div class="card-header py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge text-bg-dark font-monospace fs-6" t-esc="po.name"/>
+                                        <strong t-esc="po.partner_name"/>
+                                        <span class="badge text-bg-secondary" t-esc="po.picking_name"/>
+                                    </div>
+                                    <span class="badge text-bg-info" t-esc="po.stage_label"/>
+                                </div>
+                                <div class="card-body p-3">
+                                    <div class="d-flex flex-wrap gap-3 small text-muted mb-2">
+                                        <span t-if="po.eta"><i class="fa fa-calendar me-1"/>ETA MTY: <strong t-esc="po.eta"/></span>
+                                        <span t-if="po.shipment_name"><i class="fa fa-plane me-1"/>Guía: <strong t-esc="po.shipment_name"/></span>
+                                        <span><i class="fa fa-cubes me-1"/>Piezas pend.: <strong t-esc="po.pending_lines"/></span>
+                                        <span t-if="po.linked_sales.length &gt; 0" class="text-primary fw-semibold">
+                                            <i class="fa fa-shopping-bag me-1"/>Ventas: <t t-esc="po.linked_sales.join(', ')"/>
+                                        </span>
+                                    </div>
+                                    <ul class="small mb-0 ps-3 text-muted">
+                                        <t t-foreach="po.lines_preview" t-as="lp" t-key="lp_index">
+                                            <li t-esc="lp"/>
+                                        </t>
+                                    </ul>
+                                </div>
+                                <div class="card-footer py-2 px-3 d-flex justify-content-between align-items-center">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.openPurchaseOrderForm(po.id)">
+                                        <i class="fa fa-external-link me-1"/>Abrir OC
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-success fw-bold" t-on-click="() => this.openReceivePoModal(po)">
+                                        <i class="fa fa-check-circle me-1"/>Recibir en MTY (<t t-esc="po.pending_lines"/>)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ==================== TAB 2: POR ENTREGAR (VENTAS) ==================== -->
+            <div t-if="state.activeTab === 'deliveries'">
+                <div class="card shadow-sm p-3 mb-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-12 col-md-6">
+                            <input type="text" class="form-control form-control-sm"
+                                   placeholder="Buscar orden de venta, cliente o folio..."
+                                   t-model="state.deliverySearch"
+                                   t-on-change="loadPendingDeliveries"/>
+                        </div>
+                        <div class="col-auto ms-auto">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="loadPendingDeliveries">
+                                <i class="fa fa-refresh me-1"/>Actualizar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div t-if="state.loadingDeliveries" class="text-center py-5 text-muted">
+                    <i class="fa fa-spinner fa-spin fa-2x mb-2"/><div>Cargando entregas pendientes...</div>
+                </div>
+                <div t-elif="state.pendingDeliveries.length === 0" class="card p-5 text-center text-muted">
+                    <i class="fa fa-truck fa-2x mb-2 opacity-50"/>
+                    <div class="fw-semibold">No hay entregas a cliente pendientes.</div>
+                </div>
+                <div t-else="" class="d-flex flex-column gap-3">
+                    <t t-foreach="state.pendingDeliveries" t-as="dlv" t-key="dlv.id">
+                        <div class="card shadow-sm">
+                            <div class="card-header py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span class="badge text-bg-dark font-monospace fs-6" t-esc="dlv.name"/>
+                                    <strong t-esc="dlv.partner_name"/>
+                                    <span class="small text-muted">· Vendedora: <t t-esc="dlv.user_name"/> · <t t-esc="dlv.picking_name"/></span>
+                                </div>
+                                <div>
+                                    <span t-if="dlv.delivery_authorized" class="badge text-bg-success">
+                                        <i class="fa fa-check-circle me-1"/>Liberado para Entrega
+                                    </span>
+                                    <span t-else="" class="badge text-bg-danger">
+                                        <i class="fa fa-lock me-1"/>Saldo Pendiente (<t t-esc="fmtMoney(dlv.amount_due)"/>)
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="card-body p-3">
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle small mb-2">
+                                        <thead><tr><th>Folio</th><th>Especificaciones</th><th>Certificado</th><th>Ubicación</th><th class="text-end">Cant.</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="dlv.lines" t-as="dln" t-key="dln.id">
+                                                <tr>
+                                                    <td><span class="badge text-bg-secondary font-monospace" t-esc="dln.lot_name"/></td>
+                                                    <td t-esc="dln.specs || '—'"/>
+                                                    <td class="font-monospace" t-esc="dln.cert_number || '—'"/>
+                                                    <td t-esc="dln.location || 'Bóveda'"/>
+                                                    <td class="text-end" t-esc="dln.qty"/>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center pt-2 border-top flex-wrap gap-2">
+                                    <div class="small">
+                                        Total: <strong t-esc="fmtMoney(dlv.amount_total)"/> · Pagado: <strong class="text-success" t-esc="fmtMoney(dlv.amount_paid)"/> · Saldo: <strong t-attf-class="#{dlv.amount_due &gt; 0.01 ? 'text-danger' : 'text-success'}" t-esc="fmtMoney(dlv.amount_due)"/>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.openSaleOrderForm(dlv.id)">
+                                            <i class="fa fa-external-link me-1"/>Abrir Venta
+                                        </button>
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm fw-bold #{dlv.delivery_authorized ? 'btn-success' : 'btn-outline-secondary'}"
+                                                t-att-disabled="state.saving"
+                                                t-on-click="() => this.confirmDelivery(dlv)">
+                                            <i class="fa fa-truck me-1"/>Confirmar Entrega
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- ==================== TAB 3: ESCÁNER POS & QR ==================== -->
+            <div t-if="state.activeTab === 'scanner'">
+            <!-- Destination Location + Active Shipment Bar -->
+            <div class="o_gem_pos_card card shadow-sm p-3 mb-3">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-md-5">
+                        <label class="form-label small fw-semibold text-muted mb-1">
+                            <i class="fa fa-map-marker me-1"/>Ubicación Destino en Inventario (Odoo) *
+                        </label>
+                        <select class="form-select form-select-sm" t-model="state.selectedLocationId">
+                            <t t-foreach="state.locations" t-as="loc" t-key="loc.id">
+                                <option t-att-value="loc.id" t-esc="loc.name"/>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-5">
+                        <label class="form-label small fw-semibold text-muted mb-1">
+                            <i class="fa fa-plane me-1"/>Guía de Tráfico Activa (opcional)
+                        </label>
+                        <select class="form-select form-select-sm" t-model="state.selectedShipmentId">
+                            <option value="">Recepción libre (sin guía seleccionada)</option>
+                            <t t-foreach="state.activeShipments" t-as="ship" t-key="ship.id">
+                                <option t-att-value="ship.id">
+                                    <t t-esc="ship.name"/> · <t t-esc="ship.carrier_label"/> (<t t-esc="ship.received_lots"/>/<t t-esc="ship.total_lots"/> recibidas)
+                                </option>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-2 d-grid">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" t-on-click="loadInitData">
+                            <i class="fa fa-refresh me-1"/>Actualizar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Shipment Live Progress -->
+                <div t-if="activeShipment" class="mt-3 pt-3 border-top">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <div class="small">
+                            <strong t-esc="activeShipment.name"/>
+                            <span t-if="activeShipment.tracking_number" class="font-monospace text-muted ms-1">(<t t-esc="activeShipment.tracking_number"/>)</span>
+                            <span class="badge o_gem_lab_badge ms-2" t-esc="activeShipment.state_label"/>
+                            <span t-if="activeShipment.eta_monterrey" class="text-muted ms-2">ETA MTY: <strong t-esc="activeShipment.eta_monterrey"/></span>
+                        </div>
+                        <div class="small fw-bold">
+                            <t t-esc="activeShipment.received_lots"/> / <t t-esc="activeShipment.total_lots"/> recibidas (<t t-esc="shipmentProgressPct"/>%)
+                        </div>
+                    </div>
+                    <div class="progress mb-2" style="height: 8px; border-radius: 999px;">
+                        <div class="progress-bar bg-success" role="progressbar" t-attf-style="width: #{shipmentProgressPct}%;"/>
+                    </div>
+                    <div t-if="activeShipment.lots.length &gt; 0" class="d-flex flex-wrap gap-1">
+                        <t t-foreach="activeShipment.lots" t-as="slot" t-key="slot.id">
+                            <button type="button"
+                                    t-attf-class="btn btn-sm o_gem_chip #{slot.received ? 'active' : ''}"
+                                    t-on-click="() => this.doLookup(slot.name)">
+                                <i t-if="slot.received" class="fa fa-check-circle me-1"/>
+                                <i t-else="" class="fa fa-clock-o me-1"/>
+                                <span t-esc="slot.name"/>
+                                <span t-if="slot.cert_number" class="opacity-75 ms-1">(<t t-esc="slot.cert_number"/>)</span>
+                            </button>
+                        </t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scanner Bar -->
+            <div class="o_gem_pos_card card shadow-sm p-3 mb-3">
+                <div class="row g-2 align-items-center">
+                    <div class="col-12 col-md-9">
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text"><i class="fa fa-barcode"/></span>
+                            <input type="text"
+                                   t-ref="scanInput"
+                                   class="form-control font-monospace"
+                                   placeholder="Escanea código de barras / QR o escribe Folio (F0001) / Certificado (GIA...)"
+                                   t-model="state.scanCode"
+                                   t-on-keydown="onScanKeydown"/>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-3 d-grid">
+                        <button type="button"
+                                class="btn btn-primary btn-lg fw-bold"
+                                t-att-disabled="state.searching"
+                                t-on-click="() => this.doLookup()">
+                            <i t-if="state.searching" class="fa fa-spinner fa-spin me-1"/>
+                            <i t-else="" class="fa fa-search me-1"/>Buscar / Escanear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <!-- MAIN PANEL (Left 8 cols) -->
+                <div class="col-12 col-lg-8">
+                    <!-- FOUND ITEM CARD -->
+                    <div t-if="state.currentItem" class="o_gem_pos_card card shadow-sm p-3">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="badge text-bg-warning fs-5 fw-bold" t-esc="state.currentItem.name"/>
+                                <span class="fw-bold fs-5">
+                                    <t t-esc="state.currentItem.shape || state.currentItem.kind_label"/>
+                                    <t t-if="state.currentItem.carat"> · <t t-esc="state.currentItem.carat.toFixed(2)"/> ct</t>
+                                </span>
+                                <span class="badge o_gem_lab_badge" t-esc="state.currentItem.kind_label"/>
+                                <span class="badge text-bg-info">
+                                    Saldo: <t t-esc="state.currentItem.qty_available"/> <t t-esc="state.currentItem.uom_name"/>
+                                </span>
+                            </div>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a t-if="state.currentItem.cert_verify_url"
+                                   t-att-href="state.currentItem.cert_verify_url"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                    <i class="fa fa-external-link me-1"/>Verificar <t t-esc="state.currentItem.lab"/>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-warning rounded-pill px-3 fw-bold" t-on-click="printCurrentLabel">
+                                    <i class="fa fa-qrcode me-1"/>Etiqueta QR
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" t-on-click="() => this.openLotForm(state.currentItem.id)">
+                                    <i class="fa fa-pencil"/>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Pending Purchase Receipt & Reserved Salesperson Banners -->
+                        <div t-if="state.currentItem.pending_picking_name" class="alert alert-success py-2 px-3 mb-2 small d-flex align-items-center gap-2">
+                            <i class="fa fa-truck"/>
+                            <span>
+                                <strong>Recepción de Compra detectada:</strong>
+                                <span class="font-monospace ms-1" t-esc="state.currentItem.pending_picking_name"/>
+                                <t t-if="state.currentItem.pending_po_name"> (<t t-esc="state.currentItem.pending_po_name"/>)</t>
+                                — se validará automáticamente en <strong t-esc="selectedLocationName || 'Inventario'"/>.
+                            </span>
+                        </div>
+                        <div t-if="state.currentItem.reserved_sale_name" class="alert alert-primary py-2 px-3 mb-2 small d-flex align-items-center gap-2">
+                            <i class="fa fa-bell"/>
+                            <span>
+                                <strong>Pieza apartada en <t t-esc="state.currentItem.reserved_sale_name"/></strong>
+                                <t t-if="state.currentItem.reserved_salesperson_name"> (<t t-esc="state.currentItem.reserved_salesperson_name"/>)</t>
+                                — se enviará aviso automático a ventas al confirmar.
+                            </span>
+                        </div>
+
+                        <!-- Consistency Alerts -->
+                        <div t-if="state.currentItem.alerts &amp;&amp; state.currentItem.alerts.length &gt; 0" class="mb-3 d-flex flex-column gap-2">
+                            <t t-foreach="state.currentItem.alerts" t-as="al" t-key="al.code">
+                                <div t-attf-class="alert #{alertClass(al.level)} py-2 px-3 mb-0 d-flex align-items-center gap-2 small">
+                                    <span class="badge text-bg-dark font-monospace" t-esc="al.code"/>
+                                    <span t-esc="al.message"/>
+                                </div>
+                            </t>
+                        </div>
+
+                        <div class="row g-3">
+                            <!-- QR & Quick Photo Capture -->
+                            <div class="col-12 col-md-3 text-center">
+                                <div class="o_gem_qr_box rounded p-2 d-inline-block bg-white mb-2">
+                                    <img t-att-src="state.currentItem.qr_url" alt="QR" style="width: 112px; height: 112px;"/>
+                                    <div class="fw-bold text-dark font-monospace small mt-1" t-esc="state.currentItem.name"/>
+                                </div>
+                                <div class="mt-2">
+                                    <img t-if="state.editForm.image_preview" t-att-src="state.editForm.image_preview" class="rounded mb-2" style="width: 100%; max-height: 95px; object-fit: cover;" alt="Foto"/>
+                                    <label class="btn btn-sm btn-outline-secondary w-100 cursor-pointer">
+                                        <i class="fa fa-camera me-1"/>Foto rápida
+                                        <input type="file" accept="image/*" capture="environment" class="d-none" t-on-change="(ev) => this.onPhotoSelected(state.editForm, ev)"/>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Core Reception & Cert Fields -->
+                            <div class="col-12 col-md-9">
+                                <div class="row g-2">
+                                    <div class="col-6 col-md-4">
+                                        <label class="form-label small text-muted mb-1">Certificado</label>
+                                        <input type="text" class="form-control form-control-sm font-monospace" t-model="state.editForm.cert_number"/>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="form-label small text-muted mb-1">Laboratorio</label>
+                                        <select class="form-select form-select-sm" t-model="state.editForm.lab">
+                                            <t t-foreach="state.labs" t-as="lb" t-key="lb">
+                                                <option t-att-value="lb" t-esc="lb"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-5">
+                                        <label class="form-label small text-muted mb-1">Sub-ubicación / Caja física</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. Caja A-2 (opcional)" t-model="state.editForm.location"/>
+                                    </div>
+                                    <div class="col-6 col-md-4">
+                                        <label class="form-label small text-muted mb-1">Estado</label>
+                                        <select class="form-select form-select-sm" t-model="state.editForm.state">
+                                            <option value="available">Disponible</option>
+                                            <option value="memo">Memo (Consignación)</option>
+                                            <option value="hold">Hold</option>
+                                            <option value="in_workshop">En Taller</option>
+                                            <option value="reserved">Reservado en Venta</option>
+                                            <option value="returned">Retornado</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-4">
+                                        <label class="form-label small text-muted mb-1">Precio Venta ORO (MXN)</label>
+                                        <input type="number" step="10" class="form-control form-control-sm" t-model="state.editForm.price_oro"/>
+                                    </div>
+                                    <div class="col-12 col-md-4 d-flex align-items-end">
+                                        <button type="button"
+                                                t-attf-class="btn btn-sm w-100 #{state.currentItem.is_complete ? 'btn-outline-secondary' : 'btn-outline-warning fw-bold'}"
+                                                t-on-click="() => state.showProportions = !state.showProportions">
+                                            <i class="fa fa-sliders me-1"/>
+                                            <t t-if="state.currentItem.is_complete">Editar Proporciones</t>
+                                            <t t-else="">Completar Cert</t>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Proportions & Measurements Section -->
+                                <div t-if="state.showProportions" class="mt-3 pt-2 border-top">
+                                    <div class="row g-2">
+                                        <div class="col-4 col-md-2">
+                                            <label class="form-label small text-muted mb-1">Largo (mm)</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" t-model="state.editForm.length_mm"/>
+                                        </div>
+                                        <div class="col-4 col-md-2">
+                                            <label class="form-label small text-muted mb-1">Ancho (mm)</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" t-model="state.editForm.width_mm"/>
+                                        </div>
+                                        <div class="col-4 col-md-2">
+                                            <label class="form-label small text-muted mb-1">Prof. (mm)</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" t-model="state.editForm.depth_mm"/>
+                                        </div>
+                                        <div class="col-4 col-md-2">
+                                            <label class="form-label small text-muted mb-1">Ratio (auto)</label>
+                                            <input type="text" class="form-control form-control-sm" readonly="readonly" t-att-value="computedRatio"/>
+                                        </div>
+                                        <div class="col-4 col-md-2">
+                                            <label class="form-label small text-muted mb-1">Table %</label>
+                                            <input type="number" step="0.1" class="form-control form-control-sm" t-model="state.editForm.table_pct"/>
+                                        </div>
+                                        <div class="col-4 col-md-2">
+                                            <label class="form-label small text-muted mb-1">Depth %</label>
+                                            <input type="number" step="0.1" class="form-control form-control-sm" t-model="state.editForm.depth_pct"/>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Stock Receipt Toggle & Confirm -->
+                                <div class="mt-3 pt-2 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <div class="d-flex flex-wrap align-items-center gap-3">
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" id="posAddStock" t-model="state.editForm.add_stock"/>
+                                            <label class="form-check-label small fw-semibold" for="posAddStock">Ingresar stock en ubicación</label>
+                                        </div>
+                                        <t t-if="state.editForm.add_stock">
+                                            <div class="input-group input-group-sm" style="width: 120px;">
+                                                <span class="input-group-text">Cant.</span>
+                                                <input type="number" step="0.01" min="0.01" class="form-control" t-model="state.editForm.receive_qty"/>
+                                            </div>
+                                            <div class="input-group input-group-sm" style="width: 165px;">
+                                                <span class="input-group-text">Costo</span>
+                                                <input type="number" step="10" min="0" class="form-control" t-model="state.editForm.cost_unit"/>
+                                            </div>
+                                        </t>
+                                    </div>
+                                    <button type="button"
+                                            class="btn btn-success rounded-pill px-4 fw-bold"
+                                            t-att-disabled="state.saving"
+                                            t-on-click="confirmReception">
+                                        <i class="fa fa-check-circle me-1"/>Confirmar Recepción
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NOT FOUND -> QUICK REGISTER CARD -->
+                    <div t-elif="state.notFoundQuery" class="o_gem_pos_card card shadow-sm p-3">
+                        <div class="alert alert-warning py-2 px-3 mb-3">
+                            <i class="fa fa-exclamation-triangle me-1"/>
+                            No se encontró ninguna pieza con «<strong t-esc="state.notFoundQuery"/>». Puedes darla de alta e ingresarla en <strong t-esc="selectedLocationName || 'Inventario'"/> en 1 paso:
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small text-muted mb-1">Familia *</label>
+                                <select class="form-select form-select-sm" t-model="state.newForm.kind">
+                                    <option value="diamond_nat">Diamante Natural (F)</option>
+                                    <option value="diamond_lab">Diamante Lab (F)</option>
+                                    <option value="gem">Gema (G)</option>
+                                    <option value="jewelry">Joyería (J)</option>
+                                    <option value="melee">Melee (M)</option>
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small text-muted mb-1">Certificado</label>
+                                <input type="text" class="form-control form-control-sm font-monospace" t-model="state.newForm.cert_number"/>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small text-muted mb-1">Lab</label>
+                                <select class="form-select form-select-sm" t-model="state.newForm.lab">
+                                    <t t-foreach="state.labs" t-as="lb" t-key="lb">
+                                        <option t-att-value="lb" t-esc="lb"/>
+                                    </t>
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small text-muted mb-1">Forma</label>
+                                <select class="form-select form-select-sm" t-model="state.newForm.shape">
+                                    <t t-foreach="state.shapes" t-as="sh" t-key="sh">
+                                        <option t-att-value="sh" t-esc="sh"/>
+                                    </t>
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small text-muted mb-1">Quilates</label>
+                                <input type="number" step="0.01" class="form-control form-control-sm" t-model="state.newForm.carat"/>
+                            </div>
+                            <div class="col-4 col-md-2">
+                                <label class="form-label small text-muted mb-1">Color</label>
+                                <input type="text" class="form-control form-control-sm" t-model="state.newForm.color"/>
+                            </div>
+                            <div class="col-4 col-md-2">
+                                <label class="form-label small text-muted mb-1">Claridad</label>
+                                <input type="text" class="form-control form-control-sm" t-model="state.newForm.clarity"/>
+                            </div>
+                            <div class="col-4 col-md-2">
+                                <label class="form-label small text-muted mb-1">Cantidad</label>
+                                <input type="number" step="0.01" class="form-control form-control-sm" t-model="state.newForm.receive_qty"/>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small text-muted mb-1">Costo Unit. (MXN)</label>
+                                <input type="number" step="10" class="form-control form-control-sm" t-model="state.newForm.cost_unit"/>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small text-muted mb-1">Precio ORO (MXN)</label>
+                                <input type="number" step="10" class="form-control form-control-sm" t-model="state.newForm.price_oro"/>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small text-muted mb-1">Sub-ubicación / Caja</label>
+                                <input type="text" class="form-control form-control-sm" placeholder="Opcional" t-model="state.newForm.location"/>
+                            </div>
+                            <div class="col-6 col-md-3 d-flex align-items-end">
+                                <label class="btn btn-sm btn-outline-secondary w-100 cursor-pointer mb-0">
+                                    <i class="fa fa-camera me-1"/>Foto
+                                    <input type="file" accept="image/*" capture="environment" class="d-none" t-on-change="(ev) => this.onPhotoSelected(state.newForm, ev)"/>
+                                </label>
+                            </div>
+                            <div class="col-6 col-md-5 d-flex align-items-end justify-content-between gap-2">
+                                <div class="form-check form-switch mb-1">
+                                    <input class="form-check-input" type="checkbox" id="posNewMemo" t-model="state.newForm.is_memo"/>
+                                    <label class="form-check-label small" for="posNewMemo">Memo</label>
+                                </div>
+                                <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold" t-att-disabled="state.saving" t-on-click="quickCreateGem">
+                                    <i class="fa fa-plus-circle me-1"/>Registrar e Ingresar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- IDLE STATE -->
+                    <div t-else="" class="o_gem_pos_card card shadow-sm p-5 text-center text-muted">
+                        <i class="fa fa-barcode fa-3x mb-2 opacity-50"/>
+                        <div class="fw-semibold fs-5">Listo para recibir en <span t-esc="selectedLocationName || 'Inventario'"/></div>
+                        <div class="small mt-1">Selecciona una guía arriba o escanea un Folio / Certificado con tu pistola lectora.</div>
+                    </div>
+                </div>
+
+                <!-- SESSION HISTORY SIDEBAR (Right 4 cols) -->
+                <div class="col-12 col-lg-4">
+                    <div class="o_gem_pos_card card shadow-sm p-3 h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h5 class="m-0 fw-bold">Recibidas en esta sesión</h5>
+                            <span class="badge o_gem_lab_badge" t-esc="state.sessionHistory.length"/>
+                        </div>
+                        <div t-if="state.sessionHistory.length === 0" class="text-muted small py-4 text-center">
+                            Aún no se han confirmado piezas en esta sesión.
+                        </div>
+                        <div t-else="" class="d-flex flex-column gap-2">
+                            <t t-foreach="state.sessionHistory" t-as="h" t-key="h.id">
+                                <div class="o_gem_hist_row p-2 rounded d-flex align-items-center justify-content-between gap-2">
+                                    <div class="cursor-pointer flex-fill" t-on-click="() => this.doLookup(h.name)">
+                                        <div class="d-flex align-items-center gap-1 flex-wrap">
+                                            <span class="badge text-bg-warning fw-bold" t-esc="h.name"/>
+                                            <strong class="small" t-esc="h.shape"/>
+                                            <span t-if="h.carat" class="small text-muted"> · <t t-esc="h.carat.toFixed(2)"/> ct</span>
+                                        </div>
+                                        <div class="small text-muted">
+                                            <t t-if="h.picking_name"><span class="text-success fw-semibold" t-esc="h.picking_name"/> · </t>
+                                            <t t-esc="h.location || 'Oficina'"/>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-warning" title="Imprimir QR" t-on-click="() => this.printQrLabels([h.id])">
+                                        <i class="fa fa-qrcode"/>
+                                    </button>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== CLOSE SESSION SUMMARY MODAL ==================== -->
+            <div t-if="state.showSummaryModal" class="o_gem_backdrop" t-on-click="() => state.showSummaryModal = false">
+                <div class="o_gem_modal card shadow-lg" style="max-width: 620px;" t-on-click.stop="">
+                    <div class="card-header d-flex align-items-center justify-content-between py-3 px-3">
+                        <div class="fw-bold fs-5"><i class="fa fa-check-circle text-success me-2"/>Resumen de Recepción</div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showSummaryModal = false">
+                            <i class="fa fa-times"/>
+                        </button>
+                    </div>
+                    <div class="card-body p-3 overflow-auto">
+                        <div class="o_gem_price_box p-3 mb-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small text-muted">Piezas recibidas en sesión</div>
+                                <div class="fs-3 fw-bold" t-esc="state.sessionHistory.length"/>
+                            </div>
+                            <div class="text-end">
+                                <div class="small text-muted">Ubicación principal</div>
+                                <div class="fw-semibold" t-esc="selectedLocationName || 'Inventario'"/>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            <t t-foreach="state.sessionHistory" t-as="srow" t-key="srow.id">
+                                <div class="o_gem_hist_row p-2 d-flex justify-content-between align-items-center small">
+                                    <div>
+                                        <span class="badge text-bg-warning me-2" t-esc="srow.name"/>
+                                        <strong t-esc="srow.shape"/>
+                                        <span t-if="srow.cert_number" class="font-monospace text-muted ms-1">(<t t-esc="srow.cert_number"/>)</span>
+                                    </div>
+                                    <span class="text-muted" t-esc="srow.location"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-between gap-2 py-2 px-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.showSummaryModal = false">Seguir escaneando</button>
+                        <button type="button" class="btn btn-sm btn-primary fw-bold rounded-pill px-4" t-on-click="printAllSessionLabels">
+                            <i class="fa fa-print me-1"/>Imprimir Todas las Etiquetas QR (<t t-esc="state.sessionHistory.length"/>)
+                        </button>
+                    </div>
+                </div>
+            </div>
+            </div> <!-- end scanner tab -->
+
+            <!-- Modal: Recepción Rápida de OC en MTY -->
+            <div t-if="state.receivePoModal" class="o_gem_backdrop" t-on-click="closeReceivePoModal" style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1060;display:flex;align-items:center;justify-content:center;padding:16px;">
+                <div class="card shadow-lg bg-view text-body" style="max-width:920px;width:96%;max-height:90vh;display:flex;flex-direction:column;" t-on-click.stop="">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="fw-bold">
+                            <i class="fa fa-check-circle text-success me-1"/>
+                            Recibir OC en MTY — <span class="font-monospace" t-esc="state.receivePoModal.po_name"/>
+                            <span class="badge text-bg-secondary ms-1" t-esc="state.receivePoModal.picking_name"/>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="closeReceivePoModal"><i class="fa fa-times"/></button>
+                    </div>
+                    <div class="card-body p-3 overflow-auto">
+                        <div class="alert alert-info py-2 px-3 small mb-3">
+                            Captura el <strong>Certificado</strong> (si aplica) y <strong>Ubicación en Bóveda</strong>. Al confirmar se generan los folios consecutivos, se hereda ficha/media y se valida la entrada al inventario.
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle small">
+                                <thead>
+                                    <tr>
+                                        <th>Pieza / Descripción</th>
+                                        <th style="width:150px;">Certificado</th>
+                                        <th style="width:160px;">Ubicación Bóveda</th>
+                                        <th class="text-end">Cant.</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="state.receivePoModal.lines" t-as="rline" t-key="rline.move_id">
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold" t-esc="rline.description"/>
+                                                <div class="text-muted" style="font-size:11px;" t-esc="rline.product_name"/>
+                                            </td>
+                                            <td><input type="text" class="form-control form-control-sm font-monospace" placeholder="Ej. 745829103" t-model="rline.cert_number"/></td>
+                                            <td><input type="text" class="form-control form-control-sm" t-model="rline.location_text"/></td>
+                                            <td class="text-end fw-bold" t-esc="rline.qty"/>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2 py-2 px-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="closeReceivePoModal">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-success fw-bold" t-att-disabled="state.saving" t-on-click="submitReceivePoBatch">
+                            <i class="fa fa-check me-1"/>Confirmar Recepción en MTY
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

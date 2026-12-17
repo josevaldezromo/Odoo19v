@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_render_request" model="ir.actions.report">
+        <field name="name">Solicitud de render</field>
+        <field name="model">folio.folio</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">corpdiam_workshop_mrp.report_render_request</field>
+        <field name="report_file">corpdiam_workshop_mrp.report_render_request</field>
+        <field name="print_report_name">'Solicitud de render %s' % object.code</field>
+    </record>
+
+    <template id="report_render_request">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="v" t-value="doc._render_request_values()"/>
+                <t t-call="web.basic_layout">
+                    <div class="page" style="font-size: 13px;">
+                        <h2 style="margin-bottom: 2px;">Solicitud de render · <t t-out="doc.code"/></h2>
+                        <div style="color: #666; margin-bottom: 14px;">
+                            <t t-if="doc.piece_type"><t t-out="doc.piece_type"/> · </t>
+                            <t t-if="v['seller']">Vendedora: <t t-out="v['seller']"/> · </t>
+                            <t t-if="v['deadline']">Se necesita para el <b t-out="v['deadline'].strftime('%d/%m/%Y')"/></t>
+                            <t t-if="doc.is_express"> · <b style="color: #cf4646;">EXPRÉS</b></t>
+                        </div>
+                        <t t-if="v['tags']"><p><b>Etiquetas:</b> <t t-out="v['tags']"/></p></t>
+
+                        <h4>Lo que pide el cliente (descripción de la vendedora)</h4>
+                        <p style="white-space: pre-line;" t-out="v['notes'] or '—'"/>
+
+                        <h4>Especificaciones</h4>
+                        <p style="white-space: pre-line;" t-out="v['specs'] or '—'"/>
+
+                        <h4>Piedras</h4>
+                        <table t-if="v['stones']" class="table table-sm" style="width: 100%;">
+                            <thead><tr><th>Piedra</th><th>Nº de serie</th><th>Corte</th><th>Cantidad</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="v['stones']" t-as="s">
+                                    <td t-out="s['name']"/><td t-out="s['lot']"/><td t-out="s['cut']"/>
+                                    <td><t t-out="'%g' % s['qty']"/> <t t-out="s['uom']"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p t-if="v['company_material']" style="white-space: pre-line;" t-out="v['company_material']"/>
+                        <p t-if="not v['stones'] and not v['company_material']">—</p>
+                        <p t-if="v['stone_types']"><b>Tipo de piedras:</b> <t t-out="v['stone_types']"/></p>
+                        <table t-if="v['measures']" class="table table-sm" style="width: 100%;">
+                            <thead><tr><th>Medidas</th><th>Forma</th><th>Q (mm)</th><th>F (mm)</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="v['measures']" t-as="m">
+                                    <td t-out="m.name"/><td t-out="m.shape or ''"/>
+                                    <td t-out="'%.2f' % m.q_mm if m.q_mm else ''"/><td t-out="'%.2f' % m.f_mm if m.f_mm else ''"/>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h4>Fotos</h4>
+                        <div>
+                            <t t-foreach="v['photos']" t-as="photo">
+                                <img t-att-src="'data:image/*;base64,%s' % photo"
+                                     style="max-width: 48%; max-height: 330px; margin: 0 1% 10px 0; border-radius: 6px;"/>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

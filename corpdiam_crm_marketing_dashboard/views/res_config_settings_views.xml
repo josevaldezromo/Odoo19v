@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_crm_mkt_dashboard" model="ir.ui.view">
+        <field name="name">res.config.settings.crm.mkt.dashboard</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="corpdiam_crm_marketing.res_config_settings_view_form_crm_mkt"/>
+        <field name="arch" type="xml">
+            <setting id="corpdiam_crm_mkt_enabled" position="after">
+                <setting id="corpdiam_crm_mkt_dashboard" string="Tablero de Marketing y ventas"
+                         help="La empresa aparece en el tablero (CRM > Marketing > Tablero). Solo lo ve la administradora de Marketing.">
+                    <field name="crm_mkt_dashboard_enabled"/>
+                    <div class="mt-2" invisible="not crm_mkt_dashboard_enabled">
+                        <div class="row">
+                            <label for="crm_mkt_qualified_budget" class="col-lg-6 o_light_label" string="Calificado desde"/>
+                            <field name="crm_mkt_qualified_budget" class="col-lg-6"/>
+                        </div>
+                        <button name="%(crm_mkt_month_action)d" type="action" icon="oi-arrow-right"
+                                string="Pauta y resultados por mes" class="btn-link"/>
+                    </div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>

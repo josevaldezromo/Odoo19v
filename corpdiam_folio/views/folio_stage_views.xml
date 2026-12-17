@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="folio_stage_view_list" model="ir.ui.view">
+        <field name="name">folio.stage.list</field>
+        <field name="model">folio.stage</field>
+        <field name="arch" type="xml">
+            <list string="Etapas" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="color" widget="color_picker"/>
+                <field name="is_capture"/>
+                <field name="is_queue"/>
+                <field name="is_fabrication_start"/>
+                <field name="is_final"/>
+                <field name="fold"/>
+                <field name="folio_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="folio_stage_action" model="ir.actions.act_window">
+        <field name="name">Etapas de folio</field>
+        <field name="res_model">folio.stage</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Crea la primera etapa</p>
+            <p>Arrastra las filas para cambiar el orden. Las casillas le dicen al sistema qué
+               hace cada etapa, así puedes renombrarlas sin romper nada.</p>
+        </field>
+    </record>
+</odoo>

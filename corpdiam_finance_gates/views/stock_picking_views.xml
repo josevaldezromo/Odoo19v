@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_inherit_corpdiam_finance_gates" model="ir.ui.view">
+        <field name="name">stock.picking.form.corpdiam.finance.gates</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <!-- Botones para Almacén / Ventas (cero callejones sin salida) -->
+                <button name="action_open_finance_exception_wizard"
+                        string="Solicitar Excepción a Finanzas"
+                        type="object"
+                        class="btn-warning"
+                        invisible="not finance_gates_enabled or not finance_delivery_blocked_alert or finance_has_pending_approval"/>
+                <button name="action_finance_remind_approvers"
+                        string="Recordar a Finanzas"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="not finance_gates_enabled or not finance_delivery_blocked_alert or not finance_has_pending_approval"/>
+                <!-- Botones de 1 clic para Finanzas / Aprobador -->
+                <button name="action_finance_quick_approve_single_picking"
+                        string="Autorizar Solo Esta Entrega"
+                        type="object"
+                        class="btn-success"
+                        groups="corpdiam_finance_gates.group_finance_gates_approver"
+                        invisible="not finance_gates_enabled or not finance_delivery_blocked_alert"/>
+                <button name="action_finance_quick_approve_delivery"
+                        string="Autorizar Toda la Orden"
+                        type="object"
+                        class="btn-outline-success"
+                        groups="corpdiam_finance_gates.group_finance_gates_approver"
+                        invisible="not finance_gates_enabled or not finance_delivery_blocked_alert"/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <field name="finance_gates_enabled" invisible="1"/>
+                <field name="finance_partner_exempt" invisible="1"/>
+                <field name="finance_sale_currency_id" invisible="1"/>
+                <field name="finance_delivery_blocked_alert" invisible="1"/>
+                <field name="finance_has_pending_approval" invisible="1"/>
+                <field name="finance_pending_approval_id" invisible="1"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_finance_pending_approval"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-shield"
+                        invisible="not finance_gates_enabled or not finance_has_pending_approval">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Aprob. Finanzas</span>
+                        <span class="o_stat_value text-warning">Pendiente</span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="after">
+                <!-- Banner 1: Bloqueada SIN solicitud todavía -->
+                <div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2" role="alert"
+                     invisible="not finance_gates_enabled or not finance_delivery_blocked_alert or finance_has_pending_approval">
+                    <span>
+                        <strong>Entrega bloqueada por Finanzas:</strong>
+                        Pagado <field name="finance_sale_paid_pct" readonly="1" nolabel="1" class="mx-1"/>% ·
+                        Saldo pendiente <field name="finance_sale_remaining_amount" readonly="1" nolabel="1" class="ms-1"/>.
+                        Si requieres liberar (ej. entrega parcial o pago en tránsito), presiona <strong>«Solicitar Excepción a Finanzas»</strong>.
+                    </span>
+                </div>
+                <!-- Banner 2: Solicitud ya enviada, esperando respuesta -->
+                <div class="alert alert-info d-flex align-items-center justify-content-between flex-wrap gap-2" role="alert"
+                     invisible="not finance_gates_enabled or not finance_delivery_blocked_alert or not finance_has_pending_approval">
+                    <span>
+                        <strong>Solicitud enviada a Finanzas:</strong>
+                        En espera de aprobación (<field name="finance_pending_approval_id" readonly="1" nolabel="1" class="mx-1"/>) ·
+                        Pagado <field name="finance_sale_paid_pct" readonly="1" nolabel="1" class="mx-1"/>%.
+                    </span>
+                </div>
+                <!-- Banner 3: Cliente exento (Crédito / Confianza) -->
+                <div class="alert alert-success" role="alert"
+                     invisible="not finance_gates_enabled or not finance_partner_exempt or picking_type_code != 'outgoing' or state in ('done', 'cancel')">
+                    <strong>Cliente con crédito / confianza:</strong> Exento de bloqueo financiero en entregas.
+                </div>
+            </xpath>
+            <xpath expr="//group[@name='other_infos']" position="inside">
+                <field name="finance_delivery_authorized"
+                       readonly="1"
+                       invisible="not finance_gates_enabled or picking_type_code != 'outgoing'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

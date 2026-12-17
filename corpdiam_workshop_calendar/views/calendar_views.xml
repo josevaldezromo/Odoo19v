@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_workshop_calendar" model="ir.actions.client">
+        <field name="name">Calendario de Taller</field>
+        <field name="tag">corpdiam_workshop_calendar</field>
+    </record>
+
+    <menuitem id="menu_workshop_calendar" name="Calendario" parent="corpdiam_folio.folio_menu_taller"
+              action="action_workshop_calendar" sequence="1"/>
+</odoo>

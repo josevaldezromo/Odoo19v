@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_workshop_mrp" model="ir.ui.view">
+        <field name="name">res.config.settings.workshop.mrp</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="corpdiam_folio.res_config_settings_view_form_folio"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='corpdiam_workshop_company']" position="inside">
+                <setting id="workshop_render_designer_id" company_dependent="1"
+                         help="A quien se le manda la «Solicitud de render» desde el folio (fotos, descripción y piedras en PDF).">
+                    <field name="workshop_render_designer_id" options="{'no_create': True}"/>
+                </setting>
+                <setting id="workshop_render_whatsapp_enabled" company_dependent="1"
+                         help="En la pestaña Render del folio: tipo y medidas de piedras y el mensaje listo para copiar al grupo «Renders».">
+                    <field name="workshop_render_whatsapp_enabled"/>
+                </setting>
+                <setting id="workshop_render_reminder" company_dependent="1"
+                         help="Empresa que vende: cuando Taller manda un render, la vendedora recibe una tarea con fecha para enseñarlo al cliente y registrar su respuesta. Sin esa aprobación la pieza no pasa a resina/casteo.">
+                    <field name="workshop_render_reminder"/>
+                </setting>
+                <setting id="workshop_weight_photo_required" company_dependent="1"
+                         help="Después de casteo y de fabricación, Taller pesa la pieza con la foto de la báscula (folio y sobre visibles); la siguiente estación espera. Queda en Folios &gt; Taller &gt; Pesos.">
+                    <field name="workshop_weight_photo_required"/>
+                </setting>
+                <setting id="workshop_stations_enabled" company_dependent="1"
+                         help="Empresa Taller: cada pieza autorizada lleva su orden de fabricación con estaciones, tiempos y joyeros. Apagado: el folio se mueve de etapa a mano.">
+                    <field name="workshop_stations_enabled"/>
+                    <div class="mt-2" invisible="not workshop_stations_enabled">
+                        <button name="%(corpdiam_workshop_mrp.mrp_workcenter_action_stations)d" type="action"
+                                icon="oi-arrow-right" string="Estaciones" class="btn-link"/>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

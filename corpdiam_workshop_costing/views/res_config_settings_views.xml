@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_workshop_costing" model="ir.ui.view">
+        <field name="name">res.config.settings.workshop.costing</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="corpdiam_folio.res_config_settings_view_form_folio"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='corpdiam_workshop_company']" position="inside">
+                <setting id="workshop_costing_enabled" company_dependent="1"
+                         help="Empresa Taller: al pasar Calidad la venta de Taller se llena con los «Costos-…»; al cerrar queda la factura en borrador. Apagado: costo real a mano.">
+                    <field name="workshop_costing_enabled"/>
+                    <div class="mt-2" invisible="not workshop_costing_enabled">
+                        <button name="%(corpdiam_workshop_costing.workshop_cost_rule_action)d" type="action"
+                                icon="oi-arrow-right" string="Reglas de costeo" class="btn-link"/>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

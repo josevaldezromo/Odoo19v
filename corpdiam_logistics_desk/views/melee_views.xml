@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Cajones de melees ===================== -->
+    <record id="logistics_melee_size_view_kanban" model="ir.ui.view">
+        <field name="name">logistics.melee.size.kanban</field>
+        <field name="model">logistics.melee.size</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_kanban" quick_create="0">
+                <field name="is_low"/>
+                <field name="min_qty"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold fs-3">Cajón <field name="name" class="d-inline"/></span>
+                            <span t-if="record.is_low.raw_value" class="badge text-bg-danger fs-6">
+                                <i class="fa fa-exclamation-triangle me-1" title="Quedan pocos"/>Quedan pocos
+                            </span>
+                        </div>
+                        <div class="text-muted small">
+                            <field name="mm"/> mm · <field name="ct_per_piece"/> ct por pieza
+                        </div>
+                        <div class="fs-2 fw-bold mt-1" t-att-class="record.is_low.raw_value ? 'text-danger' : 'text-success'">
+                            <field name="qty_on_hand"/> <span class="fs-6 text-muted">piezas</span>
+                        </div>
+                        <div class="small text-muted" t-if="record.min_qty.raw_value">
+                            Mínimo: <field name="min_qty"/>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <span class="small text-muted"><i class="fa fa-barcode me-1" title="Código"/><field name="barcode"/></span>
+                            <button name="action_new_intake" type="object" class="btn btn-sm btn-primary">
+                                <i class="fa fa-plus me-1" title="Recibir"/>Recibir melees
+                            </button>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="logistics_melee_size_view_list" model="ir.ui.view">
+        <field name="name">logistics.melee.size.list</field>
+        <field name="model">logistics.melee.size</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="is_low">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="mm"/>
+                <field name="ct_per_piece"/>
+                <field name="pieces_per_ct_expected"/>
+                <field name="last_pieces_per_ct"/>
+                <field name="qty_on_hand"/>
+                <field name="min_qty"/>
+                <field name="is_low" column_invisible="1"/>
+                <field name="barcode"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="logistics_melee_size_view_form" model="ir.ui.view">
+        <field name="name">logistics.melee.size.form</field>
+        <field name="model">logistics.melee.size</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_new_intake" type="object" string="Recibir melees" class="btn-primary" icon="fa-plus"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_moves" type="object" class="oe_stat_button" icon="fa-exchange"
+                                string="Movimientos" invisible="not product_id"/>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Por ejemplo A"/></h1>
+                    </div>
+                    <group>
+                        <group string="Tamaño">
+                            <field name="mm"/>
+                            <field name="ct_per_piece"/>
+                            <field name="pieces_per_ct_expected"/>
+                            <field name="last_pieces_per_ct"/>
+                        </group>
+                        <group string="Cajón">
+                            <field name="barcode"/>
+                            <field name="qty_on_hand"/>
+                            <field name="min_qty"/>
+                            <field name="location_id"/>
+                            <field name="product_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="intake_ids" readonly="1">
+                        <list>
+                            <field name="date"/>
+                            <field name="carats"/>
+                            <field name="pieces"/>
+                            <field name="pieces_per_ct"/>
+                            <field name="unit_cost"/>
+                            <field name="user_id"/>
+                            <field name="state" widget="badge"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="logistics_melee_size_action" model="ir.actions.act_window">
+        <field name="name">Cajones de melees</field>
+        <field name="res_model">logistics.melee.size</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Crea tus cajones de melees</p>
+            <p>Un cajón por tamaño (A, B, C…) con su código. Los melees se cuentan en piezas y te avisa cuando quedan
+               menos del mínimo.</p>
+        </field>
+    </record>
+
+    <!-- ===================== Recibir melees (ct → piezas) ===================== -->
+    <record id="logistics_melee_intake_view_form" model="ir.ui.view">
+        <field name="name">logistics.melee.intake.form</field>
+        <field name="model">logistics.melee.intake</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" type="object" string="Meter al cajón" class="btn-primary" icon="fa-check"
+                            invisible="state == 'done' or context.get('intake_dialog')"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <field name="ratio_warning" invisible="1"/>
+                    <div class="alert alert-warning" role="alert" invisible="not ratio_warning">
+                        <field name="ratio_warning" readonly="1"/>
+                    </div>
+                    <group>
+                        <group string="Lo que llegó">
+                            <field name="size_id" readonly="state == 'done'" options="{'no_create': True}"/>
+                            <field name="date" readonly="state == 'done'"/>
+                            <field name="carats" readonly="state == 'done'"/>
+                            <field name="pieces" readonly="state == 'done'"/>
+                            <field name="pieces_per_ct"/>
+                        </group>
+                        <group string="Costo (opcional)">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="total_cost" readonly="state == 'done'"/>
+                            <field name="unit_cost"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="¿La bolsa entró a Inventario en quilates?">
+                        <group>
+                            <field name="source_product_id" readonly="state == 'done'"
+                                   options="{'no_create': True}"/>
+                            <field name="source_lot_id" readonly="state == 'done'" invisible="not source_product_id"
+                                   options="{'no_create': True}"/>
+                            <field name="source_location_id" readonly="state == 'done'" invisible="not source_product_id"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="picking_id" invisible="not picking_id"/>
+                            <field name="user_id" invisible="not user_id"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Nota (por ejemplo: rough, venían 101)"/>
+                </sheet>
+                <footer invisible="not context.get('intake_dialog')">
+                    <button name="action_done" type="object" string="Meter al cajón" class="btn-primary" icon="fa-check"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="logistics_melee_intake_view_list" model="ir.ui.view">
+        <field name="name">logistics.melee.intake.list</field>
+        <field name="model">logistics.melee.intake</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="date"/>
+                <field name="size_id"/>
+                <field name="carats" sum="Total"/>
+                <field name="pieces" sum="Total"/>
+                <field name="pieces_per_ct"/>
+                <field name="unit_cost"/>
+                <field name="user_id"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="logistics_melee_intake_action" model="ir.actions.act_window">
+        <field name="name">Melees recibidos</field>
+        <field name="res_model">logistics.melee.intake</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aquí queda cada bolsa de melees que cuentas</p>
+            <p>Por ejemplo «recibí 1.00 ct del tamaño A y conté 98 piezas»: entran 98 piezas al cajón A.</p>
+        </field>
+    </record>
+</odoo>

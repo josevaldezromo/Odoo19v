@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="approval_request_view_form_inherit_corpdiam_finance_gates" model="ir.ui.view">
+        <field name="name">approval.request.form.corpdiam.finance.gates</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="approvals.approval_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='request_details']" position="inside">
+                <field name="finance_gate_type"
+                       readonly="1"
+                       invisible="not finance_gate_type"/>
+                <field name="finance_sale_order_id"
+                       readonly="1"
+                       invisible="not finance_sale_order_id"/>
+                <field name="finance_picking_id"
+                       readonly="1"
+                       invisible="not finance_picking_id"/>
+                <field name="finance_purchase_order_id"
+                       readonly="1"
+                       invisible="not finance_purchase_order_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="approval_request_view_tree_inherit_corpdiam_finance_gates" model="ir.ui.view">
+        <field name="name">approval.request.list.corpdiam.finance.gates</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="approvals.approval_request_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='request_status']" position="before">
+                <field name="finance_sale_order_id" optional="show"/>
+                <field name="finance_picking_id" optional="show"/>
+                <field name="finance_purchase_order_id" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

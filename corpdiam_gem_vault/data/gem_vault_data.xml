@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Unidad de medida: Quilates (ct) para bolsas de Melee -->
+        <record id="uom_carat_ct" model="uom.uom">
+            <field name="name">Quilates (ct)</field>
+            <field name="relative_factor">1.0</field>
+        </record>
+
+        <!-- Categoría contable de Gemas (FIFO / valuación por serie) -->
+        <record id="product_category_gem_vault" model="product.category">
+            <field name="name">Gemas y Piezas Únicas (Vault)</field>
+            <field name="property_cost_method">fifo</field>
+        </record>
+
+        <!-- 5 Productos Maestros limpios (sin inflar product.template) -->
+        <record id="product_master_diamond_natural" model="product.template">
+            <field name="name">Diamante Natural Certificado</field>
+            <field name="default_code">VAULT-DIAM-NAT</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">serial</field>
+            <field name="lot_valuated" eval="True"/>
+            <field name="categ_id" ref="corpdiam_gem_vault.product_category_gem_vault"/>
+            <field name="is_gem_vault_master" eval="True"/>
+            <field name="gem_master_kind">diamond_nat</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="True"/>
+        </record>
+
+        <record id="product_master_diamond_lab" model="product.template">
+            <field name="name">Diamante de Laboratorio (Lab-Grown)</field>
+            <field name="default_code">VAULT-DIAM-LAB</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">serial</field>
+            <field name="lot_valuated" eval="True"/>
+            <field name="categ_id" ref="corpdiam_gem_vault.product_category_gem_vault"/>
+            <field name="is_gem_vault_master" eval="True"/>
+            <field name="gem_master_kind">diamond_lab</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="True"/>
+        </record>
+
+        <record id="product_master_gem" model="product.template">
+            <field name="name">Gema Preciosa Única</field>
+            <field name="default_code">VAULT-GEMA</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">serial</field>
+            <field name="lot_valuated" eval="True"/>
+            <field name="categ_id" ref="corpdiam_gem_vault.product_category_gem_vault"/>
+            <field name="is_gem_vault_master" eval="True"/>
+            <field name="gem_master_kind">gem</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="True"/>
+        </record>
+
+        <record id="product_master_jewelry" model="product.template">
+            <field name="name">Joyería Pieza Única</field>
+            <field name="default_code">VAULT-JOYA</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">serial</field>
+            <field name="lot_valuated" eval="True"/>
+            <field name="categ_id" ref="corpdiam_gem_vault.product_category_gem_vault"/>
+            <field name="is_gem_vault_master" eval="True"/>
+            <field name="gem_master_kind">jewelry</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="True"/>
+        </record>
+
+        <record id="product_master_melee" model="product.template">
+            <field name="name">Melee / Bolsa por Quilates</field>
+            <field name="default_code">VAULT-MELEE</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">lot</field>
+            <field name="lot_valuated" eval="True"/>
+            <field name="uom_id" ref="corpdiam_gem_vault.uom_carat_ct"/>
+            <field name="categ_id" ref="corpdiam_gem_vault.product_category_gem_vault"/>
+            <field name="is_gem_vault_master" eval="True"/>
+            <field name="gem_master_kind">melee</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="True"/>
+        </record>
+
+        <!-- Secuencias de Folio de Stock estilo Vault: F0001, G001, M001, J001 -->
+        <record id="seq_gem_folio_diamond" model="ir.sequence">
+            <field name="name">Folio Stock Diamante (F)</field>
+            <field name="code">corpdiam.gem.folio.diamond</field>
+            <field name="prefix">F</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_gem_folio_gem" model="ir.sequence">
+            <field name="name">Folio Stock Gema (G)</field>
+            <field name="code">corpdiam.gem.folio.gem</field>
+            <field name="prefix">G</field>
+            <field name="padding">3</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_gem_folio_melee" model="ir.sequence">
+            <field name="name">Folio Stock Melee (M)</field>
+            <field name="code">corpdiam.gem.folio.melee</field>
+            <field name="prefix">M</field>
+            <field name="padding">3</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_gem_folio_jewelry" model="ir.sequence">
+            <field name="name">Folio Stock Joyería (J)</field>
+            <field name="code">corpdiam.gem.folio.jewelry</field>
+            <field name="prefix">J</field>
+            <field name="padding">3</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

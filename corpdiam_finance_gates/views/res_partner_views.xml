@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_inherit_corpdiam_finance_gates" model="ir.ui.view">
+        <field name="name">res.partner.form.corpdiam.finance.gates</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='sales_purchases']//group[@name='sale']" position="inside">
+                <field name="finance_gates_exempt"
+                       groups="corpdiam_finance_gates.group_finance_gates_approver"/>
+                <field name="finance_gates_exempt_note"
+                       groups="corpdiam_finance_gates.group_finance_gates_approver"
+                       invisible="not finance_gates_exempt"
+                       placeholder="Ej. Línea de crédito autorizada por Dirección"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

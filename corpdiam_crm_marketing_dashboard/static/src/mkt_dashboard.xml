@@ -1,0 +1,730 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Tabla por grupo (plaza, pieza, canal, origen, responsable…): Leads / Cerrados / Con monto / Monto -->
+    <t t-name="corpdiam_crm_marketing_dashboard.GroupTable">
+        <table class="o_mkt_table">
+            <thead>
+                <tr>
+                    <th t-out="head"/>
+                    <th class="text-end">Contactos</th>
+                    <th t-if="showWon" class="text-end">Cerrados</th>
+                    <th t-if="showPct" class="text-end">% cerrados</th>
+                    <th class="text-end">Con monto</th>
+                    <th t-if="showWithout" class="text-end">Sin monto</th>
+                    <th class="text-end">Monto MXN</th>
+                    <th t-if="showTicket" class="text-end">Ticket promedio</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr t-foreach="rows" t-as="row" t-key="row_index" class="o_mkt_click" t-att-class="{'o_mkt_active': this.isActive(dim, row)}"
+                    t-on-click="() => this.onRow(dim, row)">
+                    <td t-out="row.label"/>
+                    <td class="text-end" t-out="this.num(row.contacts)"/>
+                    <td t-if="showWon" class="text-end" t-out="this.num(row.won)"/>
+                    <td t-if="showPct" class="text-end" t-out="this.pct(row.won_pct)"/>
+                    <td class="text-end" t-out="this.num(row.with_amount)"/>
+                    <td t-if="showWithout" class="text-end" t-out="this.num(row.without_amount)"/>
+                    <td class="text-end" t-out="row.amount ? this.money(row.amount) : '—'"/>
+                    <td t-if="showTicket" class="text-end" t-out="row.ticket ? this.money(row.ticket) : '—'"/>
+                </tr>
+                <tr t-if="!rows.length"><td colspan="8" class="o_mkt_muted">Sin contactos.</td></tr>
+            </tbody>
+        </table>
+    </t>
+
+    <!-- Matriz (canal × origen, canal × estado, responsable × …) -->
+    <t t-name="corpdiam_crm_marketing_dashboard.Matrix">
+        <table class="o_mkt_table">
+            <thead>
+                <tr>
+                    <th t-out="head"/>
+                    <th t-foreach="matrix.columns" t-as="col" t-key="col_index" class="text-end" t-out="col.label"/>
+                    <th t-if="showTotal" class="text-end">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr t-foreach="matrix.rows" t-as="row" t-key="row_index">
+                    <td class="o_mkt_click" t-att-class="{'o_mkt_active': this.isActive(rowDim, row)}" t-on-click="() => this.onRow(rowDim, row)" t-out="row.label"/>
+                    <td t-foreach="row.cells" t-as="cell" t-key="cell_index" class="text-end"
+                        t-att-class="{'o_mkt_click': cell.count, 'o_mkt_zero': !cell.count}"
+                        t-on-click="() => cell.count and this.onCell(rowDim, row, colDim, matrix.columns[cell_index])"
+                        t-out="this.num(cell.count)"/>
+                    <td t-if="showTotal" class="text-end fw-semibold" t-out="this.num(row.total)"/>
+                </tr>
+                <tr t-if="!matrix.rows.length"><td class="o_mkt_muted" t-att-colspan="matrix.columns.length + 2">Sin contactos.</td></tr>
+            </tbody>
+        </table>
+    </t>
+
+    <!-- Tarjeta de cifra -->
+    <t t-name="corpdiam_crm_marketing_dashboard.Kpi">
+        <div class="o_mkt_kpi" t-att-class="{'o_mkt_kpi_dark': dark, 'o_mkt_click': result !== undefined, 'o_mkt_active': result and state.result === result}"
+             t-on-click="() => this.onResult(result)">
+            <div class="o_mkt_kpi_label" t-out="label"/>
+            <div class="o_mkt_kpi_value" t-out="value"/>
+            <div class="o_mkt_kpi_sub" t-out="sub"/>
+        </div>
+    </t>
+
+    <!-- Filtros de detalle -->
+    <t t-name="corpdiam_crm_marketing_dashboard.Filters">
+        <div class="o_mkt_filters">
+            <label t-if="fPlaza">Plaza
+                <select t-on-change="(ev) => this.onChange('plaza', ev)">
+                    <option value="" t-att-selected="!state.plaza">Todos</option>
+                    <option value="none" t-att-selected="state.plaza === 'none'">Sin capturar</option>
+                    <option t-foreach="d.filters.plaza" t-as="o" t-key="o.id" t-att-value="o.id"
+                            t-att-selected="state.plaza == o.id" t-out="o.label"/>
+                </select>
+            </label>
+            <label t-if="fOrigin">Origen
+                <select t-on-change="(ev) => this.onChange('origin', ev)">
+                    <option value="" t-att-selected="!state.origin">Todos</option>
+                    <option t-foreach="d.filters.origin" t-as="o" t-key="o.id" t-att-value="o.id"
+                            t-att-selected="state.origin == o.id" t-out="o.label"/>
+                </select>
+            </label>
+            <label t-if="fChannel">Canal
+                <select t-on-change="(ev) => this.onChange('channel', ev)">
+                    <option value="" t-att-selected="!state.channel">Todos</option>
+                    <option value="none" t-att-selected="state.channel === 'none'">Sin capturar</option>
+                    <option t-foreach="d.filters.channel" t-as="o" t-key="o.id" t-att-value="o.id"
+                            t-att-selected="state.channel == o.id" t-out="o.label"/>
+                </select>
+            </label>
+            <label t-if="fPiece">Pieza
+                <select t-on-change="(ev) => this.onChange('piece', ev)">
+                    <option value="" t-att-selected="!state.piece">Todos</option>
+                    <option value="none" t-att-selected="state.piece === 'none'">Sin capturar</option>
+                    <option t-foreach="d.filters.piece" t-as="o" t-key="o.id" t-att-value="o.id"
+                            t-att-selected="state.piece == o.id" t-out="o.label"/>
+                </select>
+            </label>
+            <label t-if="fUser">Responsable
+                <select t-on-change="(ev) => this.onChange('user', ev)">
+                    <option value="" t-att-selected="!state.user">Todos</option>
+                    <option value="none" t-att-selected="state.user === 'none'">Sin responsable</option>
+                    <option t-foreach="d.filters.user" t-as="o" t-key="o.id" t-att-value="o.id"
+                            t-att-selected="state.user == o.id" t-out="o.label"/>
+                </select>
+            </label>
+            <button t-if="this.hasFilters" class="o_mkt_btn" t-on-click="() => this.clearFilters()">Limpiar filtros</button>
+        </div>
+    </t>
+
+    <t t-name="corpdiam_crm_marketing_dashboard.Dashboard">
+        <div class="o_action o_mkt_dash">
+          <div class="o_mkt_scroll">
+            <t t-set="d" t-value="state.data"/>
+            <div class="o_mkt_page" t-if="d">
+                <!-- Encabezado -->
+                <div class="o_mkt_header">
+                    <div>
+                        <div class="o_mkt_eyebrow">Reporte de dirección</div>
+                        <h1 class="o_mkt_title">Marketing y ventas</h1>
+                        <div class="o_mkt_subtitle">
+                            <t t-out="d.period.label"/><t t-if="d.period.partial"> (parcial)</t>
+                            · Corte de datos: <t t-out="this.dateLabel(d.period.cut)"/>
+                        </div>
+                    </div>
+                    <div class="o_mkt_header_controls">
+                        <label>Periodo
+                            <select t-on-change="(ev) => this.onChange('period', ev)">
+                                <option t-foreach="d.period.options" t-as="o" t-key="o_index"
+                                        t-att-value="o.year + '-' + o.month"
+                                        t-att-selected="state.period === o.year + '-' + o.month" t-out="o.label"/>
+                            </select>
+                        </label>
+                        <label>Empresa
+                            <select t-on-change="(ev) => this.onChange('companyId', ev)">
+                                <option value="" t-att-selected="!state.companyId">Todas</option>
+                                <option t-foreach="d.companies" t-as="c" t-key="c.id" t-att-value="c.id"
+                                        t-att-selected="state.companyId == c.id" t-out="c.name"/>
+                            </select>
+                        </label>
+                        <button class="o_mkt_btn" t-on-click="() => { state.hideMoney = !state.hideMoney; }"
+                                title="Para compartir pantalla sin mostrar cifras de dinero">
+                            <i t-att-class="state.hideMoney ? 'fa fa-eye' : 'fa fa-eye-slash'"/>
+                            <t t-out="state.hideMoney ? ' Mostrar montos' : ' Ocultar montos'"/>
+                        </button>
+                    </div>
+                </div>
+
+                <div t-if="d.hidden_companies.length" class="o_mkt_hint">
+                    <i class="fa fa-info-circle me-1"/>No se incluyen <strong t-out="d.hidden_companies.join(', ')"/>:
+                    actívalas en el selector de empresas (arriba a la derecha) para verlas aquí.
+                </div>
+                <!-- Pestañas -->
+                <div class="o_mkt_tabs">
+                    <button t-foreach="tabs" t-as="tab" t-key="tab[0]" t-att-class="{'active': state.tab === tab[0]}"
+                            t-on-click="() => this.setTab(tab[0])" t-out="tab[1]"/>
+                    <span t-if="state.loading" class="o_mkt_loading"><i class="fa fa-circle-o-notch fa-spin"/></span>
+                </div>
+
+                <!-- Filtros activos (clic en cualquier renglón o tarjeta) y la lista en crudo -->
+                <div class="o_mkt_active_bar">
+                    <span class="o_mkt_muted" t-if="!this.activeChips.length">Clic en cualquier renglón, tarjeta o barra para filtrar el tablero.</span>
+                    <span t-foreach="this.activeChips" t-as="chip" t-key="chip.key" class="o_mkt_chip">
+                        <t t-out="chip.title"/>: <strong t-out="chip.label"/>
+                        <i class="fa fa-times ms-1" title="Quitar" t-on-click="() => this.removeFilter(chip.key)"/>
+                    </span>
+                    <button t-if="this.activeChips.length > 1" class="o_mkt_btn o_mkt_btn_sm" t-on-click="() => this.clearFilters()">Limpiar filtros</button>
+                    <span t-if="this.activeChips.length and state.tab === 'summary'" class="o_mkt_muted">
+                        Los filtros aplican al detalle; ventas, pauta y «Resultados por mes» son del mes completo.</span>
+                    <button class="o_mkt_btn o_mkt_btn_sm ms-auto" t-on-click="() => this.openSelection()"
+                            title="Abre los contactos de la selección en una lista (para revisar, corregir o exportar)">
+                        <i class="fa fa-list me-1"/>Ver lista (<t t-out="this.num(d.detail.contacts)"/>)
+                    </button>
+                </div>
+
+                <!-- ===================== Resumen ===================== -->
+                <t t-if="state.tab === 'summary'">
+                    <div class="o_mkt_kpis">
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="true"/><t t-set="label" t-value="'Ventas reportadas'"/>
+                            <t t-set="value" t-value="this.money(d.kpis.sales)"/>
+                            <t t-set="sub" t-value="this.num(d.kpis.closings) + ' cierres en resumen'"/>
+                            <t t-set="result" t-value="'with_amount'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Inversión en pauta'"/>
+                            <t t-set="value" t-value="d.kpis.has_spend ? this.money(d.kpis.ad_spend) : '—'"/>
+                            <t t-set="sub" t-value="d.kpis.has_spend ? 'Sin fee de agencia' : 'Sin capturar: Pauta y resultados por mes'"/>
+                            <t t-set="result" t-value="undefined"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Leads calificados'"/>
+                            <t t-set="value" t-value="this.num(d.kpis.qualified)"/>
+                            <t t-set="sub" t-value="'Pauta por calificado: ' + (d.kpis.has_spend ? this.money(d.kpis.spend_per_qualified) : '—')"/>
+                            <t t-set="result" t-value="'qualified'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Pauta por cierre'"/>
+                            <t t-set="value" t-value="d.kpis.has_spend ? this.money(d.kpis.spend_per_closing) : '—'"/>
+                            <t t-set="sub" t-value="'Inversión ÷ cierres reportados'"/>
+                            <t t-set="result" t-value="undefined"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Ventas sobre pauta'"/>
+                            <t t-set="value" t-value="d.kpis.has_spend ? this.times(d.kpis.roas) : '—'"/>
+                            <t t-set="sub" t-value="'Ventas reportadas ÷ pauta'"/>
+                            <t t-set="result" t-value="undefined"/>
+                        </t>
+                    </div>
+
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Detalle de <t t-out="d.period.label"/></div>
+                        <div class="o_mkt_panel_sub">Contactos únicos que entraron en el periodo, de los contactos del CRM.</div>
+                        <div class="o_mkt_kpis o_mkt_kpis_4">
+                            <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                                <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Contactos'"/>
+                                <t t-set="value" t-value="this.num(d.detail.contacts)"/>
+                                <t t-set="sub" t-value="'Únicos, sin duplicados'"/><t t-set="result" t-value="''"/>
+                            </t>
+                            <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                                <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Marcados cerrado'"/>
+                                <t t-set="value" t-value="this.num(d.detail.won)"/>
+                                <t t-set="sub" t-value="'Último estatus del lead'"/><t t-set="result" t-value="'won'"/>
+                            </t>
+                            <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                                <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Cerrados con monto'"/>
+                                <t t-set="value" t-value="this.num(d.detail.with_amount)"/>
+                                <t t-set="sub" t-value="this.money(d.detail.amount)"/><t t-set="result" t-value="'with_amount'"/>
+                            </t>
+                            <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                                <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Cerrados sin monto'"/>
+                                <t t-set="value" t-value="this.num(d.detail.without_amount)"/>
+                                <t t-set="sub" t-value="'Pendientes de conciliar'"/><t t-set="result" t-value="'without_amount'"/>
+                            </t>
+                        </div>
+                        <div class="o_mkt_note">
+                            <t t-out="d.detail.duplicates"/> duplicados retirados del detalle.
+                            <t t-out="d.detail.no_hubspot"/> de <t t-out="d.detail.contacts"/> contactos únicos no tienen ID de HubSpot.
+                        </div>
+                        <a class="o_mkt_link" t-on-click="() => this.setTab('origin')">Comparar pauta y orgánico</a>
+                    </div>
+
+                    <div class="o_mkt_grid_2">
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_head">
+                                <div>
+                                    <div class="o_mkt_panel_title">Evolución mensual</div>
+                                    <div class="o_mkt_panel_sub">Ventas e inversión reportadas en MXN</div>
+                                </div>
+                                <div class="o_mkt_legend"><span class="o_mkt_sw_sales"/>Ventas <span class="o_mkt_sw_spend"/>Pauta</div>
+                            </div>
+                            <div class="o_mkt_chart">
+                                <div t-foreach="d.monthly" t-as="m" t-key="m.month" class="o_mkt_chart_col"
+                                     t-att-class="{'o_mkt_current': m.month === d.period.month}"
+                                     t-att-title="m.label + ': ' + this.money(m.sales) + ' en ventas · ' + this.money(m.ad_spend) + ' en pauta'"
+                                     t-on-click="() => this.onMonth(m.month)">
+                                    <div class="o_mkt_chart_bars">
+                                        <div class="o_mkt_bar_sales" t-att-style="'height:' + this.barHeight(m.sales)"/>
+                                        <div class="o_mkt_bar_spend" t-att-style="'height:' + this.barHeight(m.ad_spend)"/>
+                                    </div>
+                                    <div class="o_mkt_chart_label" t-out="m.short"/>
+                                </div>
+                            </div>
+                            <div class="o_mkt_note" t-if="this.selectedMonth">
+                                <t t-out="this.selectedMonth.label"/><t t-if="this.selectedMonth.partial"> (parcial)</t> ·
+                                <t t-out="this.money(this.selectedMonth.sales)"/> en ventas ·
+                                <t t-out="this.money(this.selectedMonth.ad_spend)"/> en pauta
+                            </div>
+                        </div>
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_title">Plazas con más ventas</div>
+                            <div class="o_mkt_panel_sub">Contactos cerrados con monto en el periodo</div>
+                            <t t-set="topPlazas" t-value="d.by_plaza.filter((p) => p.won).slice(0, 5)"/>
+                            <div t-foreach="topPlazas" t-as="p" t-key="p_index" class="o_mkt_hbar o_mkt_click"
+                                 t-att-class="{'o_mkt_active': this.isActive('plaza', p)}" t-on-click="() => this.onRow('plaza', p)">
+                                <div class="o_mkt_hbar_head">
+                                    <strong t-out="p.label"/><span t-out="this.money(p.amount)"/>
+                                </div>
+                                <div class="o_mkt_hbar_track"><div t-att-style="'width:' + this.barWidth(p.amount, topPlazas, 'amount')"/></div>
+                                <div class="o_mkt_hbar_sub"><t t-out="p.with_amount"/> cerrado(s) con monto · <t t-out="p.contacts"/> leads</div>
+                            </div>
+                            <div t-if="!topPlazas.length" class="o_mkt_muted">Sin cierres en el periodo.</div>
+                            <a class="o_mkt_link" t-on-click="() => this.setTab('plazas')">Explorar plazas y piezas</a>
+                        </div>
+                    </div>
+
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_head">
+                            <div>
+                                <div class="o_mkt_panel_title">Resultados por mes</div>
+                                <div class="o_mkt_panel_sub">Ventas, cierres y calificados del resumen del mes; si no están capturados, los de los contactos.</div>
+                            </div>
+                            <a class="o_mkt_link" t-on-click="() => this.openMonths()">Capturar pauta y resúmenes</a>
+                        </div>
+                        <table class="o_mkt_table">
+                            <thead><tr>
+                                <th>Mes</th><th class="text-end">Pauta</th><th class="text-end">Ventas reportadas</th>
+                                <th class="text-end">Monto del detalle</th><th class="text-end">Contactos</th>
+                                <th class="text-end">Calificados</th><th class="text-end">Cierres reportados</th>
+                                <th class="text-end">Pauta por calificado</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="d.monthly" t-as="m" t-key="m.month" class="o_mkt_click" t-att-class="{'o_mkt_active': m.month === d.period.month}"
+                                    t-on-click="() => this.onMonth(m.month)">
+                                    <td><t t-out="m.label"/><t t-if="m.partial"> (parcial)</t>
+                                        <span t-if="m.reported" class="o_mkt_tag" title="Con cifras del resumen capturadas">resumen</span></td>
+                                    <td class="text-end" t-out="m.has_spend ? this.money(m.ad_spend) : '—'"/>
+                                    <td class="text-end" t-out="this.money(m.sales)"/>
+                                    <td class="text-end" t-out="this.money(m.detail_amount)"/>
+                                    <td class="text-end" t-out="this.num(m.contacts)"/>
+                                    <td class="text-end" t-out="this.num(m.qualified)"/>
+                                    <td class="text-end" t-out="this.num(m.closings)"/>
+                                    <td class="text-end" t-out="m.has_spend and m.qualified ? this.money(m.spend_per_qualified) : '—'"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+
+                <!-- ===================== Plazas y piezas ===================== -->
+                <t t-if="state.tab === 'plazas'">
+                    <t t-call="corpdiam_crm_marketing_dashboard.Filters">
+                        <t t-set="fPlaza" t-value="true"/><t t-set="fChannel" t-value="true"/><t t-set="fPiece" t-value="true"/>
+                    </t>
+                    <div class="o_mkt_kpis o_mkt_kpis_3">
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Leads en detalle'"/>
+                            <t t-set="value" t-value="this.num(d.detail.contacts)"/><t t-set="sub" t-value="'Por fecha de entrada'"/>
+                            <t t-set="result" t-value="''"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Cerrados con monto'"/>
+                            <t t-set="value" t-value="this.num(d.detail.with_amount)"/><t t-set="sub" t-value="'Estatus cerrado y venta mayor a $0'"/>
+                            <t t-set="result" t-value="'with_amount'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="true"/><t t-set="label" t-value="'Monto registrado'"/>
+                            <t t-set="value" t-value="this.money(d.detail.amount)"/><t t-set="sub" t-value="'Suma en el detalle'"/>
+                            <t t-set="result" t-value="'with_amount'"/>
+                        </t>
+                    </div>
+                    <div class="o_mkt_grid_2">
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_title">Plazas</div>
+                            <div class="o_mkt_panel_sub">Ubicación registrada del cliente</div>
+                            <t t-call="corpdiam_crm_marketing_dashboard.GroupTable">
+                                <t t-set="rows" t-value="d.by_plaza"/><t t-set="head" t-value="'Plaza'"/><t t-set="dim" t-value="'plaza'"/>
+                            </t>
+                        </div>
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_title">Piezas de interés</div>
+                            <div class="o_mkt_panel_sub">La pieza de interés capturada en el lead</div>
+                            <t t-call="corpdiam_crm_marketing_dashboard.GroupTable">
+                                <t t-set="rows" t-value="d.by_piece"/><t t-set="head" t-value="'Pieza'"/><t t-set="dim" t-value="'piece'"/>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_head">
+                            <div>
+                                <div class="o_mkt_panel_title">Canales</div>
+                                <div class="o_mkt_panel_sub">Canal de contacto registrado en el periodo</div>
+                            </div>
+                            <a class="o_mkt_link" t-on-click="() => this.setTab('channels')">Ver análisis de canales</a>
+                        </div>
+                        <t t-call="corpdiam_crm_marketing_dashboard.GroupTable">
+                            <t t-set="rows" t-value="d.by_channel"/><t t-set="head" t-value="'Canal'"/><t t-set="dim" t-value="'channel'"/>
+                        </t>
+                    </div>
+                </t>
+
+                <!-- ===================== Canales ===================== -->
+                <t t-if="state.tab === 'channels'">
+                    <div class="o_mkt_grid_2">
+                        <t t-foreach="['paid', 'organic']" t-as="o" t-key="o">
+                            <t t-set="card" t-value="d.origin_cards[o]"/>
+                            <div class="o_mkt_panel o_mkt_origin" t-att-class="'o_mkt_origin_' + o">
+                                <div class="o_mkt_origin_title">
+                                    <span t-out="o === 'paid' ? 'Pauta' : 'Orgánico'"/>
+                                    <span class="o_mkt_origin_badge" t-out="o === 'paid' ? 'Origen de pauta identificado' : 'Origen orgánico identificado'"/>
+                                </div>
+                                <div class="o_mkt_origin_box o_mkt_click" t-on-click="() => this.applyFilters([['origin', o]])">
+                                    <div><div class="o_mkt_kpi_label">Contactos</div><div class="o_mkt_kpi_value" t-out="this.num(card.contacts)"/></div>
+                                    <div><div class="o_mkt_kpi_label">Monto conciliado</div><div class="o_mkt_kpi_value" t-out="this.money(card.amount)"/></div>
+                                </div>
+                                <table class="o_mkt_table o_mkt_kv">
+                                    <tr class="o_mkt_click" t-on-click="() => this.applyFilters([['origin', o], ['result', 'won']])">
+                                        <td>Marcados cerrado</td><td class="text-end fw-semibold"><t t-out="card.won"/> · <t t-out="this.pct(card.won_pct)"/> de contactos</td></tr>
+                                    <tr><td>Cerrados con monto</td><td class="text-end fw-semibold"><t t-out="card.with_amount"/> de <t t-out="card.won"/></td></tr>
+                                    <tr><td>Cerrados sin monto</td><td class="text-end fw-semibold" t-out="card.without_amount"/></tr>
+                                    <tr><td>Presupuesto ≥ <t t-out="this.money(d.qualified_budget)"/></td><td class="text-end fw-semibold" t-out="card.qualified"/></tr>
+                                    <tr><td>Canal con más contactos</td><td class="text-end fw-semibold" t-out="card.top_channel or '—'"/></tr>
+                                    <tr t-if="o === 'paid'"><td>Inversión total de pauta</td><td class="text-end fw-semibold" t-out="d.kpis.has_spend ? this.money(card.ad_spend) : 'Sin capturar'"/></tr>
+                                    <tr t-else=""><td>Costo del esfuerzo orgánico</td><td class="text-end fw-semibold">Sin dato</td></tr>
+                                </table>
+                            </div>
+                        </t>
+                    </div>
+                    <t t-set="unknown" t-value="d.by_origin.find((g) => g.key === 'unknown')"/>
+                    <div t-if="unknown" class="o_mkt_callout o_mkt_click" t-on-click="() => this.applyFilters([['origin', 'unknown']])">
+                        <t t-out="unknown.contacts"/> de <t t-out="d.detail.contacts"/> contactos quedaron sin clasificar por origen.
+                        El origen sale del tipo de lead y, si no hay, del canal (IG pautado, IG orgánico…).
+                    </div>
+
+                    <div class="o_mkt_section">Detalle por canal</div>
+                    <t t-call="corpdiam_crm_marketing_dashboard.Filters">
+                        <t t-set="fChannel" t-value="true"/><t t-set="fOrigin" t-value="true"/><t t-set="fPlaza" t-value="true"/>
+                    </t>
+                    <div class="o_mkt_kpis">
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Contactos'"/>
+                            <t t-set="value" t-value="this.num(d.detail.contacts)"/><t t-set="sub" t-value="'Canales de la selección'"/>
+                            <t t-set="result" t-value="''"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Marcados cerrado'"/>
+                            <t t-set="value" t-value="this.num(d.detail.won)"/><t t-set="sub" t-value="this.pct(d.detail.won_pct) + ' de contactos'"/>
+                            <t t-set="result" t-value="'won'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="true"/><t t-set="label" t-value="'Monto conciliado'"/>
+                            <t t-set="value" t-value="this.money(d.detail.amount)"/><t t-set="sub" t-value="d.detail.with_amount + ' con monto'"/>
+                            <t t-set="result" t-value="'with_amount'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Cerrados sin monto'"/>
+                            <t t-set="value" t-value="this.num(d.detail.without_amount)"/><t t-set="sub" t-value="'Pendientes de conciliar'"/>
+                            <t t-set="result" t-value="'without_amount'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Cobertura de montos'"/>
+                            <t t-set="value" t-value="d.detail.won ? this.pct(d.detail.with_amount / d.detail.won * 100) : '—'"/>
+                            <t t-set="sub" t-value="'Cierres con monto ÷ cerrados'"/>
+                            <t t-set="result" t-value="undefined"/>
+                        </t>
+                    </div>
+                    <div class="o_mkt_grid_2">
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_head">
+                                <div class="o_mkt_panel_title">Comparación de canales</div>
+                                <label class="o_mkt_inline">Comparar por
+                                    <select t-on-change="(ev) => { state.compareBy = ev.target.value; }">
+                                        <option value="contacts">Contactos</option>
+                                        <option value="won">Cerrados</option>
+                                        <option value="won_pct">% cerrados</option>
+                                        <option value="amount">Monto</option>
+                                        <option value="ticket">Ticket promedio</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div t-foreach="this.compareRows" t-as="r" t-key="r_index" class="o_mkt_hbar o_mkt_click"
+                                 t-att-class="{'o_mkt_active': this.isActive('channel', r)}" t-on-click="() => this.onRow('channel', r)">
+                                <div class="o_mkt_hbar_head"><strong t-out="r.label"/><strong t-out="this.compareValue(r)"/></div>
+                                <div class="o_mkt_hbar_track"><div t-att-style="'width:' + this.barWidth(r[state.compareBy], this.compareRows, state.compareBy)"/></div>
+                            </div>
+                        </div>
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_title">Qué revisar</div>
+                            <div class="o_mkt_panel_sub">Dentro de la selección actual</div>
+                            <ul class="o_mkt_tips">
+                                <li t-foreach="d.tips.slice(0, 4)" t-as="tip" t-key="tip_index"
+                                    t-att-class="{'o_mkt_click': tip.ids and tip.ids.length}" t-on-click="() => this.open(tip.ids, tip.title)">
+                                    <strong t-out="tip.title + '.'"/> <t t-out="tip.text"/>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Resultados por canal</div>
+                        <div class="o_mkt_panel_sub">El ticket promedio usa únicamente cierres con monto conciliado.</div>
+                        <t t-call="corpdiam_crm_marketing_dashboard.GroupTable">
+                            <t t-set="rows" t-value="d.by_channel"/><t t-set="head" t-value="'Canal'"/><t t-set="dim" t-value="'channel'"/>
+                            <t t-set="showWon" t-value="true"/><t t-set="showPct" t-value="true"/>
+                            <t t-set="showWithout" t-value="true"/><t t-set="showTicket" t-value="true"/>
+                        </t>
+                    </div>
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Canal × origen</div>
+                        <div class="o_mkt_panel_sub">Por ejemplo, un contacto que llegó por WhatsApp puede venir de pauta.</div>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Matrix">
+                            <t t-set="matrix" t-value="d.channel_origin"/><t t-set="rowDim" t-value="'channel'"/><t t-set="colDim" t-value="'origin'"/><t t-set="head" t-value="'Canal'"/><t t-set="dim" t-value="'channel'"/><t t-set="showTotal" t-value="true"/>
+                        </t>
+                    </div>
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Pendientes por canal</div>
+                        <div class="o_mkt_panel_sub">Contactos en proceso, por su estado actual.</div>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Matrix">
+                            <t t-set="matrix" t-value="d.channel_pending"/><t t-set="rowDim" t-value="'channel'"/><t t-set="colDim" t-value="'status'"/><t t-set="head" t-value="'Canal'"/><t t-set="dim" t-value="'channel'"/><t t-set="showTotal" t-value="false"/>
+                        </t>
+                    </div>
+                </t>
+
+                <!-- ===================== Origen y embudo ===================== -->
+                <t t-if="state.tab === 'origin'">
+                    <div class="o_mkt_panel_title mt-2">Origen y embudo</div>
+                    <div class="o_mkt_panel_sub"><t t-out="d.period.label"/>. El origen usa el tipo de lead donde está capturado y el canal (IG pautado, IG orgánico…) en los demás casos.</div>
+                    <t t-call="corpdiam_crm_marketing_dashboard.Filters">
+                        <t t-set="fOrigin" t-value="true"/><t t-set="fChannel" t-value="true"/><t t-set="fPlaza" t-value="true"/>
+                    </t>
+                    <div class="o_mkt_kpis">
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Contactos'"/>
+                            <t t-set="value" t-value="this.num(d.detail.contacts)"/><t t-set="sub" t-value="d.period.label"/>
+                            <t t-set="result" t-value="''"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Marcados cerrado'"/>
+                            <t t-set="value" t-value="this.num(d.detail.won)"/><t t-set="sub" t-value="d.detail.won_with_date + ' con fecha de cierre registrada'"/>
+                            <t t-set="result" t-value="'won'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="true"/><t t-set="label" t-value="'Monto conciliado'"/>
+                            <t t-set="value" t-value="this.money(d.detail.amount)"/><t t-set="sub" t-value="d.detail.with_amount + ' cierres con monto'"/>
+                            <t t-set="result" t-value="'with_amount'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Cerrados sin monto'"/>
+                            <t t-set="value" t-value="this.num(d.detail.without_amount)"/><t t-set="sub" t-value="'Pendientes de conciliación'"/>
+                            <t t-set="result" t-value="'without_amount'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Presupuesto ≥ ' + this.money(d.qualified_budget)"/>
+                            <t t-set="value" t-value="this.num(d.detail.qualified)"/><t t-set="sub" t-value="'Budget capturado en el lead'"/>
+                            <t t-set="result" t-value="'qualified'"/>
+                        </t>
+                    </div>
+                    <div class="o_mkt_grid_2">
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_title">Contactos y monto por origen</div>
+                            <t t-call="corpdiam_crm_marketing_dashboard.GroupTable">
+                                <t t-set="rows" t-value="d.by_origin"/><t t-set="head" t-value="'Origen'"/><t t-set="dim" t-value="'origin'"/><t t-set="showWon" t-value="true"/>
+                            </t>
+                        </div>
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_title">Estados del embudo</div>
+                            <table class="o_mkt_table">
+                                <thead><tr><th>Estado</th><th class="text-end">Contactos</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.statusRows" t-as="s" t-key="s_index"
+                                        class="o_mkt_click" t-att-class="{'o_mkt_active': this.isActive('status', s)}" t-on-click="() => this.onRow('status', s)">
+                                        <td t-out="s.label"/><td class="text-end" t-out="this.num(s.contacts)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="o_mkt_grid_2">
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_title">Canales de contacto</div>
+                            <t t-call="corpdiam_crm_marketing_dashboard.GroupTable">
+                                <t t-set="rows" t-value="d.by_channel"/><t t-set="head" t-value="'Canal'"/><t t-set="dim" t-value="'channel'"/><t t-set="showWon" t-value="true"/>
+                            </t>
+                        </div>
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_title">Piezas de interés</div>
+                            <t t-call="corpdiam_crm_marketing_dashboard.GroupTable">
+                                <t t-set="rows" t-value="d.by_piece"/><t t-set="head" t-value="'Pieza de interés'"/><t t-set="dim" t-value="'piece'"/><t t-set="showWon" t-value="true"/>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Plazas</div>
+                        <t t-call="corpdiam_crm_marketing_dashboard.GroupTable">
+                            <t t-set="rows" t-value="d.by_plaza"/><t t-set="head" t-value="'Plaza'"/><t t-set="dim" t-value="'plaza'"/><t t-set="showWon" t-value="true"/>
+                        </t>
+                    </div>
+                </t>
+
+                <!-- ===================== Área comercial ===================== -->
+                <t t-if="state.tab === 'sales'">
+                    <div class="o_mkt_panel_title mt-2">Área comercial</div>
+                    <div class="o_mkt_panel_sub"><t t-out="d.period.label"/>. Responsable = la asesora asignada al lead.</div>
+                    <t t-call="corpdiam_crm_marketing_dashboard.Filters"><t t-set="fUser" t-value="true"/></t>
+                    <div class="o_mkt_kpis">
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Contactos de marketing'"/>
+                            <t t-set="value" t-value="this.num(d.detail.contacts)"/><t t-set="sub" t-value="'Detalle consolidado'"/>
+                            <t t-set="result" t-value="''"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Marcados cerrado'"/>
+                            <t t-set="value" t-value="this.num(d.detail.won)"/><t t-set="sub" t-value="this.pct(d.detail.won_pct) + ' de contactos'"/>
+                            <t t-set="result" t-value="'won'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="true"/><t t-set="label" t-value="'Monto conciliado'"/>
+                            <t t-set="value" t-value="this.money(d.detail.amount)"/><t t-set="sub" t-value="d.detail.with_amount + ' con monto'"/>
+                            <t t-set="result" t-value="'with_amount'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'Cerrados sin monto'"/>
+                            <t t-set="value" t-value="this.num(d.detail.without_amount)"/><t t-set="sub" t-value="'Pendientes de conciliación'"/>
+                            <t t-set="result" t-value="'without_amount'"/>
+                        </t>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Kpi">
+                            <t t-set="dark" t-value="false"/><t t-set="label" t-value="'En proceso'"/>
+                            <t t-set="value" t-value="this.num(d.detail.open)"/><t t-set="sub" t-value="'Ni cerrados ni perdidos'"/>
+                            <t t-set="result" t-value="'open'"/>
+                        </t>
+                    </div>
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Resultados por responsable</div>
+                        <div class="o_mkt_panel_sub">Montos de los contactos con estatus cerrado y venta registrada.</div>
+                        <t t-call="corpdiam_crm_marketing_dashboard.GroupTable">
+                            <t t-set="rows" t-value="d.by_user"/><t t-set="head" t-value="'Responsable'"/><t t-set="dim" t-value="'user'"/>
+                            <t t-set="showWon" t-value="true"/><t t-set="showPct" t-value="true"/><t t-set="showWithout" t-value="true"/>
+                        </t>
+                    </div>
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Origen por responsable</div>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Matrix">
+                            <t t-set="matrix" t-value="d.user_origin"/><t t-set="rowDim" t-value="'user'"/><t t-set="colDim" t-value="'origin'"/><t t-set="head" t-value="'Responsable'"/><t t-set="dim" t-value="'user'"/><t t-set="showTotal" t-value="false"/>
+                        </t>
+                    </div>
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Contactos por atender</div>
+                        <div class="o_mkt_panel_sub">Estados en proceso de cada responsable.</div>
+                        <t t-call="corpdiam_crm_marketing_dashboard.Matrix">
+                            <t t-set="matrix" t-value="d.user_pending"/><t t-set="rowDim" t-value="'user'"/><t t-set="colDim" t-value="'status'"/><t t-set="head" t-value="'Responsable'"/><t t-set="dim" t-value="'user'"/><t t-set="showTotal" t-value="false"/>
+                        </t>
+                    </div>
+                </t>
+
+                <!-- ===================== Por empresa ===================== -->
+                <t t-if="state.tab === 'companies'">
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Por empresa</div>
+                        <div class="o_mkt_panel_sub">Didiamant, CDMX, Bornmine… Elige una empresa arriba para ver todo el tablero solo de ella.</div>
+                        <table class="o_mkt_table">
+                            <thead><tr>
+                                <th>Empresa</th><th class="text-end">Contactos</th><th class="text-end">Cierres</th>
+                                <th class="text-end">% cerrados</th><th class="text-end">Monto de cierres</th>
+                                <th class="text-end">Pauta</th><th class="text-end">Ventas sobre pauta</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="d.by_company" t-as="c" t-key="c_index" class="o_mkt_click" t-att-class="{'o_mkt_active': this.isActive('company', c)}"
+                                    t-on-click="() => c.key and this.onRow('company', c)">
+                                    <td t-out="c.label"/>
+                                    <td class="text-end" t-out="this.num(c.contacts)"/>
+                                    <td class="text-end" t-out="this.num(c.won)"/>
+                                    <td class="text-end" t-out="this.pct(c.won_pct)"/>
+                                    <td class="text-end" t-out="c.amount ? this.money(c.amount) : '—'"/>
+                                    <td class="text-end" t-out="c.ad_spend ? this.money(c.ad_spend) : '—'"/>
+                                    <td class="text-end" t-out="c.ad_spend ? this.times(c.roas) : '—'"/>
+                                </tr>
+                                <tr t-if="!d.by_company.length"><td colspan="7" class="o_mkt_muted">Sin contactos.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="o_mkt_grid_2">
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_title">Pauta y orgánico</div>
+                            <t t-call="corpdiam_crm_marketing_dashboard.GroupTable">
+                                <t t-set="rows" t-value="d.by_origin"/><t t-set="head" t-value="'Origen'"/><t t-set="dim" t-value="'origin'"/><t t-set="showWon" t-value="true"/>
+                            </t>
+                        </div>
+                        <div class="o_mkt_panel">
+                            <div class="o_mkt_panel_title">Ventas por fecha de cierre</div>
+                            <div class="o_mkt_panel_sub">Todos los cierres registrados, por la fecha en que se cerraron.</div>
+                            <table class="o_mkt_table">
+                                <thead><tr><th>Mes de cierre</th><th class="text-end">Cierres con monto</th><th class="text-end">Monto de cierres</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="d.closings_by_month" t-as="c" t-key="c_index" class="o_mkt_click" t-on-click="() => this.open(c.ids, c.label)">
+                                        <td t-out="c.label"/><td class="text-end" t-out="this.num(c.with_amount)"/>
+                                        <td class="text-end" t-out="c.amount ? this.money(c.amount) : '—'"/>
+                                    </tr>
+                                    <tr t-if="!d.closings_by_month.length"><td colspan="3" class="o_mkt_muted">Sin cierres.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- ===================== Qué revisar ===================== -->
+                <t t-if="state.tab === 'tips'">
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Qué revisar</div>
+                        <div class="o_mkt_panel_sub">Avisos que salen solos de los datos del periodo. Clic para ver los contactos.</div>
+                        <div t-foreach="d.tips" t-as="tip" t-key="tip_index" class="o_mkt_tip"
+                             t-att-class="{'o_mkt_click': tip.ids and tip.ids.length}" t-on-click="() => this.open(tip.ids, tip.title)">
+                            <div class="o_mkt_tip_title" t-out="tip.title"/>
+                            <div t-out="tip.text"/>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- ===================== Fuentes y control ===================== -->
+                <t t-if="state.tab === 'control'">
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Control de datos</div>
+                        <div class="o_mkt_panel_sub">Lo que falta capturar en los contactos del periodo. Clic para abrirlos y corregirlos.</div>
+                        <table class="o_mkt_table">
+                            <tbody>
+                                <tr t-foreach="d.quality" t-as="q" t-key="q_index" t-att-class="{'o_mkt_click': q.count}"
+                                    t-on-click="() => q.months ? this.openMonths() : this.open(q.ids, q.label)">
+                                    <td><span class="o_mkt_dot" t-att-class="'o_mkt_dot_' + q.level"/><t t-out="q.label"/></td>
+                                    <td class="text-end fw-semibold" t-out="this.num(q.count)"/>
+                                    <td class="o_mkt_muted" t-out="q.hint"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="o_mkt_panel">
+                        <div class="o_mkt_panel_title">Fuentes</div>
+                        <ul class="o_mkt_sources">
+                            <li><strong>Contactos:</strong> los leads del CRM por su «Fecha de entrada» (sale de la fecha de creación; en los importados de HubSpot se corrige). Mismo correo o teléfono en la misma empresa cuenta una vez.</li>
+                            <li><strong>Origen:</strong> el «Tipo de lead»; si no hay, el canal (IG pautado → Pautado, IG orgánico → Orgánico). Se ajusta en CRM &gt; Configuración &gt; Opciones de marketing.</li>
+                            <li><strong>Cerrado:</strong> el «Estado del lead» marcado como cierre (Cerrado, Ganado). Perdidos: No interesado, Perdido, Fuera de presupuesto…</li>
+                            <li><strong>Monto conciliado:</strong> las ventas confirmadas en Odoo ligadas al lead (con IVA); si no hay, el «Monto reportado» del lead.</li>
+                            <li><strong>Pauta, ventas y cierres reportados:</strong> «Pauta y resultados por mes». Si el mes no trae la cifra del resumen, se usa la de los contactos.</li>
+                            <li><strong>Calificados:</strong> la cifra del resumen del mes o, si no está, los contactos con budget ≥ <t t-out="this.money(d.qualified_budget)"/> (Ajustes &gt; CRM).</li>
+                        </ul>
+                        <a class="o_mkt_link" t-on-click="() => this.open(d.detail.ids, 'Contactos del periodo')">Abrir los contactos del periodo (datos en crudo, exportables)</a>
+                    </div>
+                </t>
+
+                <div class="o_mkt_footer">
+                    <span>Corpdiam · Reporte privado</span>
+                </div>
+            </div>
+            <div t-else="" class="o_mkt_page o_mkt_muted p-5"><i class="fa fa-circle-o-notch fa-spin me-2"/>Cargando…</div>
+          </div>
+        </div>
+    </t>
+</templates>

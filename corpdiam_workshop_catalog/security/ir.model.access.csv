@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_config_rule_user,config rule user,model_workshop_config_rule,base.group_user,1,0,0,0
+access_config_rule_pricer,config rule pricer,model_workshop_config_rule,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1

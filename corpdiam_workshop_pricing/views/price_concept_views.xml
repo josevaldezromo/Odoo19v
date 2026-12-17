@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_price_concept_view_list" model="ir.ui.view">
+        <field name="name">workshop.price.concept.list</field>
+        <field name="model">workshop.price.concept</field>
+        <field name="arch" type="xml">
+            <list string="Renglones de la hoja" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="calc"/>
+                <field name="default_amount" invisible="calc != 'amount'"/>
+                <field name="default_rate" invisible="calc != 'qty_rate'"/>
+                <field name="quantity_label" invisible="calc != 'qty_rate'"/>
+                <field name="apply_if_words"/>
+                <field name="role"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="workshop_price_concept_action" model="ir.actions.act_window">
+        <field name="name">Renglones de la hoja de cotización</field>
+        <field name="res_model">workshop.price.concept</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Agrega los renglones fijos de la hoja de cotización</p>
+            <p>Cada renglón sale en todas las cotizaciones nuevas con su precio estándar; Taller lo cambia en cada una.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_workshop_price_concepts" name="Renglones de la hoja" sequence="40"
+              parent="corpdiam_sale_quote_validity.menu_price_root" action="workshop_price_concept_action"
+              groups="corpdiam_sale_quote_validity.group_quote_price"/>
+</odoo>

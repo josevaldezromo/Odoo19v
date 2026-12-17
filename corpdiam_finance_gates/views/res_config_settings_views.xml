@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_corpdiam_finance_gates" model="ir.ui.view">
+        <field name="name">res.config.settings.corpdiam.finance.gates</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='account']" position="inside">
+                <block title="Compuertas Financieras y Notificaciones de Pago (CorpDiam)"
+                       name="corpdiam_finance_gates"
+                       groups="base.group_system">
+                    <setting id="finance_gates_companies"
+                             string="Empresas con Compuertas Financieras activas"
+                             help="Activa las compuertas financieras de compra/entrega, re-aprobación por cambio de costo y notificaciones de pago únicamente para las empresas seleccionadas.">
+                        <field name="finance_gates_company_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_open': True}"/>
+                    </setting>
+
+                    <setting id="finance_gates_thresholds" company_dependent="1"
+                             invisible="company_id not in finance_gates_company_ids"
+                             string="Umbrales de Compuertas Financieras (%)"
+                             help="Porcentaje acumulado de pago requerido en la venta para disparar cada solicitud de aprobación y tolerancia de variación en OC.">
+                        <div class="content-group">
+                            <div class="mt8">
+                                <label for="finance_gate_purchase_pct" class="me-2"/>
+                                <field name="finance_gate_purchase_pct"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_gate_delivery_stock_pct" class="me-2"/>
+                                <field name="finance_gate_delivery_stock_pct"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_gate_delivery_purchased_pct" class="me-2"/>
+                                <field name="finance_gate_delivery_purchased_pct"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_gate_cost_tolerance_pct" class="me-2"/>
+                                <field name="finance_gate_cost_tolerance_pct"/>
+                            </div>
+                        </div>
+                    </setting>
+
+                    <setting id="finance_gates_blocking_controls" company_dependent="1"
+                             invisible="company_id not in finance_gates_company_ids"
+                             string="Bloqueos Estrictos, Auto-aprobación y Re-aprobación"
+                             help="Controla si las compras y entregas se bloquean estrictamente o solo muestran advertencia, así como la auto-aprobación y re-aprobación por cambio de costo.">
+                        <div class="content-group">
+                            <div>
+                                <field name="finance_block_unapproved_po"/>
+                                <label for="finance_block_unapproved_po" class="ms-2"/>
+                            </div>
+                            <div class="mt8">
+                                <field name="finance_auto_approve_po"/>
+                                <label for="finance_auto_approve_po" class="ms-2"/>
+                            </div>
+                            <div class="mt8">
+                                <field name="finance_block_unapproved_delivery"/>
+                                <label for="finance_block_unapproved_delivery" class="ms-2"/>
+                            </div>
+                            <div class="mt8">
+                                <field name="finance_detect_po_cost_change"/>
+                                <label for="finance_detect_po_cost_change" class="ms-2"/>
+                            </div>
+                            <div class="mt8">
+                                <field name="finance_auto_authorize_on_payment"/>
+                                <label for="finance_auto_authorize_on_payment" class="ms-2"/>
+                            </div>
+                            <div class="mt8 ms-4" invisible="not finance_auto_authorize_on_payment">
+                                <field name="finance_auto_authorize_only_paid"/>
+                                <label for="finance_auto_authorize_only_paid" class="ms-2"/>
+                            </div>
+                        </div>
+                    </setting>
+
+                    <setting id="finance_gates_notifications" company_dependent="1"
+                             invisible="company_id not in finance_gates_company_ids"
+                             string="Comprobantes, Alertas en Vivo y Notificaciones de Pago"
+                             help="Habilita alertas en tiempo real (bus.bus + bandeja superior Systray), comprobantes de pago (5.6) y notificaciones con % pagado y restante.">
+                        <div class="content-group">
+                            <div>
+                                <field name="finance_realtime_notifications_enabled"/>
+                                <label for="finance_realtime_notifications_enabled" class="ms-2"/>
+                            </div>
+                            <div class="mt8">
+                                <field name="finance_request_payment_receipt"/>
+                                <label for="finance_request_payment_receipt" class="ms-2"/>
+                            </div>
+                            <div class="mt8">
+                                <field name="finance_notify_customer_payment"/>
+                                <label for="finance_notify_customer_payment" class="ms-2"/>
+                            </div>
+                            <div class="mt8">
+                                <field name="finance_notify_applied_payment"/>
+                                <label for="finance_notify_applied_payment" class="ms-2"/>
+                            </div>
+                            <div class="mt8">
+                                <field name="finance_notify_vendor_payment"/>
+                                <label for="finance_notify_vendor_payment" class="ms-2"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_payment_mail_template_id" class="me-2"/>
+                                <field name="finance_payment_mail_template_id"/>
+                            </div>
+                        </div>
+                    </setting>
+
+                    <setting id="finance_gates_recipients" company_dependent="1"
+                             invisible="company_id not in finance_gates_company_ids"
+                             string="Grupos y Usuarios Destinatarios (sin correos fijos)"
+                             help="Configura por empresa los grupos y usuarios internos que reciben avisos, verifican comprobantes y aprueban solicitudes.">
+                        <div class="content-group">
+                            <div class="mt8">
+                                <label for="finance_notification_group_ids"/>
+                                <field name="finance_notification_group_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_notification_user_ids"/>
+                                <field name="finance_notification_user_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_purchase_group_ids"/>
+                                <field name="finance_purchase_group_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_purchase_user_ids"/>
+                                <field name="finance_purchase_user_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_inventory_group_ids"/>
+                                <field name="finance_inventory_group_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_inventory_user_ids"/>
+                                <field name="finance_inventory_user_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_receipt_verifier_group_ids"/>
+                                <field name="finance_receipt_verifier_group_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_receipt_verifier_user_ids"/>
+                                <field name="finance_receipt_verifier_user_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_approval_approver_group_ids"/>
+                                <field name="finance_approval_approver_group_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_approval_approver_user_ids"/>
+                                <field name="finance_approval_approver_user_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </div>
+                        </div>
+                    </setting>
+
+                    <setting id="finance_gates_categories" company_dependent="1"
+                             invisible="company_id not in finance_gates_company_ids"
+                             string="Categorías de Aprobación por Empresa"
+                             help="Categorías de Odoo Aprobaciones usadas por las compuertas financieras de esta empresa.">
+                        <div class="content-group">
+                            <div class="mt8">
+                                <label for="finance_purchase_approval_category_id" class="me-2"/>
+                                <field name="finance_purchase_approval_category_id"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_delivery_approval_category_id" class="me-2"/>
+                                <field name="finance_delivery_approval_category_id"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_delivery_unpaid_approval_category_id" class="me-2"/>
+                                <field name="finance_delivery_unpaid_approval_category_id"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="finance_po_reapproval_category_id" class="me-2"/>
+                                <field name="finance_po_reapproval_category_id"/>
+                            </div>
+                            <div class="mt16">
+                                <button name="action_ensure_finance_approval_categories"
+                                        type="object"
+                                        string="Crear / Vincular Categorías de Aprobación"
+                                        class="btn-secondary"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

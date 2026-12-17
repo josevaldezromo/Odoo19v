@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Catálogo de funciones. Los renglones por empresa los pone la administradora (sin renglón = como hoy). -->
+    <record id="feature_sales_desk" model="corpdiam.feature">
+        <field name="code">sales_desk</field>
+        <field name="name">Mis ventas</field>
+        <field name="area">sales</field>
+        <field name="sequence">1</field>
+        <field name="module">corpdiam_sales_desk</field>
+        <field name="company_field">desk_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_sales_desk.menu_desk_root</field>
+        <field name="description">La app de las vendedoras: Nueva venta/cotización, clientas, prospectos, pagos con comprobante, metas y equipos. En piloto, a las demás no se les esconde Ventas/CRM y sus ventas no se mueven solas.</field>
+    </record>
+    <record id="feature_sales_desk_finance" model="corpdiam.feature">
+        <field name="code">sales_desk_finance</field>
+        <field name="name">Confirmar pagos autoriza en Finanzas</field>
+        <field name="area">sales</field>
+        <field name="sequence">2</field>
+        <field name="module">corpdiam_sales_desk</field>
+        <field name="company_field">desk_finance_gate_sync</field>
+        <field name="allow_pilot" eval="False"/>
+        <field name="menu_xmlids" eval="False"/>
+        <field name="description">Al confirmar pagos en Mis ventas se marca sola la autorización de compra/entrega de la compuerta de Finanzas (Studio o corpdiam_finance_gates). Apagado: Finanzas autoriza por su lado.</field>
+    </record>
+    <record id="feature_quote_validity" model="corpdiam.feature">
+        <field name="code">quote_validity</field>
+        <field name="name">Vigencia de cotizaciones (precio del oro)</field>
+        <field name="area">sales</field>
+        <field name="sequence">3</field>
+        <field name="module">corpdiam_sale_quote_validity</field>
+        <field name="company_field" eval="False"/>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_sale_quote_validity.menu_price_root</field>
+        <field name="description">Cotizaciones con vigencia y revisión de precios por vencer.</field>
+    </record>
+    <record id="feature_crm_marketing" model="corpdiam.feature">
+        <field name="code">crm_marketing</field>
+        <field name="name">Marketing en CRM</field>
+        <field name="area">marketing</field>
+        <field name="sequence">1</field>
+        <field name="module">corpdiam_crm_marketing</field>
+        <field name="company_field">crm_mkt_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_crm_marketing.crm_menu_mkt,corpdiam_crm_marketing.crm_menu_mkt_config</field>
+        <field name="description">Campos de HubSpot en prospectos, budget y clasificación, contactos del mes y ventas por asesora.</field>
+    </record>
+    <record id="feature_crm_marketing_dashboard" model="corpdiam.feature">
+        <field name="code">crm_marketing_dashboard</field>
+        <field name="name">Tablero de Marketing y ventas</field>
+        <field name="area">marketing</field>
+        <field name="sequence">2</field>
+        <field name="module">corpdiam_crm_marketing_dashboard</field>
+        <field name="company_field">crm_mkt_dashboard_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_crm_marketing_dashboard.crm_menu_mkt_dashboard,corpdiam_crm_marketing_dashboard.crm_menu_mkt_raw,corpdiam_crm_marketing_dashboard.crm_menu_mkt_month_results</field>
+        <field name="description">Tablero, datos en crudo y pauta y resultados por mes.</field>
+    </record>
+    <record id="feature_logistics_desk" model="corpdiam.feature">
+        <field name="code">logistics_desk</field>
+        <field name="name">Almacén y entregas (app de Valeria)</field>
+        <field name="area">logistics</field>
+        <field name="sequence">1</field>
+        <field name="module">corpdiam_logistics_desk</field>
+        <field name="company_field" eval="False"/>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_logistics_desk.menu_logistics_root</field>
+        <field name="description">La app de la encargada del material (Didiamant). Las funciones de abajo se encienden por separado.</field>
+    </record>
+    <record id="feature_logistics_handoff" model="corpdiam.feature">
+        <field name="code">logistics_handoff</field>
+        <field name="name">Revisión de piezas y sobre de regreso</field>
+        <field name="area">logistics</field>
+        <field name="sequence">2</field>
+        <field name="module">corpdiam_logistics_desk</field>
+        <field name="company_field">logistics_handoff_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_logistics_desk.menu_logistics_handoff</field>
+        <field name="description">Valeria revisa con checklist y foto lo que termina Taller y lo marca «Listo para entrega»; la vendedora entrega y regresa el sobre. En piloto la regla aplica a toda la empresa; solo los menús son por persona.</field>
+    </record>
+    <record id="feature_logistics_receipts" model="corpdiam.feature">
+        <field name="code">logistics_receipts</field>
+        <field name="name">Recepciones por origen</field>
+        <field name="area">logistics</field>
+        <field name="sequence">3</field>
+        <field name="module">corpdiam_logistics_desk</field>
+        <field name="company_field">logistics_receipts_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_logistics_desk.menu_logistics_stock</field>
+        <field name="description">Lo que llega de Taller y de Corpdiam entra a su propia recepción. En piloto la regla aplica a toda la empresa; solo los menús son por persona.</field>
+    </record>
+    <record id="feature_logistics_melee" model="corpdiam.feature">
+        <field name="code">logistics_melee</field>
+        <field name="name">Melees por cajón</field>
+        <field name="area">logistics</field>
+        <field name="sequence">4</field>
+        <field name="module">corpdiam_logistics_desk</field>
+        <field name="company_field">logistics_melee_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_logistics_desk.menu_logistics_melee</field>
+        <field name="description">Melees en quilates contados en piezas, por cajón, con aviso de pocos.</field>
+    </record>
+    <record id="feature_logistics_restock" model="corpdiam.feature">
+        <field name="code">logistics_restock</field>
+        <field name="name">Vendidos y resurtidos</field>
+        <field name="area">logistics</field>
+        <field name="sequence">5</field>
+        <field name="module">corpdiam_logistics_desk</field>
+        <field name="company_field">logistics_restock_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_logistics_desk.menu_logistics_restock</field>
+        <field name="description">Lo más vendido por categoría, favoritos y solicitud de resurtido.</field>
+    </record>
+    <record id="feature_folio" model="corpdiam.feature">
+        <field name="code">folio</field>
+        <field name="name">Folios</field>
+        <field name="area">workshop</field>
+        <field name="sequence">1</field>
+        <field name="module">corpdiam_folio</field>
+        <field name="company_field" eval="False"/>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_folio.folio_menu_root</field>
+        <field name="description">Folio operativo de cada pieza: tableros, talleres, planeación y traslados.</field>
+    </record>
+    <record id="feature_workshop_quote" model="corpdiam.feature">
+        <field name="code">workshop_quote</field>
+        <field name="name">Cotizaciones a Taller («+ Fabricación»)</field>
+        <field name="area">workshop</field>
+        <field name="sequence">2</field>
+        <field name="module">corpdiam_workshop_quote</field>
+        <field name="company_field">workshop_quote_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_workshop_quote.menu_seller_workshop_requests</field>
+        <field name="description">Botón «+ Fabricación» en la cotización y «Mis piezas» de las vendedoras. El botón sigue al interruptor de la empresa; el menú, al piloto.</field>
+    </record>
+    <record id="feature_workshop_material" model="corpdiam.feature">
+        <field name="code">workshop_material</field>
+        <field name="name">Material para Taller</field>
+        <field name="area">workshop</field>
+        <field name="sequence">3</field>
+        <field name="module">corpdiam_workshop_quote</field>
+        <field name="company_field" eval="False"/>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_workshop_quote.menu_workshop_material_root</field>
+        <field name="description">Sobres y material que se manda a Taller.</field>
+    </record>
+    <record id="feature_workshop_catalog" model="corpdiam.feature">
+        <field name="code">workshop_catalog</field>
+        <field name="name">Reglas de fabricación</field>
+        <field name="area">workshop</field>
+        <field name="sequence">4</field>
+        <field name="module">corpdiam_workshop_catalog</field>
+        <field name="company_field">workshop_catalog_rules_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_workshop_catalog.menu_workshop_config_rules,corpdiam_workshop_catalog.menu_workshop_option_codes</field>
+        <field name="description">Reglas y códigos de opciones en «+ Fabricación».</field>
+    </record>
+    <record id="feature_workshop_calendar" model="corpdiam.feature">
+        <field name="code">workshop_calendar</field>
+        <field name="name">Calendario de Taller</field>
+        <field name="area">workshop</field>
+        <field name="sequence">5</field>
+        <field name="module">corpdiam_workshop_calendar</field>
+        <field name="company_field">workshop_calendar_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_workshop_calendar.menu_workshop_calendar</field>
+        <field name="description">Calendario y tiempos prometidos de Taller.</field>
+    </record>
+    <record id="feature_workshop_stations" model="corpdiam.feature">
+        <field name="code">workshop_stations</field>
+        <field name="name">Estaciones de Taller (Fabricación)</field>
+        <field name="area">workshop</field>
+        <field name="sequence">6</field>
+        <field name="module">corpdiam_workshop_mrp</field>
+        <field name="company_field">workshop_stations_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_workshop_mrp.menu_folio_stations,corpdiam_workshop_mrp.menu_folio_productions,corpdiam_workshop_mrp.menu_folio_cast_trees,corpdiam_workshop_mrp.menu_folio_weight_pending,corpdiam_workshop_mrp.menu_folio_weight_log</field>
+        <field name="description">Órdenes de fabricación por estación, árboles de casteo y pesos.</field>
+    </record>
+    <record id="feature_folio_design_catalog" model="corpdiam.feature">
+        <field name="code">folio_design_catalog</field>
+        <field name="name">Catálogo de diseños elegido por Taller</field>
+        <field name="area">workshop</field>
+        <field name="sequence">3</field>
+        <field name="module">corpdiam_folio</field>
+        <field name="company_field">folio_catalog_curated</field>
+        <field name="allow_pilot" eval="False"/>
+        <field name="menu_xmlids" eval="False"/>
+        <field name="description">En el Catálogo de diseños salen solo las piezas que Taller agrega desde el folio; arranca vacío. Apagado: salen todos los folios.</field>
+    </record>
+    <record id="feature_workshop_render_reminder" model="corpdiam.feature">
+        <field name="code">workshop_render_reminder</field>
+        <field name="name">Recordatorio de render a la vendedora</field>
+        <field name="area">workshop</field>
+        <field name="sequence">7</field>
+        <field name="module">corpdiam_workshop_mrp</field>
+        <field name="company_field">workshop_render_reminder</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids" eval="False"/>
+        <field name="description">Cuando Taller manda un render, la vendedora recibe una tarea con fecha y un aviso en «Mi pieza»: sin la aprobación del cliente la pieza no pasa a resina/casteo.</field>
+    </record>
+    <record id="feature_workshop_jeweler" model="corpdiam.feature">
+        <field name="code">workshop_jeweler</field>
+        <field name="name">Mi estación (joyeros)</field>
+        <field name="area">workshop</field>
+        <field name="sequence">7</field>
+        <field name="module">corpdiam_workshop_jeweler</field>
+        <field name="company_field" eval="False"/>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_workshop_jeweler.menu_jeweler_root</field>
+        <field name="description">Pantalla de cada joyero.</field>
+    </record>
+    <record id="feature_workshop_costing" model="corpdiam.feature">
+        <field name="code">workshop_costing</field>
+        <field name="name">Calidad, costeo y factura de Taller</field>
+        <field name="area">workshop</field>
+        <field name="sequence">8</field>
+        <field name="module">corpdiam_workshop_costing</field>
+        <field name="company_field">workshop_costing_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_workshop_costing.menu_workshop_cost_rules,corpdiam_workshop_costing.folio_menu_incidents</field>
+        <field name="description">Reglas de costeo e incidencias.</field>
+    </record>
+    <record id="feature_workshop_pricing" model="corpdiam.feature">
+        <field name="code">workshop_pricing</field>
+        <field name="name">Hoja de cotización de Taller</field>
+        <field name="area">workshop</field>
+        <field name="sequence">9</field>
+        <field name="module">corpdiam_workshop_pricing</field>
+        <field name="company_field">workshop_price_sheet_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_workshop_pricing.menu_workshop_price_concepts,corpdiam_workshop_pricing.folio_menu_history</field>
+        <field name="description">Hoja de cotización como el Excel e histórico.</field>
+    </record>
+    <record id="feature_workshop_reentry" model="corpdiam.feature">
+        <field name="code">workshop_reentry</field>
+        <field name="name">Reentradas de piezas</field>
+        <field name="area">workshop</field>
+        <field name="sequence">10</field>
+        <field name="module">corpdiam_workshop_reentry</field>
+        <field name="company_field">workshop_reentry_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_workshop_reentry.menu_reentry_request</field>
+        <field name="description">Pedir reentrada de una pieza a Taller.</field>
+    </record>
+    <record id="feature_workshop_vault" model="corpdiam.feature">
+        <field name="code">workshop_vault</field>
+        <field name="name">Piedras del Catálogo (Vault) en Taller</field>
+        <field name="area">workshop</field>
+        <field name="sequence">11</field>
+        <field name="module">corpdiam_workshop_vault</field>
+        <field name="company_field">workshop_vault_enabled</field>
+        <field name="allow_pilot" eval="False"/>
+        <field name="menu_xmlids" eval="False"/>
+        <field name="description">El sobre se llena con las piedras del pedido, el corte sale de la forma del Catálogo y las piedras se nombran con sus datos (quilates, forma, nat/lab, certificado).</field>
+    </record>
+    <record id="feature_vault_ui" model="corpdiam.feature">
+        <field name="code">vault_ui</field>
+        <field name="name">Catálogo con diseño nuevo</field>
+        <field name="area">sales</field>
+        <field name="sequence">4</field>
+        <field name="module">corpdiam_vault_ui</field>
+        <field name="company_field">vault_ui_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids" eval="False"/>
+        <field name="description">El Catálogo de gemas se acomoda a laptop de 13"/14", monitor y celular: filtros plegados, más piezas por fila, tarjetas más limpias y botones claros. Solo cambia cómo se ve; no toca datos ni el módulo del Catálogo.</field>
+    </record>
+    <record id="feature_vault_quick_photo" model="corpdiam.feature">
+        <field name="code">vault_quick_photo</field>
+        <field name="name">Foto rápida en el Catálogo</field>
+        <field name="area">sales</field>
+        <field name="sequence">5</field>
+        <field name="module">corpdiam_vault_ui</field>
+        <field name="company_field">vault_quick_photo_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids" eval="False"/>
+        <field name="description">Inventario y Logística suben la foto que le falta a una pieza desde su tarjeta del Catálogo (cámara o galería del celular, o archivo en la computadora), y un botón «Sin foto · N» deja ver solo las que faltan.</field>
+    </record>
+</odoo>

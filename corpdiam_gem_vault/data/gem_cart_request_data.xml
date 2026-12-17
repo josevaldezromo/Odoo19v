@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_corpdiam_gem_cart_hold" model="ir.sequence">
+            <field name="name">Carrito de Hold CorpDiam</field>
+            <field name="code">corpdiam.gem.cart.hold</field>
+            <field name="prefix">HOLD-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_corpdiam_gem_cart_quote" model="ir.sequence">
+            <field name="name">Carrito de Cotización CorpDiam</field>
+            <field name="code">corpdiam.gem.cart.quote</field>
+            <field name="prefix">COT-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

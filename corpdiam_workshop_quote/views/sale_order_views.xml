@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_workshop_quote" model="ir.ui.view">
+        <field name="name">sale.order.form.workshop.quote</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="workshop_quote_enabled" invisible="1"/>
+                <field name="workshop_draft_count" invisible="1"/>
+                <field name="workshop_direct_count" invisible="1"/>
+                <field name="workshop_waiting_count" invisible="1"/>
+                <field name="workshop_incomplete_count" invisible="1"/>
+                <field name="workshop_quoted_count" invisible="1"/>
+                <button name="action_open_client_price" type="object" icon="fa-tag"
+                        string="Poner precio para mi cliente" class="btn-primary"
+                        invisible="not workshop_unpriced_count or state not in ('draft', 'sent')"/>
+                <button name="action_open_client_price" type="object" icon="fa-tag"
+                        string="Precio para mi cliente" class="btn-secondary"
+                        invisible="workshop_unpriced_count or not workshop_quoted_count or state not in ('draft', 'sent')"/>
+                <button name="action_open_workshop_capture" type="object" icon="fa-pencil"
+                        string="Completar descripción y fotos" class="btn-warning"
+                        invisible="not workshop_incomplete_count or state not in ('draft', 'sent')"/>
+                <button name="action_request_workshop_quote" type="object" icon="fa-paper-plane"
+                        string="Solicitar cotización a Taller" class="o_btn_workshop_quote"
+                        invisible="not workshop_draft_count or workshop_incomplete_count or state not in ('draft', 'sent')"
+                        confirm="Se envían a Taller las piezas con su descripción y fotos para que les pongan precio. ¿Continuar?"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_workshop_requests" type="object" class="oe_stat_button"
+                        icon="fa-diamond" invisible="not workshop_request_count">
+                    <field name="workshop_request_count" widget="statinfo" string="Taller"/>
+                </button>
+                <button name="action_view_workshop_folios" type="object" class="oe_stat_button"
+                        icon="fa-folder-open" invisible="not workshop_folio_count">
+                    <field name="workshop_folio_count" widget="statinfo" string="Folios"/>
+                </button>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="o_cd_notice alert alert-info fs-5 mb-0 rounded-0 text-center" role="status"
+                     invisible="not workshop_waiting_count or state not in ('draft', 'sent')">
+                    <i class="fa fa-hourglass-half me-2" title="Esperando"/>
+                    Esperando el precio de Taller (<field name="workshop_waiting_count" readonly="1"/> pieza(s)).
+                </div>
+                <field name="workshop_unpriced_count" invisible="1"/>
+                <field name="workshop_below_cost" invisible="1"/>
+                <div class="o_cd_notice alert alert-primary fs-5 mb-0 rounded-0 text-center" role="status"
+                     invisible="not workshop_unpriced_count or state not in ('draft', 'sent')">
+                    <i class="fa fa-tag me-2" title="Precio"/>
+                    Taller ya envió su precio (<field name="workshop_unpriced_count" readonly="1" class="d-inline fw-bold"/> pieza(s)).
+                    Ahora pon el precio para tu cliente.
+                    <button name="action_open_client_price" type="object" icon="fa-tag"
+                            string="Poner precio para mi cliente" class="btn btn-primary ms-2"/>
+                </div>
+                <div class="o_cd_notice alert alert-danger fs-5 mb-0 rounded-0 text-center" role="alert"
+                     invisible="not workshop_below_cost or state not in ('draft', 'sent')">
+                    <i class="fa fa-exclamation-triangle me-2" title="Abajo del costo"/>
+                    Hay una pieza con precio al cliente menor que el precio de Taller: revisa el precio.
+                    <button name="action_open_client_price" type="object" string="Revisar" class="btn btn-light ms-2"/>
+                </div>
+                <div class="o_cd_notice alert alert-warning fs-5 mb-0 rounded-0 text-center" role="status"
+                     invisible="not workshop_incomplete_count or state not in ('draft', 'sent')">
+                    <i class="fa fa-camera me-2" title="Falta"/>
+                    A <field name="workshop_incomplete_count" readonly="1" class="fw-bold"/> pieza(s) le falta
+                    la descripción para Taller o las fotos.
+                    <button name="action_open_workshop_capture" type="object" icon="fa-pencil"
+                            string="Completar ahora" class="btn btn-warning ms-2"/>
+                </div>
+                <div class="o_cd_notice alert alert-primary fs-5 mb-0 rounded-0 text-center" role="status"
+                     invisible="not workshop_direct_count or workshop_incomplete_count or state not in ('draft', 'sent')">
+                    <i class="fa fa-bolt me-2" title="Venta directa"/>
+                    Venta directa (<field name="workshop_direct_count" readonly="1" class="d-inline fw-bold"/> pieza(s)):
+                    no se cotiza con Taller. Al confirmar la venta pasa a la revisión de material y a Taller.
+                </div>
+                <div class="o_cd_notice alert alert-success fs-5 mb-0 rounded-0 text-center" role="status"
+                     invisible="not workshop_draft_count or workshop_incomplete_count or state not in ('draft', 'sent')">
+                    <i class="fa fa-check-circle me-2" title="Lista"/>
+                    Todo listo: pulsa «Solicitar cotización a Taller».
+                </div>
+            </xpath>
+            <xpath expr="//notebook" position="before">
+                <div class="o_workshop_big_buttons d-flex flex-wrap gap-2 my-3" invisible="not workshop_quote_enabled or state not in ('draft', 'sent')">
+                    <button name="action_add_fabrication" type="object" icon="fa-diamond"
+                            string="+ Fabricación" class="btn btn-primary"/>
+                    <button name="action_add_service" type="object" icon="fa-wrench"
+                            string="+ Servicio" class="btn btn-secondary"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="before">
+                <field name="workshop_request_state" widget="badge" optional="show" string="Taller"
+                       decoration-warning="workshop_request_state in ('draft', 'requested', 'material')"
+                       decoration-success="workshop_request_state in ('quoted', 'won', 'accepted')"/>
+                <button name="action_open_workshop_capture" type="object" string="✎ Completar"
+                        title="Descripción y fotos para Taller" class="btn btn-sm btn-warning"
+                        invisible="workshop_request_state != 'draft'"/>
+                <field name="workshop_folio_code" optional="show" readonly="1"/>
+                <field name="workshop_cost" optional="show" readonly="1" invisible="not workshop_cost"
+                       class="fw-bold text-primary"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

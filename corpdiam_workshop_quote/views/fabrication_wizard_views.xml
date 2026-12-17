@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_fabrication_wizard_view_form" model="ir.ui.view">
+        <field name="name">workshop.fabrication.wizard.form</field>
+        <field name="model">workshop.fabrication.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Agregar a la cotización">
+                <field name="kind" invisible="1"/>
+                <field name="order_id" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <field name="capture_ok" invisible="1"/>
+                <div class="d-flex gap-3 align-items-start">
+                    <field name="product_image" widget="image" class="o_fab_product_img"
+                           options="{'size': [120, 120]}" invisible="not product_tmpl_id"/>
+                    <div class="flex-grow-1">
+                        <label for="product_tmpl_id" class="fs-5 fw-bold"/>
+                        <field name="product_tmpl_id" class="fs-4" options="{'no_create': True, 'no_open': True}"
+                               placeholder="Por ejemplo: Anillo Halo, Argolla, Studs…"/>
+                    </div>
+                </div>
+                <field name="line_ids" widget="fabrication_options" invisible="not product_tmpl_id" nolabel="1">
+                    <list>
+                        <field name="attribute_line_id"/>
+                        <field name="attribute_name"/>
+                        <field name="sequence"/>
+                        <field name="value_id"/>
+                        <field name="is_custom"/>
+                        <field name="custom_value"/>
+                        <field name="options_json"/>
+                    </list>
+                </field>
+                <div invisible="not product_tmpl_id or kind != 'fabrication'" class="mt-2">
+                    <label for="entry_type" class="fs-5 fw-bold" string="¿Taller tiene que cotizar?"/>
+                    <field name="entry_type" widget="radio" class="o_workshop_entry_type"/>
+                    <div class="o_cd_notice alert alert-primary mb-0" role="status" invisible="entry_type != 'direct'">
+                        <i class="fa fa-bolt me-1" title="Venta directa"/>
+                        <b>Venta directa:</b> tú pones el precio al cliente y no esperas a Taller. Al confirmar la
+                        venta pasa a la revisión de material (sobre y piedras) y luego a Taller, que pone su costo al final.
+                    </div>
+                </div>
+                <group invisible="not product_tmpl_id">
+                    <group string="Para Taller" invisible="kind != 'fabrication'">
+                        <field name="piece_type" invisible="1"/>
+                        <field name="express_by_date" invisible="1"/>
+                        <field name="commitment_date"/>
+                        <field name="is_express" widget="boolean_toggle" invisible="express_by_date"/>
+                    </group>
+                </group>
+                <div class="o_cd_notice alert alert-danger" role="status" invisible="not express_by_date">
+                    <i class="fa fa-bolt me-1" title="Exprés"/><field name="express_hint" readonly="1"/>
+                </div>
+                <div invisible="not product_tmpl_id">
+                    <label for="notes" class="fs-5 fw-bold"/>
+                    <field name="description_min" invisible="1"/>
+                    <field name="notes" widget="folio_counted_text"
+                           options="{'min_field': 'description_min'}"
+                           placeholder="Describe la pieza con tus palabras: qué quiere el cliente, piedra, medidas, detalles, referencias…"/>
+                    <div invisible="kind != 'fabrication'">
+                        <label for="photo_ids" class="fs-5 fw-bold mt-2" string="Fotos (3 distintas)"
+                               invisible="not photos_needed"/>
+                        <label for="photo_ids" class="fs-5 fw-bold mt-2" string="Fotos (opcional en piezas de línea)"
+                               invisible="photos_needed"/>
+                        <field name="photos_needed" invisible="1"/>
+                        <field name="photo_ids" widget="folio_photos"/>
+                        <div class="o_cd_notice alert alert-success mt-2 mb-0" role="status" invisible="not capture_ok">
+                            <i class="fa fa-check me-1" title="Lista"/> <field name="capture_status" readonly="1"/>
+                        </div>
+                        <div class="o_cd_notice alert alert-warning mt-2 mb-0" role="status" invisible="capture_ok">
+                            <i class="fa fa-info-circle me-1" title="Falta"/> <field name="capture_status" readonly="1"/>
+                        </div>
+                    </div>
+                    <label for="preview" class="fs-5 fw-bold mt-3"/>
+                    <field name="preview" class="o_fab_preview" readonly="1"/>
+                </div>
+                <footer>
+                    <button name="action_add" type="object" string="Agregar a la cotización"
+                            class="btn-primary" icon="fa-plus" invisible="not product_tmpl_id"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

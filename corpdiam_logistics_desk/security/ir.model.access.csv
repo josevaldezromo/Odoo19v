@@ -1,0 +1,15 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_melee_size_material,melee size material,model_logistics_melee_size,corpdiam_workshop_quote.group_workshop_material,1,1,1,1
+access_melee_size_system,melee size system,model_logistics_melee_size,base.group_system,1,1,1,1
+access_melee_size_stock,melee size stock user,model_logistics_melee_size,stock.group_stock_user,1,0,0,0
+access_melee_intake_material,melee intake material,model_logistics_melee_intake,corpdiam_workshop_quote.group_workshop_material,1,1,1,1
+access_melee_intake_system,melee intake system,model_logistics_melee_intake,base.group_system,1,1,1,1
+access_restock_list_material,restock list material,model_logistics_restock_list,corpdiam_workshop_quote.group_workshop_material,1,1,1,1
+access_restock_list_system,restock list system,model_logistics_restock_list,base.group_system,1,1,1,1
+access_restock_line_material,restock line material,model_logistics_restock_line,corpdiam_workshop_quote.group_workshop_material,1,1,1,1
+access_restock_line_system,restock line system,model_logistics_restock_line,base.group_system,1,1,1,1
+access_review_wizard_material,review wizard material,model_logistics_review_wizard,corpdiam_workshop_quote.group_workshop_material,1,1,1,1
+access_review_wizard_system,review wizard system,model_logistics_review_wizard,base.group_system,1,1,1,1
+access_envelope_wizard_material,envelope wizard material,model_logistics_envelope_wizard,corpdiam_workshop_quote.group_workshop_material,1,1,1,1
+access_envelope_wizard_system,envelope wizard system,model_logistics_envelope_wizard,base.group_system,1,1,1,1
+access_delivery_wizard_seller,delivery wizard seller,model_logistics_delivery_wizard,sales_team.group_sale_salesman,1,1,1,1

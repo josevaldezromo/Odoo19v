@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_company_view_form_folio" model="ir.ui.view">
+        <field name="name">res.company.form.folio</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Folio" name="folio" groups="corpdiam_folio.group_folio_manager">
+                    <group>
+                        <field name="folio_prefix" placeholder="T"/>
+                        <field name="folio_min_description_length"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

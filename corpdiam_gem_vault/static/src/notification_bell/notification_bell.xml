@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_gem_vault.CorpdiamNotificationBell">
+        <div class="o_corpdiam_notif_systray">
+            <Dropdown position="'bottom-end'" state="dropdown" beforeOpen.bind="onBeforeOpen" menuClass="'o_corpdiam_notif_menu'">
+                <button class="btn btn-link nav-link px-2 position-relative" title="Centro de Notificaciones">
+                    <i class="fa fa-lg fa-bell" role="img" aria-label="Notificaciones"/>
+                    <span t-if="state.unreadCount &gt; 0"
+                          class="o_corpdiam_notif_counter badge rounded-pill text-bg-danger"
+                          t-esc="unreadBadgeText"/>
+                </button>
+                <t t-set-slot="content">
+                    <div class="o_corpdiam_notif_panel bg-view text-body">
+                        <!-- Flagship Header -->
+                        <div class="o_corpdiam_notif_header border-bottom">
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fs-5 fw-bold lh-1">Notificaciones</span>
+                                    <span t-if="state.unreadCount &gt; 0" class="badge rounded-pill text-bg-danger" t-esc="state.unreadCount"/>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="o_corpdiam_notif_segment">
+                                        <button type="button" t-att-class="!state.unreadOnly ? 'active' : ''" t-on-click.stop="() => this.setUnreadOnly(false)">Todas</button>
+                                        <button type="button" t-att-class="state.unreadOnly ? 'active' : ''" t-on-click.stop="() => this.setUnreadOnly(true)">No leídas</button>
+                                    </div>
+                                    <button type="button"
+                                            class="btn btn-sm btn-light border rounded-circle d-flex align-items-center justify-content-center"
+                                            style="width:28px;height:28px;padding:0;"
+                                            title="Actualizar"
+                                            t-on-click.stop="loadData">
+                                        <i t-attf-class="fa fa-refresh text-muted #{state.loading ? 'fa-spin' : ''}" style="font-size:11px;"/>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 6-column equal grid pills: ZERO clipping! -->
+                            <div class="o_corpdiam_notif_cats">
+                                <t t-foreach="categories" t-as="cat" t-key="cat.key">
+                                    <button type="button"
+                                            t-attf-class="o_corpdiam_notif_cat_pill #{state.category === cat.key ? 'active' : ''}"
+                                            t-on-click.stop="() => this.setCategory(cat.key)"
+                                            t-esc="cat.label"/>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Notification Feed -->
+                        <div class="o_corpdiam_notif_list">
+                            <div t-if="state.loading &amp;&amp; state.items.length === 0" class="text-center py-5 text-muted small">
+                                <i class="fa fa-spinner fa-spin fa-lg mb-2 text-primary"/>
+                                <div>Cargando notificaciones...</div>
+                            </div>
+                            <div t-elif="state.items.length === 0" class="text-center py-5 px-4 text-muted">
+                                <div class="mb-3">
+                                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary" style="width:56px;height:56px;">
+                                        <i class="fa fa-bell-o fa-lg"/>
+                                    </span>
+                                </div>
+                                <div class="fw-bold fs-6 text-body mb-1">Todo al día</div>
+                                <div class="small mb-3">No tienes notificaciones en esta vista.</div>
+                                <button t-if="state.category !== 'all' || state.unreadOnly"
+                                        type="button"
+                                        class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                        t-on-click.stop="() => { this.state.category = 'all'; this.state.unreadOnly = false; this.loadData(); }">
+                                    Ver todas las notificaciones
+                                </button>
+                            </div>
+                            <t t-else="">
+                                <!-- Group: Hoy -->
+                                <t t-if="todayItems.length &gt; 0">
+                                    <div class="px-2 pt-2 pb-1 fw-bold text-muted text-uppercase" style="font-size: 10px; letter-spacing: 0.08em;">Hoy</div>
+                                    <t t-foreach="todayItems" t-as="item" t-key="item.id">
+                                        <div t-attf-class="o_corpdiam_notif_item d-flex align-items-start gap-2 p-2 #{!item.is_read ? 'is-unread' : ''}"
+                                             t-on-click.stop="() => this.onClickItem(item)">
+                                            <div t-attf-class="o_corpdiam_notif_avatar #{avatarClass(item.level)}">
+                                                <i t-attf-class="fa #{item.icon}"/>
+                                            </div>
+                                            <div class="flex-grow-1 min-w-0">
+                                                <div class="fw-bold text-truncate" style="font-size: 13px;" t-esc="item.title"/>
+                                                <div t-if="item.body" class="small text-muted" style="line-height: 1.35; font-size: 12px;" t-esc="item.body"/>
+                                                <div class="d-flex align-items-center gap-2 mt-1" style="font-size: 11px;">
+                                                    <span class="text-primary fw-semibold" t-esc="item.time_ago"/>
+                                                    <span class="badge rounded-pill text-bg-light border text-dark" style="font-size: 10px;" t-esc="item.category_label"/>
+                                                    <span t-if="item.company_name" class="text-muted text-truncate" t-esc="item.company_name"/>
+                                                </div>
+                                            </div>
+                                            <div class="d-flex flex-column align-items-center gap-2">
+                                                <button type="button"
+                                                        class="o_corpdiam_notif_dismiss btn btn-sm btn-light border text-muted"
+                                                        title="Quitar"
+                                                        t-on-click.stop="() => this.dismissItem(item)">
+                                                    <i class="fa fa-times" style="font-size:10px;"/>
+                                                </button>
+                                                <div t-if="!item.is_read" class="o_corpdiam_notif_dot"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+
+                                <!-- Group: Anteriores -->
+                                <t t-if="earlierItems.length &gt; 0">
+                                    <div class="px-2 pt-2 pb-1 fw-bold text-muted text-uppercase" style="font-size: 10px; letter-spacing: 0.08em;">Anteriores</div>
+                                    <t t-foreach="earlierItems" t-as="item" t-key="item.id">
+                                        <div t-attf-class="o_corpdiam_notif_item d-flex align-items-start gap-2 p-2 #{!item.is_read ? 'is-unread' : ''}"
+                                             t-on-click.stop="() => this.onClickItem(item)">
+                                            <div t-attf-class="o_corpdiam_notif_avatar #{avatarClass(item.level)}">
+                                                <i t-attf-class="fa #{item.icon}"/>
+                                            </div>
+                                            <div class="flex-grow-1 min-w-0">
+                                                <div class="fw-bold text-truncate" style="font-size: 13px;" t-esc="item.title"/>
+                                                <div t-if="item.body" class="small text-muted" style="line-height: 1.35; font-size: 12px;" t-esc="item.body"/>
+                                                <div class="d-flex align-items-center gap-2 mt-1" style="font-size: 11px;">
+                                                    <span class="text-primary fw-semibold" t-esc="item.time_ago"/>
+                                                    <span class="badge rounded-pill text-bg-light border text-dark" style="font-size: 10px;" t-esc="item.category_label"/>
+                                                    <span t-if="item.company_name" class="text-muted text-truncate" t-esc="item.company_name"/>
+                                                </div>
+                                            </div>
+                                            <div class="d-flex flex-column align-items-center gap-2">
+                                                <button type="button"
+                                                        class="o_corpdiam_notif_dismiss btn btn-sm btn-light border text-muted"
+                                                        title="Quitar"
+                                                        t-on-click.stop="() => this.dismissItem(item)">
+                                                    <i class="fa fa-times" style="font-size:10px;"/>
+                                                </button>
+                                                <div t-if="!item.is_read" class="o_corpdiam_notif_dot"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+                            </t>
+                        </div>
+
+                        <!-- Clean Footer Actions -->
+                        <div t-if="state.items.length &gt; 0" class="o_corpdiam_notif_footer border-top d-flex align-items-center justify-content-between gap-2">
+                            <div class="d-flex align-items-center gap-1">
+                                <button t-if="state.unreadCount &gt; 0"
+                                        type="button"
+                                        class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                                        style="font-size: 11px;"
+                                        t-on-click.stop="markAllRead">
+                                    <i class="fa fa-check me-1"/>Marcar leídas
+                                </button>
+                                <button t-if="hasReadItems"
+                                        type="button"
+                                        class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                                        style="font-size: 11px;"
+                                        t-on-click.stop="clearRead">
+                                    <i class="fa fa-eraser me-1"/>Limpiar leídas
+                                </button>
+                            </div>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                    style="font-size: 11px;"
+                                    t-on-click.stop="clearAll">
+                                <i class="fa fa-trash-o me-1"/>Limpiar todas
+                            </button>
+                        </div>
+                    </div>
+                </t>
+            </Dropdown>
+        </div>
+    </t>
+</templates>

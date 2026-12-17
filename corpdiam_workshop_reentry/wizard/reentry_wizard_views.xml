@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_reentry_wizard_view_form" model="ir.ui.view">
+        <field name="name">workshop.reentry.wizard.form</field>
+        <field name="model">workshop.reentry.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Pedir reentrada">
+                <div class="o_cd_notice alert alert-info fs-5" role="status">
+                    <i class="fa fa-undo me-2" title="Reentrada"/>
+                    La pieza regresa a Taller. Se arma sola la cotización para tu cliente.
+                </div>
+                <group>
+                    <group>
+                        <field name="folio_id" options="{'no_create': True, 'no_open': True}" class="fs-4"
+                               placeholder="Escribe el folio, por ejemplo D00123"/>
+                        <field name="partner_id" options="{'no_create': True}" invisible="not folio_id"/>
+                    </group>
+                    <group>
+                        <field name="folio_cover" widget="image" nolabel="1" colspan="2" invisible="not folio_id"
+                               options="{'size': [0, 140]}"/>
+                    </group>
+                </group>
+                <div invisible="not folio_id">
+                    <label for="kind" class="fw-bold fs-5"/>
+                    <field name="kind" widget="radio" class="fs-5"/>
+                    <div class="o_cd_notice alert alert-success mb-2" role="status" invisible="kind != 'customer'">
+                        Taller te manda el precio y tú le pones el precio al cliente, como en una pieza nueva.
+                    </div>
+                    <div class="o_cd_notice alert alert-warning mb-2" role="status" invisible="kind != 'workshop'">
+                        Sin costo para el cliente: la cotización sale en $0 y se confirma sola.
+                    </div>
+                    <group>
+                        <field name="product_tmpl_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="reason" placeholder="Por ejemplo: el cliente pide bajar de talla 7 a 6; la piedra está floja…"/>
+                        <field name="reason_length" string="Caracteres" readonly="1"
+                               decoration-danger="reason_length &lt; 20" decoration-success="reason_length &gt;= 20"/>
+                        <field name="photo_ids" widget="many2many_binary" string="Fotos de cómo está"/>
+                        <field name="is_express" widget="boolean_toggle"/>
+                        <field name="commitment_date"/>
+                    </group>
+                </div>
+                <footer>
+                    <button name="action_request" type="object" string="Pedir reentrada" class="btn-primary"
+                            icon="fa-paper-plane"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="workshop_reentry_wizard_action" model="ir.actions.act_window">
+        <field name="name">Pedir reentrada</field>
+        <field name="res_model">workshop.reentry.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_reentry_request" name="Pedir reentrada" sequence="3"
+              parent="sale.sale_order_menu" action="workshop_reentry_wizard_action"
+              groups="sales_team.group_sale_salesman"/>
+</odoo>

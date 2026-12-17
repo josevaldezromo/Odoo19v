@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="corpdiam_folio.FolioPhotosField">
+        <div t-attf-class="o_folio_photo_grid {{ props.className or '' }}">
+            <div t-if="files.length" class="d-flex flex-wrap gap-2">
+                <t t-foreach="files" t-as="file" t-key="file.id">
+                    <div class="o_folio_photo position-relative">
+                        <img t-if="isImage(file)" t-att-src="thumbnailUrl(file)"
+                             class="o_folio_photo_img rounded border" role="button"
+                             t-att-alt="file.name" t-att-title="'Ver ' + file.name"
+                             t-on-click="() => this.openPreview(file)"/>
+                        <button t-if="!props.readonly" type="button" title="Quitar foto"
+                                class="o_attachment_delete btn btn-sm btn-light position-absolute top-0 end-0 m-1 px-2 py-0"
+                                t-on-click.stop="() => this.onFileRemove(file.id)">×</button>
+                    </div>
+                </t>
+            </div>
+            <div t-else="" class="text-muted fst-italic">Todavía no hay fotos.</div>
+            <div t-if="!props.readonly" class="mt-2">
+                <FileInput acceptedFileExtensions="props.acceptedFileExtensions"
+                           multiUpload="true"
+                           onUpload.bind="onFileUploaded"
+                           resModel="props.record.resModel"
+                           resId="props.record.resId or 0">
+                    <button type="button" class="btn btn-secondary o_attach">
+                        <i class="fa fa-camera me-1"/> Subir fotos
+                    </button>
+                </FileInput>
+            </div>
+        </div>
+    </t>
+
+</templates>

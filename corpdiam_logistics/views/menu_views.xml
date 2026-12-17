@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_corpdiam_logistics_center_client" model="ir.actions.client">
+        <field name="name">Centro de Logística</field>
+        <field name="tag">corpdiam_logistics.center_action</field>
+    </record>
+
+    <record id="action_corpdiam_logistics_dashboards_client" model="ir.actions.client">
+        <field name="name">Dashboards KPIs</field>
+        <field name="tag">corpdiam_logistics.center_action</field>
+        <field name="context">{'default_tab': 'dashboards'}</field>
+    </record>
+
+    <record id="action_corpdiam_logistics_pos_reception" model="ir.actions.client">
+        <field name="name">Recepción POS &amp; Etiquetas QR</field>
+        <field name="tag">corpdiam_gem_vault.reception_action</field>
+    </record>
+
+    <!-- App independiente "Logística" en el Home de Odoo -->
+    <menuitem id="menu_corpdiam_logistics_root"
+              name="Logística"
+              sequence="27"
+              groups="corpdiam_logistics.group_corpdiam_logistics_user"/>
+
+    <!-- 1. Tablero Principal (5 pestañas enfocadas en Tráfico) -->
+    <menuitem id="menu_corpdiam_logistics_center"
+              name="Centro de Logística"
+              parent="menu_corpdiam_logistics_root"
+              action="action_corpdiam_logistics_center_client"
+              sequence="10"/>
+
+    <!-- 2. Recepción POS / QR -->
+    <menuitem id="menu_corpdiam_logistics_pos"
+              name="Recepción POS / QR"
+              parent="menu_corpdiam_logistics_root"
+              action="action_corpdiam_logistics_pos_reception"
+              sequence="20"/>
+
+    <!-- 3. Bóveda & Custodia (Seguridad / Préstamos / Holds) -->
+    <menuitem id="menu_corpdiam_logistics_vault_group"
+              name="Bóveda &amp; Custodia"
+              parent="menu_corpdiam_logistics_root"
+              sequence="30"/>
+
+    <menuitem id="menu_corpdiam_logistics_loans"
+              name="Préstamos a Clientes"
+              parent="menu_corpdiam_logistics_vault_group"
+              action="action_corpdiam_gem_loan"
+              sequence="10"/>
+
+    <menuitem id="menu_corpdiam_logistics_holds"
+              name="Holds / Apartados (10d)"
+              parent="menu_corpdiam_logistics_vault_group"
+              action="action_corpdiam_gem_hold"
+              sequence="20"/>
+
+    <menuitem id="menu_corpdiam_logistics_vault_security"
+              name="Seguridad Bóveda (NS-)"
+              parent="menu_corpdiam_logistics_vault_group"
+              action="action_corpdiam_vault_movement"
+              sequence="30"/>
+
+    <!-- 4. Salidas & Entregas (Clientes, Citas, Vale / Brenda) -->
+    <menuitem id="menu_corpdiam_logistics_outbound_group"
+              name="Salidas &amp; Entregas"
+              parent="menu_corpdiam_logistics_root"
+              sequence="40"/>
+
+    <menuitem id="menu_corpdiam_logistics_client_shipments"
+              name="Envíos a Clientes"
+              parent="menu_corpdiam_logistics_outbound_group"
+              action="action_corpdiam_client_shipment"
+              sequence="10"/>
+
+    <menuitem id="menu_corpdiam_logistics_deliveries"
+              name="Salidas y Agenda de Citas"
+              parent="menu_corpdiam_logistics_outbound_group"
+              action="action_corpdiam_delivery_request"
+              sequence="20"/>
+
+    <menuitem id="menu_corpdiam_logistics_handovers"
+              name="Entregas Internas (Vale / Brenda)"
+              parent="menu_corpdiam_logistics_outbound_group"
+              action="action_corpdiam_internal_handover"
+              sequence="30"/>
+
+    <!-- 5. Reportes & Listas -->
+    <menuitem id="menu_corpdiam_logistics_reports_group"
+              name="Reportes"
+              parent="menu_corpdiam_logistics_root"
+              sequence="50"/>
+
+    <menuitem id="menu_corpdiam_logistics_dashboards"
+              name="Dashboards KPIs"
+              parent="menu_corpdiam_logistics_reports_group"
+              action="action_corpdiam_logistics_dashboards_client"
+              sequence="10"/>
+
+    <menuitem id="menu_corpdiam_logistics_shipments"
+              name="Guías (Kanban)"
+              parent="menu_corpdiam_logistics_reports_group"
+              action="corpdiam_gem_vault.action_corpdiam_gem_shipment"
+              sequence="20"/>
+
+    <menuitem id="menu_corpdiam_logistics_laredo"
+              name="Entregas Laredo (1.5%)"
+              parent="menu_corpdiam_logistics_reports_group"
+              action="action_corpdiam_laredo_delivery"
+              sequence="30"/>
+
+    <menuitem id="menu_corpdiam_logistics_pedimentos"
+              name="Pedimentos SAT"
+              parent="menu_corpdiam_logistics_reports_group"
+              action="action_corpdiam_customs_pedimento"
+              sequence="40"/>
+
+    <menuitem id="menu_corpdiam_logistics_incidents"
+              name="Incidencias"
+              parent="menu_corpdiam_logistics_reports_group"
+              action="action_corpdiam_logistics_incident"
+              sequence="50"/>
+
+    <!-- 6. Configuración -->
+    <menuitem id="menu_corpdiam_logistics_config"
+              name="Configuración"
+              parent="menu_corpdiam_logistics_root"
+              sequence="90"/>
+
+    <menuitem id="menu_corpdiam_logistics_warranties"
+              name="Garantías Proveedor"
+              parent="menu_corpdiam_logistics_config"
+              action="action_corpdiam_gem_warranty"
+              sequence="10"/>
+
+    <menuitem id="menu_corpdiam_logistics_units"
+              name="Unidades de Transporte"
+              parent="menu_corpdiam_logistics_config"
+              action="action_corpdiam_transport_unit"
+              sequence="20"/>
+
+    <menuitem id="menu_corpdiam_logistics_holidays"
+              name="Festivos (USA/India/MX)"
+              parent="menu_corpdiam_logistics_config"
+              action="action_corpdiam_logistics_holiday"
+              sequence="30"/>
+
+    <menuitem id="menu_corpdiam_logistics_events"
+              name="Eventos Masivos ETA"
+              parent="menu_corpdiam_logistics_config"
+              action="action_corpdiam_logistics_event"
+              sequence="40"/>
+</odoo>
