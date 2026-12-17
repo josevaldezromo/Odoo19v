@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- La pestaña de precio con el acomodo de la hoja de Excel de Taller: la cotización a la izquierda
+         y el cálculo de una pieza a la derecha. -->
+    <record id="workshop_quote_request_view_form_price_sheet" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.price.sheet</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_send_price']" position="after">
+                <field name="price_sheet_used" invisible="1"/>
+                <button name="action_print_price_sheet" type="object" icon="fa-print"
+                        string="Imprimir cotización" class="btn-secondary"
+                        invisible="not can_price or not price_sheet_used"/>
+            </xpath>
+            <xpath expr="//page[@name='price']" position="attributes">
+                <attribute name="invisible">price_sheet_used</attribute>
+            </xpath>
+            <xpath expr="//page[@name='price']" position="before">
+                <page string="Cotización" name="price_sheet" invisible="not price_sheet_used"
+                      groups="corpdiam_sale_quote_validity.group_quote_price">
+                    <div class="o_wps">
+                        <!-- Izquierda: lo que ve la empresa -->
+                        <div class="o_wps_left">
+                            <div class="o_wps_title">COTIZACIÓN</div>
+                            <div class="o_wps_kv"><span>FECHA</span><field name="sheet_date" readonly="1"/></div>
+                            <div class="o_wps_kv"><span>VENDEDOR</span>
+                                <field name="user_id" readonly="1" options="{'no_open': True}"/></div>
+                            <div class="o_wps_kv"><span>EMPRESA A COTIZAR</span>
+                                <field name="company_id" readonly="1" options="{'no_open': True}"/></div>
+                            <div class="o_wps_kv fw-bold"><span>NÚMERO DE COTIZACIÓN</span>
+                                <field name="name" readonly="1"/></div>
+                            <div class="o_wps_section">DESCRIPCIÓN</div>
+                            <div class="o_wps_desc">
+                                <div class="o_wps_desc_text">
+                                    <field name="notes" readonly="1" nolabel="1"/>
+                                    <field name="specs" readonly="1" nolabel="1" class="o_wps_specs"/>
+                                </div>
+                                <field name="cover_image" widget="image" readonly="1" nolabel="1"
+                                       class="o_wps_photo" invisible="not cover_image"/>
+                            </div>
+                            <div class="o_wps_unit_price">
+                                <div>Precio por pieza</div>
+                                <field name="workshop_price" widget="monetary" readonly="1"/>
+                            </div>
+                            <div class="o_wps_policy">
+                                <b>POLÍTICAS DE COTIZACIÓN</b>
+                                <field name="sheet_policy" readonly="1" nolabel="1"/>
+                                <b>VIGENCIA Y PRECIO DEL ORO</b>
+                                <field name="sheet_validity" readonly="1" nolabel="1"/>
+                                <b>TIEMPO DE ENTREGA</b>
+                                <field name="delivery_time" nolabel="1" placeholder="3-4 semanas"
+                                       readonly="state not in ('requested', 'quoted')"/>
+                            </div>
+                        </div>
+                        <!-- Derecha: cálculo interno de una pieza -->
+                        <div class="o_wps_right">
+                            <div class="o_wps_title">CÁLCULO DE COSTOS</div>
+                            <div class="o_wps_row o_wps_head"><span>DATOS NUESTROS</span><span>UNA PIEZA</span></div>
+                            <div class="o_wps_band"/>
+                            <div class="o_wps_row"><span>PESO (g)</span>
+                                <field name="gold_weight" readonly="state not in ('requested', 'quoted')"/></div>
+                            <div class="o_wps_row o_wps_hl"><span>MERMA
+                                    <field name="gold_waste_percent" class="o_wps_pct"
+                                           readonly="state not in ('requested', 'quoted')"/> %</span>
+                                <field name="gold_waste_qty"/></div>
+                            <div class="o_wps_row"><span>ORO ($/g)</span>
+                                <field name="gold_price" readonly="state not in ('requested', 'quoted')"/></div>
+                            <div class="o_wps_row o_wps_hl fw-bold"><span>ORO ANILLO</span>
+                                <field name="gold_amount"/></div>
+                            <field name="price_line_ids" nolabel="1" class="o_wps_lines"
+                                   readonly="state not in ('requested', 'quoted')">
+                                <list editable="bottom" create="0" delete="0" no_open="1">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="calc" column_invisible="1"/>
+                                    <field name="name" string="Concepto" readonly="1" class="text-uppercase fw-bold"/>
+                                    <field name="quantity" string="Cant." invisible="calc != 'qty_rate'" digits="[12, 0]"/>
+                                    <field name="rate" string="× tarifa" invisible="calc != 'qty_rate'" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                    <field name="amount" string="Importe" readonly="calc == 'qty_rate'"/>
+                                </list>
+                            </field>
+                            <div class="o_wps_row o_wps_hl o_wps_total"><span>TOTAL</span>
+                                <field name="sheet_cost_total"/></div>
+                            <div class="o_wps_row"><span>UTILIDAD</span>
+                                <field name="profit_fixed" readonly="state not in ('requested', 'quoted')"/></div>
+                            <div class="o_wps_row o_wps_hl o_wps_total"><span>PRECIO DE VENTA</span>
+                                <field name="workshop_price"/></div>
+                            <div class="o_wps_band"/>
+                        </div>
+                    </div>
+                    <details class="mt-3">
+                        <summary class="text-muted">Otros materiales y piedras que entrega la empresa (opcional)</summary>
+                        <field name="cost_line_ids" readonly="state not in ('requested', 'quoted')">
+                            <list editable="bottom">
+                                <field name="sequence" widget="handle"/>
+                                <field name="currency_id" column_invisible="1"/>
+                                <field name="kind"/>
+                                <field name="description"/>
+                                <field name="supplied_by_company" string="La entrega la empresa"/>
+                                <field name="quantity" string="Cantidad"/>
+                                <field name="uom"/>
+                                <field name="unit_cost" invisible="supplied_by_company"/>
+                                <field name="subtotal" sum="Materiales" invisible="supplied_by_company"/>
+                            </list>
+                        </field>
+                    </details>
+                    <group class="mt-2">
+                        <group>
+                            <field name="price_note" readonly="state not in ('requested', 'quoted')"
+                                   placeholder="Notas internas de Taller."/>
+                        </group>
+                        <group>
+                            <field name="quoted_by" invisible="not quoted_by"/>
+                            <field name="quoted_date" invisible="not quoted_date"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='final_profit_percent']" position="attributes">
+                <attribute name="invisible">final_profit_fixed</attribute>
+            </xpath>
+            <xpath expr="//field[@name='final_profit_percent']" position="after">
+                <field name="final_profit_fixed" invisible="not final_profit_fixed" readonly="state != 'accepted'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

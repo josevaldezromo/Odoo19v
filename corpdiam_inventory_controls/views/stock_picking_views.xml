@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_inherit_corpdiam_inventory_controls" model="ir.ui.view">
+        <field name="name">stock.picking.form.corpdiam.inventory.controls</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <field name="inventory_controls_enabled" invisible="1"/>
+                <field name="inventory_delivery_controls_enabled" invisible="1"/>
+                <field name="inventory_consignment_enabled" invisible="1"/>
+                <field name="location_dest_usage" invisible="1"/>
+                <field name="company_currency_id" invisible="1"/>
+            </xpath>
+            <xpath expr="//field[@name='owner_id']" position="after">
+                <field name="consignment_days"
+                       invisible="not inventory_consignment_enabled or picking_type_code != 'incoming' or not owner_id"
+                       readonly="state in ('cancel', 'done')"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Control de Entrega y Consignación"
+                      name="corpdiam_inventory_controls_page"
+                      invisible="not inventory_controls_enabled">
+                    <group>
+                        <group string="Control de Entrega (Cotejo y Liquidación)"
+                               invisible="not inventory_delivery_controls_enabled or picking_type_code != 'outgoing' or not sale_id">
+                            <field name="certificate_verified" readonly="state in ('cancel', 'done')"/>
+                            <field name="is_appointment_delivery" readonly="state in ('cancel', 'done')"/>
+                            <field name="shipping_delivery_state"
+                                   widget="badge"
+                                   decoration-success="shipping_delivery_state == 'delivered'"
+                                   decoration-warning="shipping_delivery_state == 'pending'"
+                                   readonly="1"/>
+                        </group>
+                        <group string="Guía, Costo y Devolución de Consignación"
+                               invisible="(picking_type_code != 'outgoing' or is_appointment_delivery) and location_dest_usage != 'supplier'">
+                            <field name="consignment_return_reason"
+                                   invisible="not inventory_consignment_enabled or location_dest_usage != 'supplier'"
+                                   readonly="state in ('cancel', 'done')"/>
+                            <field name="shipping_tracking_number"
+                                   readonly="state in ('cancel', 'done')"/>
+                            <field name="shipping_real_cost"
+                                   readonly="state in ('cancel', 'done')"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

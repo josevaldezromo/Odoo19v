@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Colores de Karen para los talleres que ya existían (solo si no tienen color). -->
+    <function model="folio.workshop" name="_init_calendar_colors"/>
+    <!-- Días de programación del SOP: Mississippi 7, Reforma 10 (solo si nadie los ha puesto). -->
+    <function model="folio.workshop" name="_init_lead_days"/>
+</odoo>

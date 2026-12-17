@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_workshop_reentry" model="ir.ui.view">
+        <field name="name">res.config.settings.workshop.reentry</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="corpdiam_folio.res_config_settings_view_form_folio"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='corpdiam_workshop_company']" position="inside">
+                <setting id="workshop_reentry_enabled" company_dependent="1"
+                         help="La vendedora pide la reentrada de una pieza entregada (cambio del cliente o garantía) y sigue el camino de Taller.">
+                    <field name="workshop_reentry_enabled"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

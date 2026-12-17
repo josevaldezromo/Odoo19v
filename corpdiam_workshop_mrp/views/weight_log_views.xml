@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Pesos: la foto de la báscula con el folio, quién pesó y cuándo (en lugar del grupo de WhatsApp). -->
+    <record id="folio_weight_log_view_kanban" model="ir.ui.view">
+        <field name="name">folio.weight.log.kanban</field>
+        <field name="model">folio.weight.log</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_kanban" create="0" edit="0">
+                <templates>
+                    <t t-name="card" class="flex-row align-items-center gap-2">
+                        <aside class="flex-shrink-0">
+                            <field name="photo" widget="image" options="{'img_class': 'o_folio_cover_sm rounded'}"
+                                   alt="Báscula"/>
+                        </aside>
+                        <main class="flex-grow-1 min-w-0">
+                            <div class="d-flex justify-content-between align-items-baseline">
+                                <span class="fs-3 fw-bold"><field name="folio_code"/></span>
+                                <span class="fw-semibold"><field name="weight"/> g</span>
+                            </div>
+                            <field name="kind" widget="badge"/>
+                            <div class="small text-truncate"><i class="fa fa-user-o me-1" title="Pesó"/><field name="user_id"/></div>
+                            <div class="small"><field name="create_date" widget="datetime"/></div>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="folio_weight_log_view_list" model="ir.ui.view">
+        <field name="name">folio.weight.log.list</field>
+        <field name="model">folio.weight.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="create_date" string="Fecha"/>
+                <field name="folio_id"/>
+                <field name="kind" widget="badge"/>
+                <field name="weight"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="workshop_id" widget="badge" optional="show"/>
+                <field name="photo" widget="image" options="{'size': [0, 40]}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="folio_weight_log_view_form" model="ir.ui.view">
+        <field name="name">folio.weight.log.form</field>
+        <field name="model">folio.weight.log</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="folio_id"/>
+                            <field name="kind"/>
+                            <field name="weight"/>
+                            <field name="user_id"/>
+                            <field name="create_date" string="Fecha"/>
+                        </group>
+                        <group>
+                            <field name="photo" widget="image" nolabel="1" colspan="2"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="folio_weight_log_view_search" model="ir.ui.view">
+        <field name="name">folio.weight.log.search</field>
+        <field name="model">folio.weight.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="folio_id"/>
+                <field name="user_id"/>
+                <filter name="today" string="Hoy"
+                        domain="[('create_date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="no_photo" string="Sin foto" domain="[('photo', '=', False)]"/>
+                <group>
+                    <filter name="group_user" string="Quién pesó" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'create_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="folio_weight_log_action" model="ir.actions.act_window">
+        <field name="name">Pesos</field>
+        <field name="res_model">folio.weight.log</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay pesos</p>
+            <p>Cada peso de oro (vaciado o final) queda aquí con la foto de la báscula, el folio, quién pesó y la hora.</p>
+        </field>
+    </record>
+
+    <record id="folio_weight_wizard_view_form" model="ir.ui.view">
+        <field name="name">folio.weight.wizard.form</field>
+        <field name="model">folio.weight.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Registrar peso">
+                <field name="folio_id" invisible="1"/>
+                <field name="photo_required" invisible="1"/>
+                <h3>Folio <field name="folio_code" readonly="1" class="d-inline"/></h3>
+                <group>
+                    <field name="kind" widget="radio" options="{'horizontal': true}"/>
+                    <field name="weight" class="fs-4" style="max-width: 10rem;"/>
+                </group>
+                <label for="photo" string="Foto de la báscula"/>
+                <div class="text-muted small mb-1">Que se vean la báscula, el número de folio y el sobre.</div>
+                <field name="photo" widget="image" options="{'size': [0, 200]}" required="photo_required"/>
+                <footer>
+                    <button name="action_save" type="object" string="Guardar peso" class="btn-primary" icon="fa-check"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Por pesar: piezas que terminaron casteo o fabricación y esperan su peso con foto. -->
+    <record id="folio_folio_action_weight_pending" model="ir.actions.act_window">
+        <field name="name">Por pesar</field>
+        <field name="res_model">folio.folio</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('weight_pending', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nada por pesar</p>
+            <p>Aquí salen las piezas que terminaron casteo o fabricación. Ábrela y pulsa «Registrar peso».</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_folio_weight_pending" name="Por pesar" sequence="41"
+              parent="corpdiam_folio.folio_menu_taller" action="folio_folio_action_weight_pending"/>
+    <menuitem id="menu_folio_weight_log" name="Pesos" sequence="42"
+              parent="corpdiam_folio.folio_menu_taller" action="folio_weight_log_action"/>
+</odoo>

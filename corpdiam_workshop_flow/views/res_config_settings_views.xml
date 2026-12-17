@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_corpdiam_workshop_flow" model="ir.ui.view">
+        <field name="name">res.config.settings.corpdiam.workshop.flow</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="project.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='project']" position="inside">
+                <block title="Flujo Taller, SdC Taller y Seguimiento de Proyectos (CorpDiam)"
+                       name="corpdiam_workshop_flow"
+                       groups="base.group_system">
+                    <setting id="workshop_flow_companies"
+                             string="Empresas con Flujo Taller activo"
+                             help="Activa el flujo multiempresa de Taller (botón SdC Taller, propagación de etapas/fechas, avance automático y alertas) únicamente para las empresas seleccionadas.">
+                        <field name="workshop_flow_company_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_open': True}"/>
+                    </setting>
+
+                    <setting id="workshop_partner_setting" company_dependent="1"
+                             invisible="company_id not in workshop_flow_company_ids"
+                             string="Proveedor Taller (SdC Taller)"
+                             help="Contacto proveedor usado por el botón SdC Taller. Si se deja vacío, busca un contacto llamado exactamente 'Taller'.">
+                        <field name="workshop_partner_id"/>
+                    </setting>
+
+                    <setting id="workshop_stock_warning_setting" company_dependent="1"
+                             invisible="company_id not in workshop_flow_company_ids"
+                             string="Aviso de stock insuficiente al cotizar"
+                             help="Publica una nota en el chatter de la cotización (borrador) cuando un producto almacenable no tiene existencias disponibles suficientes.">
+                        <field name="workshop_notify_insufficient_stock"/>
+                    </setting>
+
+                    <setting id="workshop_sale_sequence_setting" company_dependent="1"
+                             invisible="company_id not in workshop_flow_company_ids"
+                             string="Secuencia de Órdenes de Venta por Empresa"
+                             help="Configura la secuencia propia de órdenes de venta (ej. TLR, D, BMT, DM, VS1) para evitar folios '/' en entornos multiempresa.">
+                        <div class="content-group">
+                            <div class="mt8">
+                                <label for="workshop_sale_sequence_prefix" class="me-2"/>
+                                <field name="workshop_sale_sequence_prefix" placeholder="Ej. TLR"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="workshop_sale_sequence_padding" class="me-2"/>
+                                <field name="workshop_sale_sequence_padding"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="workshop_sale_sequence_next" class="me-2"/>
+                                <field name="workshop_sale_sequence_next"/>
+                            </div>
+                            <div class="mt8" invisible="not workshop_sale_sequence_id">
+                                <label for="workshop_sale_sequence_id" class="me-2"/>
+                                <field name="workshop_sale_sequence_id" readonly="1"/>
+                            </div>
+                            <div class="mt16">
+                                <button name="action_ensure_workshop_sale_sequence"
+                                        type="object"
+                                        string="Crear / Actualizar Secuencia de Ventas"
+                                        class="btn-secondary"/>
+                            </div>
+                        </div>
+                    </setting>
+
+                    <setting id="workshop_task_inactivity_setting" company_dependent="1"
+                             invisible="company_id not in workshop_flow_company_ids"
+                             string="Alerta diaria por inactividad de tareas"
+                             help="Crea una actividad al gerente del proyecto cuando una tarea sin línea de venta supera los días configurados sin actualización.">
+                        <div class="content-group">
+                            <div class="mt8">
+                                <label for="workshop_task_inactivity_days" class="me-2"/>
+                                <field name="workshop_task_inactivity_days"/>
+                            </div>
+                            <div class="mt8">
+                                <label for="workshop_task_inactivity_cutoff" class="me-2"/>
+                                <field name="workshop_task_inactivity_cutoff"/>
+                            </div>
+                        </div>
+                    </setting>
+
+                    <setting id="workshop_auto_advance_setting" company_dependent="1"
+                             invisible="company_id not in workshop_flow_company_ids"
+                             string="Avance automático del proyecto y Avisos por Etapa"
+                             help="Mueve el proyecto de la etapa origen a la etapa destino cuando la tarea máster llega a Entrega, y configura notificaciones por etapa.">
+                        <div class="content-group">
+                            <div>
+                                <field name="workshop_auto_advance_project"/>
+                                <label for="workshop_auto_advance_project" class="ms-2"/>
+                            </div>
+                            <div class="mt8" invisible="not workshop_auto_advance_project">
+                                <label for="workshop_master_delivery_stage_name" class="me-2"/>
+                                <field name="workshop_master_delivery_stage_name"/>
+                            </div>
+                            <div class="mt8" invisible="not workshop_auto_advance_project">
+                                <label for="workshop_project_planning_stage_name" class="me-2"/>
+                                <field name="workshop_project_planning_stage_name"/>
+                            </div>
+                            <div class="mt8" invisible="not workshop_auto_advance_project">
+                                <label for="workshop_project_costing_stage_name" class="me-2"/>
+                                <field name="workshop_project_costing_stage_name"/>
+                            </div>
+                            <div class="mt16">
+                                <button name="action_open_workshop_stage_notify"
+                                        type="object"
+                                        string="Configurar Notificaciones por Etapa"
+                                        icon="oi-arrow-right"
+                                        class="btn-link"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

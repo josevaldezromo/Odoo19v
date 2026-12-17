@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_folio.CountedTextField" t-inherit="web.TextField" t-inherit-mode="primary">
+        <xpath expr="//div[@t-ref='div']" position="after">
+            <div t-if="minimum" class="o_counted_text mt-2" role="status">
+                <div class="progress o_counted_text_bar" role="progressbar"
+                     t-att-aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" t-att-class="missing ? 'bg-warning' : 'bg-success'"
+                         t-attf-style="width: {{ percent }}%"/>
+                </div>
+                <div class="fs-6 fw-bold mt-1" t-att-class="missing ? 'text-warning-emphasis' : 'text-success'">
+                    <t t-if="missing">
+                        <i class="fa fa-pencil me-1"/>
+                        <t t-out="counter.length"/> de <t t-out="minimum"/> caracteres · faltan <t t-out="missing"/>
+                    </t>
+                    <t t-else="">
+                        <i class="fa fa-check-circle me-1"/>
+                        <t t-out="counter.length"/> caracteres · ¡descripción suficiente!
+                    </t>
+                </div>
+            </div>
+        </xpath>
+    </t>
+</templates>

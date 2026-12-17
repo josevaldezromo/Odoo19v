@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_home_apps" model="ir.ui.view">
+        <field name="name">res.users.form.corpdiam.home.apps</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='access_rights']" position="after">
+                <page name="corpdiam_home" string="Inicio" invisible="share">
+                    <div class="text-muted mb-3">
+                        Qué apps ve esta persona en su pantalla de inicio. Solo acomoda su inicio: no le quita
+                        permisos ni cambia lo que ven las demás. Ella puede reordenarlas arrastrándolas.
+                    </div>
+                    <group>
+                        <field name="home_app_ids" widget="many2many_tags" options="{'no_create': True}"
+                               placeholder="Vacío = todas las que le dan sus permisos"/>
+                        <field name="home_hide_others" invisible="not home_app_ids"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

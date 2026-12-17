@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- En todas las pantallas desde que se instala o se actualiza (se cambia en Ajustes). -->
+    <record id="param_side_preview_all" model="ir.config_parameter">
+        <field name="key">corpdiam_side_preview.all</field>
+        <field name="value">True</field>
+    </record>
+</odoo>

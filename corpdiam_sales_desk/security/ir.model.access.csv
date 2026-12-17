@@ -1,0 +1,16 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_payment_seller,payment seller,model_sales_desk_payment,sales_team.group_sale_salesman,1,1,1,0
+access_payment_confirm,payment confirm,model_sales_desk_payment,group_desk_payment_confirm,1,1,1,0
+access_payment_manager,payment manager,model_sales_desk_payment,sales_team.group_sale_manager,1,1,1,1
+access_quick_sale_seller,quick sale seller,model_sales_desk_quick_sale,sales_team.group_sale_salesman,1,1,1,1
+access_quick_sale_line_seller,quick sale line seller,model_sales_desk_quick_sale_line,sales_team.group_sale_salesman,1,1,1,1
+access_delivery_seller,delivery seller,model_sales_desk_delivery,sales_team.group_sale_salesman,1,1,1,1
+access_payment_reject_confirm,payment reject confirm,model_sales_desk_payment_reject,group_desk_payment_confirm,1,1,1,1
+access_import_manager,import manager,model_sales_desk_import_contacts,sales_team.group_sale_manager,1,1,1,1
+access_conversion_seller,conversion seller,model_sales_desk_conversion,sales_team.group_sale_salesman,1,0,0,0
+access_goal_seller,goal seller,model_sales_desk_goal,sales_team.group_sale_salesman,1,0,0,0
+access_goal_manager,goal manager,model_sales_desk_goal,sales_team.group_sale_manager,1,1,1,1
+access_seller_summary,seller summary,model_sales_desk_seller_summary,sales_team.group_sale_salesman,1,0,0,0
+access_goal_leader,goal leader,model_sales_desk_goal,group_desk_team_leader,1,1,1,1
+access_crm_team_leader,crm team leader,sales_team.model_crm_team,group_desk_team_leader,1,1,0,0
+access_crm_team_member_leader,crm team member leader,sales_team.model_crm_team_member,group_desk_team_leader,1,1,1,1

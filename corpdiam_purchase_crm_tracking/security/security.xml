@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Nivel 1: Usuario Seguimiento Compras y CRM -->
+    <record id="group_purchase_crm_tracking_user" model="res.groups">
+        <field name="name">Seguimiento Compras y CRM: Usuario</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <!-- Nivel 2: Administrador Seguimiento Compras y CRM -->
+    <record id="group_purchase_crm_tracking_manager" model="res.groups">
+        <field name="name">Seguimiento Compras y CRM: Administrador</field>
+        <field name="implied_ids" eval="[(4, ref('corpdiam_purchase_crm_tracking.group_purchase_crm_tracking_user'))]"/>
+    </record>
+
+    <!-- Administradores de Ajustes heredan acceso completo -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('corpdiam_purchase_crm_tracking.group_purchase_crm_tracking_manager'))]"/>
+    </record>
+
+    <!-- Aislamiento multiempresa para Historial de Etapas de Compra -->
+    <record id="rule_corpdiam_purchase_stage_history_company" model="ir.rule">
+        <field name="name">Historial de Etapas de Compra: Multiempresa</field>
+        <field name="model_id" ref="model_corpdiam_purchase_stage_history"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

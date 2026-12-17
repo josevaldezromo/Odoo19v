@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Mis preferencias: cada persona la enciende o la apaga. -->
+    <record id="res_users_view_form_preferences_side_preview" model="ir.ui.view">
+        <field name="name">res.users.preferences.side.preview</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form_simple_modif"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='other_preferences']" position="inside">
+                <field name="side_preview" widget="boolean_toggle" readonly="0"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_users_view_form_side_preview" model="ir.ui.view">
+        <field name="name">res.users.form.side.preview</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='preferences']//group[@name='other_preferences']" position="inside">
+                <field name="side_preview" widget="boolean_toggle"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Ajustes: quién la tiene encendida (se cambia con un clic). -->
+    <record id="res_users_view_list_side_preview" model="ir.ui.view">
+        <field name="name">res.users.list.side.preview</field>
+        <field name="model">res.users</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Vista previa lateral" create="0" delete="0" editable="bottom">
+                <field name="name" readonly="1"/>
+                <field name="login" readonly="1"/>
+                <field name="company_id" readonly="1" optional="show"/>
+                <field name="side_preview" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+</odoo>

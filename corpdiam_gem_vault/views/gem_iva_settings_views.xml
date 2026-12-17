@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Editable table of Bank/Cash Journals for Catalog Payment & Auto-IVA -->
+    <record id="view_account_journal_gem_catalog_list" model="ir.ui.view">
+        <field name="name">account.journal.gem.catalog.list</field>
+        <field name="model">account.journal</field>
+        <field name="arch" type="xml">
+            <list string="Cuentas de Pago e IVA (Catálogo)" editable="bottom" create="0" delete="0">
+                <field name="company_id" readonly="1" groups="base.group_multi_company"/>
+                <field name="code" readonly="1"/>
+                <field name="name" readonly="1" string="Cuenta / Diario"/>
+                <field name="type" readonly="1" string="Tipo"/>
+                <field name="gem_catalog_label" placeholder="Alias opcional en Ventas..."/>
+                <field name="gem_show_in_catalog" widget="boolean_toggle"/>
+                <field name="gem_auto_iva" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gem_catalog_payment_journals" model="ir.actions.act_window">
+        <field name="name">Cuentas de Pago e IVA</field>
+        <field name="res_model">account.journal</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_account_journal_gem_catalog_list"/>
+        <field name="domain">[('type', 'in', ('bank', 'cash'))]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Configura qué cuentas bancarias aparecen en Mis Ventas y cuáles aplican IVA 16% automático.</p>
+        </field>
+    </record>
+
+    <!-- Editable table of Company Origin IVA rules -->
+    <record id="view_res_company_gem_iva_list" model="ir.ui.view">
+        <field name="name">res.company.gem.iva.list</field>
+        <field name="model">res.company</field>
+        <field name="arch" type="xml">
+            <list string="Reglas de IVA por Origen (Empresa)" editable="bottom" create="0" delete="0">
+                <field name="name" readonly="1" string="Empresa"/>
+                <field name="gem_iva_india_default" widget="boolean_toggle" string="India: Con IVA 16%"/>
+                <field name="gem_iva_inhouse_default" widget="boolean_toggle" string="Inventario Propio: Con IVA 16%"/>
+                <field name="gem_iva_usa_default" widget="boolean_toggle" string="USA: Con IVA 16%"/>
+                <field name="gem_default_iva_tax_id" string="Impuesto IVA 16%"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gem_company_iva_rules" model="ir.actions.act_window">
+        <field name="name">Reglas de IVA por Origen</field>
+        <field name="res_model">res.company</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_res_company_gem_iva_list"/>
+    </record>
+</odoo>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Tipos de trabajo con los colores que pidió Taller (calendario de entregas, dic-2026). -->
+    <record id="category_ring" model="folio.work.category">
+        <field name="name">Anillo</field><field name="code">AN</field><field name="sequence">10</field>
+        <field name="color">#efb1ad</field><field name="piece_tags">Anillo</field>
+    </record>
+    <record id="category_band" model="folio.work.category">
+        <field name="name">Argolla</field><field name="code">AR</field><field name="sequence">20</field>
+        <field name="color">#038857</field><field name="piece_tags">Argolla</field><field name="lead_days">7</field>
+    </record>
+    <record id="category_eternity" model="folio.work.category">
+        <field name="name">Churumbela</field><field name="code">CH</field><field name="sequence">30</field>
+        <field name="color">#d7b8e3</field><field name="piece_tags">Churumbela</field><field name="lead_days">10</field>
+    </record>
+    <record id="category_jewelry" model="folio.work.category">
+        <field name="name">Joyería</field><field name="code">JY</field><field name="sequence">40</field>
+        <field name="color">#1b6478</field><field name="piece_tags">Arete, Collar, Pulsera, Dije, Cadena</field>
+    </record>
+    <record id="category_service" model="folio.work.category">
+        <field name="name">Servicio</field><field name="code">SV</field><field name="sequence">50</field>
+        <field name="color">#0461ba</field><field name="kind">service</field>
+    </record>
+    <record id="category_warranty" model="folio.work.category">
+        <field name="name">Garantía</field><field name="code">GA</field><field name="sequence">60</field>
+        <field name="color">#b6d6ec</field><field name="kind">service</field>
+    </record>
+    <record id="category_gold_check" model="folio.work.category">
+        <field name="name">Chequeo de oro</field><field name="code">CO</field><field name="sequence">70</field>
+        <field name="color">#fde097</field><field name="kind">service</field>
+    </record>
+    <record id="category_steam" model="folio.work.category">
+        <field name="name">Vapor</field><field name="code">VA</field><field name="sequence">80</field>
+        <field name="color">#c3dde2</field><field name="kind">service</field>
+    </record>
+    <record id="category_inventory" model="folio.work.category">
+        <field name="name">Inventario</field><field name="code">IN</field><field name="sequence">90</field>
+        <field name="color">#d6d6d6</field>
+    </record>
+
+    <!-- Talleres que usa el calendario de Karen además de MSS, RFM, MSR y Externo. -->
+    <record id="workshop_casting1" model="folio.workshop">
+        <field name="name">Casting 1</field><field name="code">CS1</field><field name="sequence">40</field>
+        <field name="needs_transport" eval="True"/><field name="calendar_color">#0461ba</field>
+    </record>
+    <record id="workshop_casting2" model="folio.workshop">
+        <field name="name">Casting 2</field><field name="code">CS2</field><field name="sequence">41</field>
+        <field name="needs_transport" eval="True"/><field name="calendar_color">#c30000</field>
+    </record>
+    <record id="workshop_casting3" model="folio.workshop">
+        <field name="name">Casting 3</field><field name="code">CS3</field><field name="sequence">42</field>
+        <field name="needs_transport" eval="True"/><field name="calendar_color">#663399</field>
+    </record>
+    <record id="workshop_chains" model="folio.workshop">
+        <field name="name">Cadenas</field><field name="code">CAD</field><field name="sequence">45</field>
+        <field name="needs_transport" eval="True"/><field name="calendar_color">#4f4120</field>
+    </record>
+</odoo>

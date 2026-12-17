@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_cost_rule_user,cost rule user,model_workshop_cost_rule,base.group_user,1,0,0,0
+access_cost_rule_pricer,cost rule pricer,model_workshop_cost_rule,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1
+access_cost_rule_system,cost rule system,model_workshop_cost_rule,base.group_system,1,1,1,1
+access_quality_reject_taller,quality reject taller,model_workshop_quality_reject_wizard,corpdiam_folio.group_folio_taller,1,1,1,1
+access_quality_reject_pricer,quality reject pricer,model_workshop_quality_reject_wizard,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1
+access_folio_incident_taller,folio incident taller,model_folio_incident,corpdiam_folio.group_folio_taller,1,0,0,0
+access_folio_incident_pricer,folio incident pricer,model_folio_incident,corpdiam_sale_quote_validity.group_quote_price,1,0,0,0

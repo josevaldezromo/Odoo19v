@@ -1,0 +1,79 @@
+.o_fab_options {
+    width: 100%;
+    .o_fab_option_row {
+        padding: 0.6rem 0;
+        border-bottom: 1px solid $o-gray-300;
+    }
+    .o_fab_option_label {
+        font-weight: 600;
+        font-size: 1.05rem;
+        margin-bottom: 0.35rem;
+    }
+    .o_fab_cards {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .o_fab_card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 112px;
+        min-height: 48px;
+        padding: 0.35rem;
+        border: 2px solid $o-gray-300;
+        border-radius: 0.6rem;
+        background: $o-view-background-color;
+        white-space: normal;
+        line-height: 1.15;
+        &:hover { border-color: $o-brand-primary; }
+    }
+    .o_fab_card_selected {
+        border-color: $o-success;
+        box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.25);
+        font-weight: 600;
+    }
+    .o_fab_card_img {
+        width: 72px;
+        height: 72px;
+        object-fit: contain;
+        margin-bottom: 0.25rem;
+    }
+    .o_fab_card_name { font-size: 0.85rem; }
+    .o_fab_select { max-width: 360px; }
+    .o_fab_custom { max-width: 360px; margin-top: 0.4rem; }
+}
+.o_fab_preview {
+    white-space: pre-wrap;
+    font-family: inherit;
+    background: $o-gray-100;
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+}
+.o_workshop_big_buttons .btn { font-size: 1.1rem; padding: 0.6rem 1.4rem; }
+.o_similar_img { width: 96px; height: 96px; object-fit: cover; border-radius: 0.4rem; }
+
+// «Solicitar cotización a Taller»: dorado, para distinguirlo de «SdC Taller» (compra).
+.btn.o_btn_workshop_quote {
+    background-color: #b8860b;
+    border-color: #b8860b;
+    color: #fff;
+    &:hover, &:focus { background-color: #9a7009; border-color: #9a7009; color: #fff; }
+}
+
+// Mis piezas (vendedoras)
+.o_seller_progress {
+    height: .45rem;
+}
+.o_seller_timeline .o_seller_step {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+// Opción obligatoria para Taller.
+.o_fab_required {
+    margin-left: 3px;
+    color: #cf4646;
+    font-weight: 700;
+}

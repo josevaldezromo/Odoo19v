@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- V12 · Conversión por vendedora (prospectos del CRM). -->
+    <record id="sales_desk_conversion_view_graph" model="ir.ui.view">
+        <field name="name">sales.desk.conversion.graph</field>
+        <field name="model">sales.desk.conversion</field>
+        <field name="arch" type="xml">
+            <graph string="Conversión" type="line" sample="1">
+                <field name="date" interval="month"/>
+                <field name="user_id"/>
+                <field name="close_rate" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="sales_desk_conversion_view_pivot" model="ir.ui.view">
+        <field name="name">sales.desk.conversion.pivot</field>
+        <field name="model">sales.desk.conversion</field>
+        <field name="arch" type="xml">
+            <pivot string="Conversión" sample="1">
+                <field name="user_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="open_count" type="measure"/>
+                <field name="won_count" type="measure"/>
+                <field name="close_rate" type="measure" widget="float"/>
+                <field name="won_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="sales_desk_conversion_view_list" model="ir.ui.view">
+        <field name="name">sales.desk.conversion.list</field>
+        <field name="model">sales.desk.conversion</field>
+        <field name="arch" type="xml">
+            <list string="Prospectos" create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="lead_id"/>
+                <field name="user_id"/>
+                <field name="channel_id" optional="show"/>
+                <field name="result" widget="badge" decoration-success="result == 'won'"
+                       decoration-info="result == 'open'" decoration-muted="result == 'lost'"/>
+                <field name="won_amount" sum="Total" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sales_desk_conversion_view_search" model="ir.ui.view">
+        <field name="name">sales.desk.conversion.search</field>
+        <field name="model">sales.desk.conversion</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id" string="Vendedora"/>
+                <field name="lead_id"/>
+                <field name="channel_id"/>
+                <filter name="mine" string="Míos" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="open" string="En contacto" domain="[('result', '=', 'open')]"/>
+                <filter name="won" string="Cerrados" domain="[('result', '=', 'won')]"/>
+                <filter name="lost" string="Perdidos" domain="[('result', '=', 'lost')]"/>
+                <separator/>
+                <filter name="date" string="Fecha de entrada" date="date" default_period="year"/>
+                <group>
+                    <filter name="group_seller" string="Vendedora" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_month" string="Mes" context="{'group_by': 'date:month'}"/>
+                    <filter name="group_channel" string="Canal" context="{'group_by': 'channel_id'}"/>
+                    <filter name="group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="sales_desk_conversion_action" model="ir.actions.act_window">
+        <field name="name">Mi conversión</field>
+        <field name="res_model">sales.desk.conversion</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="search_view_id" ref="sales_desk_conversion_view_search"/>
+        <field name="context">{'search_default_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay prospectos</p>
+            <p>Aquí salen tus prospectos del CRM: en contacto contra cerrados, tu % de cierre y cómo va cada mes.</p>
+        </field>
+    </record>
+</odoo>

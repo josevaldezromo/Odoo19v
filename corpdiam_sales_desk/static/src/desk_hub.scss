@@ -1,0 +1,256 @@
+// Desarrollado por Carolina Ruiz (Corpdiam).
+// Fichas de «Mis ventas» con el acomodo de HubSpot: tarjeta y propiedades a la izquierda, actividades al centro y
+// registros asociados a la derecha. En pantallas angostas las tres columnas se apilan.
+
+// Colores: variables de Odoo, que cambian solas entre modo claro y oscuro (este archivo se compila para los dos).
+$cd-desk-dark: $o-webclient-color-scheme == dark;
+$cd-desk-surface: $o-view-background-color;                          // tarjetas
+$cd-desk-page: if($cd-desk-dark, $o-webclient-background-color, #f5f5f7); // fondo de la pantalla
+$cd-desk-line: if($cd-desk-dark, $o-gray-300, #e5e5ea);
+$cd-desk-fill: if($cd-desk-dark, $o-gray-300, #eef0f4);              // rellenos suaves dentro de tarjetas
+$cd-desk-fill-hover: if($cd-desk-dark, $o-gray-400, #e4e7ee);
+$cd-desk-ink: if($cd-desk-dark, $o-gray-900, #1d1d1f);
+$cd-desk-muted: if($cd-desk-dark, $o-gray-700, #6e6e73);
+
+.o_form_view.o_cd_hub_form, .o_form_view .o_cd_hub_form {
+    .o_form_sheet_bg {
+        background: $cd-desk-page;
+    }
+    .o_form_sheet_bg > .o_form_sheet {
+        max-width: 1680px;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        padding: 12px;
+        display: grid;
+        gap: 16px;
+        grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(260px, 320px);
+        align-items: start;
+
+        > .o_cd_hub_left { grid-column: 1; grid-row: 1; }
+        > .o-mail-Form-chatter {
+            grid-column: 2; grid-row: 1;
+            background: $cd-desk-surface; border: 1px solid $cd-desk-line; border-radius: 8px;
+            padding: 0 8px 8px; min-width: 0; margin-top: 0 !important;
+        }
+        > .o_cd_hub_right { grid-column: 3; grid-row: 1; }
+
+        @media (max-width: 1199.98px) {
+            grid-template-columns: minmax(0, 1fr);
+            > .o_cd_hub_left, > .o-mail-Form-chatter, > .o_cd_hub_right { grid-column: 1; grid-row: auto; }
+        }
+    }
+
+    .o_cd_hub_left, .o_cd_hub_right {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .o_cd_card {
+        background: $cd-desk-surface;
+        border: 1px solid $cd-desk-line;
+        border-radius: 8px;
+        padding: 12px 14px;
+    }
+    .o_cd_card_head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 600;
+        color: $cd-desk-ink;
+        margin-bottom: 8px;
+    }
+
+    // Tarjeta del registro (nombre, datos clave y botones redondos)
+    .o_cd_record_title {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 8px;
+        h2 { font-size: 1.25rem; font-weight: 600; color: $cd-desk-ink; }
+    }
+    .o_cd_record_icon {
+        width: 32px; height: 32px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: $cd-desk-fill; color: $cd-desk-muted;
+    }
+    .o_cd_avatar img { border-radius: 50%; object-fit: cover; }
+    .o_cd_record_facts {
+        font-size: 0.875rem;
+        color: $cd-desk-ink;
+        > div > span:first-child { color: $cd-desk-muted; }
+        .o_field_widget { display: inline-block; width: auto; }
+    }
+    .o_cd_actions {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+    }
+    .o_cd_action {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        border: 0;
+        background: none;
+        padding: 0;
+        color: $cd-desk-ink;
+        font-size: 0.75rem;
+        > i {
+            width: 34px; height: 34px; border-radius: 50%;
+            border: 1px solid $cd-desk-line; background: $cd-desk-surface;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 0.95rem; color: $cd-desk-ink;
+        }
+        &:hover > i { background: $cd-desk-fill; border-color: $cd-desk-muted; }
+    }
+
+    // «Acerca de…»: etiqueta arriba, valor abajo, como las propiedades de HubSpot
+    .o_cd_props {
+        display: flex;
+        flex-direction: column;
+        > label, > .o_form_label {
+            font-size: 0.8rem;
+            color: $cd-desk-muted;
+            margin: 8px 0 0;
+            font-weight: 400;
+        }
+        > .o_field_widget { width: 100%; }
+    }
+
+    // Tarjetas de registros asociados (ventas, pagos, piezas)
+    .o_cd_assoc { font-size: 0.875rem; }
+    .o_cd_paid { margin-bottom: 8px; }
+    .o_cd_assoc_list {
+        width: 100%;
+        .o_kanban_renderer { padding: 0 !important; display: flex; flex-direction: column; gap: 8px; }
+        .o_kanban_record {
+            margin: 0 !important; width: 100%; min-width: 0; flex: none;
+            border: 1px solid $cd-desk-line; border-radius: 6px; padding: 8px 10px;
+            background: $cd-desk-surface; color: $cd-desk-ink;
+        }
+        .o_kanban_ghost { display: none; }
+        .o_x2m_control_panel { display: none; }
+    }
+}
+
+// En la vista rápida (panel lateral) no caben tres columnas: tarjeta, asociados y luego actividades.
+.o_side_preview .o_form_view.o_cd_hub_form .o_form_sheet_bg > .o_form_sheet,
+.o_side_preview .o_form_view .o_cd_hub_form .o_form_sheet_bg > .o_form_sheet {
+    grid-template-columns: minmax(0, 1fr);
+    > .o_cd_hub_left { grid-column: 1; grid-row: 1; }
+    > .o_cd_hub_right { grid-column: 1; grid-row: 2; }
+    > .o-mail-Form-chatter { grid-column: 1; grid-row: 3; }
+}
+
+// ===================== Estilo de «Mis ventas» (principios de Apple: claridad, aire, jerarquía) =====================
+$cd-ink: $cd-desk-ink;
+$cd-muted: $cd-desk-muted;
+$cd-line: $cd-desk-line;
+$cd-bg: $cd-desk-page;
+$cd-accent: if($cd-desk-dark, #3d9bff, #0071e3);
+$cd-radius: 14px;
+$cd-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+
+// Tableros (ventas y prospectos): columnas sobre gris claro, tarjetas blancas con sombra suave
+.o_kanban_renderer.o_cd_kanban {
+    font-family: $cd-font;
+    background: $cd-bg;
+    .o_kanban_group { background: transparent; }
+    .o_kanban_header_title { color: $cd-ink; font-weight: 600; }
+    .o_kanban_record {
+        border: 0;
+        border-radius: $cd-radius;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.04);
+        padding: 12px 14px;
+        margin-bottom: 10px;
+        background: $cd-desk-surface;
+        color: $cd-ink;
+        transition: box-shadow 0.15s ease, transform 0.15s ease;
+        &:hover { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); transform: translateY(-1px); }
+    }
+}
+
+// Fichas (venta, clienta, prospecto): misma tipografía y acento
+.o_form_view.o_cd_hub_form, .o_form_view .o_cd_hub_form {
+    font-family: $cd-font;
+    .o_cd_card { border-color: $cd-line; border-radius: $cd-radius; }
+    .o_cd_action_primary > i { background: $cd-accent; border-color: $cd-accent; color: #fff; }
+    .o_cd_action_primary:hover > i { background: darken($cd-accent, 6%); border-color: darken($cd-accent, 6%); }
+}
+
+// «Nueva»: selector segmentado (Vender | Cotizar), secciones en tarjetas y etiquetas arriba del campo
+.o_form_view .o_cd_quick, .modal .o_cd_quick {
+    font-family: $cd-font;
+    color: $cd-ink;
+    .o_cd_segmented_wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 14px; }
+    .o_cd_segmented {
+        .o_radio_input { position: absolute; opacity: 0; pointer-events: none; }
+        > div, .o_horizontal { display: inline-flex; background: $cd-desk-fill; border-radius: 10px; padding: 3px; gap: 2px; }
+        .o_radio_item {
+            margin: 0 !important;
+            padding-left: 0;
+            label {
+                margin: 0; padding: 6px 22px; border-radius: 8px; cursor: pointer; font-weight: 500;
+                color: $cd-ink; transition: background 0.15s ease;
+            }
+            .o_radio_input:checked + label {
+                background: $cd-desk-surface; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+            }
+        }
+    }
+    .o_cd_segmented_sm .o_radio_item label { padding: 4px 14px; font-size: 0.85rem; }
+    .o_cd_quick_hint { color: $cd-muted; font-size: 0.85rem; margin-top: 6px; }
+    .o_cd_section {
+        background: $cd-desk-surface;
+        border: 1px solid $cd-line;
+        border-radius: $cd-radius;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+    }
+    .o_cd_section_title { font-size: 1.05rem; font-weight: 600; margin-bottom: 10px; }
+    .o_cd_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 16px; }
+    .o_cd_cell {
+        display: flex; flex-direction: column; min-width: 0;
+        > label, > .o_form_label { font-size: 0.8rem; color: $cd-muted; font-weight: 400; margin-bottom: 2px; }
+    }
+}
+
+// (Odoo 19 pone la clase del arch del kanban en la vista, no en el renderer.)
+// Metas: tarjeta por vendedora con el porcentaje grande y una barra delgada
+.o_kanban_view.o_cd_goal_kanban .o_kanban_renderer {
+    font-family: $cd-font;
+    background: $cd-bg;
+    .o_kanban_record {
+        border: 0; border-radius: $cd-radius; padding: 16px 18px; background: $cd-desk-surface;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.04);
+        color: $cd-ink;
+    }
+    .o_cd_goal_percent { font-size: 2.2rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin-top: 10px; }
+    .o_cd_goal_bar {
+        height: 6px; border-radius: 3px; background: $cd-desk-fill; overflow: hidden; margin-top: 8px;
+        > div { height: 100%; background: $cd-accent; border-radius: 3px; }
+    }
+}
+
+// Resumen por vendedora: número grande arriba y cuatro pendientes en cuadrícula
+.o_kanban_view.o_cd_summary_kanban .o_kanban_renderer {
+    @media (min-width: 576px) { .o_kanban_record { min-width: 300px; } }
+    a { color: inherit; text-decoration: none; }
+    .o_cd_summary_main { display: flex; flex-direction: column; margin-top: 10px; }
+    .o_cd_summary_label { font-size: 0.8rem; color: $cd-muted; }
+    .o_cd_summary_grid {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;
+        > a {
+            display: flex; flex-direction: column; padding: 8px 10px; border-radius: 10px; background: $cd-bg;
+            transition: background 0.15s ease;
+            &:hover { background: $cd-desk-fill-hover; }
+            .o_field_widget { font-size: 1.25rem; font-weight: 600; }
+            > span { font-size: 0.75rem; color: $cd-muted; }
+        }
+    }
+}

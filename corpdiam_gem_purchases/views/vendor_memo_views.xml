@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corpdiam_vendor_memo_list" model="ir.ui.view">
+        <field name="name">corpdiam.vendor.memo.list</field>
+        <field name="model">corpdiam.vendor.memo</field>
+        <field name="arch" type="xml">
+            <list string="Consignación / Memo de Proveedores" decoration-danger="alert_status == 'overdue'" decoration-warning="alert_status in ('stale_30d', 'due_soon')" decoration-success="state == 'closed'">
+                <field name="name"/>
+                <field name="memo_ref"/>
+                <field name="partner_id"/>
+                <field name="requester_id" optional="show"/>
+                <field name="date_start"/>
+                <field name="date_due"/>
+                <field name="consignment_pieces"/>
+                <field name="sold_unbilled_pieces"/>
+                <field name="returned_pieces"/>
+                <field name="indirect_cost_mxn" optional="show"/>
+                <field name="alert_status" widget="badge" decoration-danger="alert_status == 'overdue'" decoration-warning="alert_status in ('stale_30d', 'due_soon')" decoration-success="alert_status == 'ok'"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_vendor_memo_form" model="ir.ui.view">
+        <field name="name">corpdiam.vendor.memo.form</field>
+        <field name="model">corpdiam.vendor.memo</field>
+        <field name="arch" type="xml">
+            <form string="Nota de Consignación / Memo">
+                <header>
+                    <button name="action_activate" type="object" string="Activar Consignación" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_create_settlement_po" type="object" string="Corte / Facturar Vendidas" class="oe_highlight" invisible="sold_unbilled_pieces == 0"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,active,partial,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Datos del Memo">
+                            <field name="partner_id"/>
+                            <field name="memo_ref"/>
+                            <field name="requester_id"/>
+                            <field name="responsible_id"/>
+                        </group>
+                        <group string="Vigencia e Indirectos">
+                            <field name="date_start"/>
+                            <field name="term_days"/>
+                            <field name="no_movement_alert_days"/>
+                            <field name="date_due" readonly="1"/>
+                            <field name="shipment_id"/>
+                            <field name="indirect_cost_mxn"/>
+                            <field name="indirect_cost_notes"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Piezas en Consignación">
+                            <field name="line_ids">
+                                <list editable="bottom" decoration-success="status == 'invoiced'" decoration-warning="status == 'sold'" decoration-muted="status == 'returned'">
+                                    <field name="vendor_folio"/>
+                                    <field name="stock_folio"/>
+                                    <field name="description"/>
+                                    <field name="kind"/>
+                                    <field name="carat"/>
+                                    <field name="cert_number"/>
+                                    <field name="vendor_cost"/>
+                                    <field name="status" widget="badge"/>
+                                    <field name="purchase_order_id" readonly="1"/>
+                                    <button name="action_mark_sold" type="object" string="Vendida" class="btn-sm btn-primary" invisible="status != 'consignment'"/>
+                                    <button name="action_mark_returned" type="object" string="Devolver" class="btn-sm btn-secondary" invisible="status not in ('consignment', 'sold')"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Órdenes de Liquidación">
+                            <field name="purchase_order_ids" readonly="1"/>
+                        </page>
+                        <page string="Notas">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_vendor_memo" model="ir.actions.act_window">
+        <field name="name">Consignación / Memo</field>
+        <field name="res_model">corpdiam.vendor.memo</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_inherit_corpdiam_finance_gates" model="ir.ui.view">
+        <field name="name">res.users.form.corpdiam.finance.gates</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Compuertas Financieras" name="corpdiam_finance_gates" groups="base.group_system">
+                    <group string="Permisos y Notificaciones por Usuario">
+                        <field name="finance_gates_role"/>
+                        <field name="finance_gates_realtime_alerts"/>
+                        <field name="finance_gates_verify_receipts"/>
+                        <field name="finance_gates_notify_payments"/>
+                        <field name="finance_gates_bypass_po_block"/>
+                        <field name="finance_gates_bypass_delivery_block"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

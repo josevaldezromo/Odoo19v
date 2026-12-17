@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_corpdiam_feature_admin,corpdiam.feature admin,model_corpdiam_feature,base.group_system,1,1,1,1
+access_corpdiam_feature_company_admin,corpdiam.feature.company admin,model_corpdiam_feature_company,base.group_system,1,1,1,1

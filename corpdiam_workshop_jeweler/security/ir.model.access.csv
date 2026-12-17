@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_jeweler_workorder,jeweler workorder,mrp.model_mrp_workorder,group_workshop_jeweler,1,1,0,0
+access_jeweler_production,jeweler production,mrp.model_mrp_production,group_workshop_jeweler,1,0,0,0
+access_jeweler_workcenter,jeweler workcenter,mrp.model_mrp_workcenter,group_workshop_jeweler,1,0,0,0
+access_jeweler_routing,jeweler operation,mrp.model_mrp_routing_workcenter,group_workshop_jeweler,1,0,0,0
+access_jeweler_productivity,jeweler productivity,mrp.model_mrp_workcenter_productivity,group_workshop_jeweler,1,0,0,0
+access_jeweler_productivity_loss,jeweler productivity loss,mrp.model_mrp_workcenter_productivity_loss,group_workshop_jeweler,1,0,0,0

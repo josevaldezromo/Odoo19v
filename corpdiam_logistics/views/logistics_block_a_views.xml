@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ==================== ENVÍOS OUTBOUND A CLIENTES ==================== -->
+    <record id="view_corpdiam_client_shipment_list" model="ir.ui.view">
+        <field name="name">corpdiam.client.shipment.list</field>
+        <field name="model">corpdiam.client.shipment</field>
+        <field name="arch" type="xml">
+            <list string="Envíos a Clientes" decoration-success="state == 'delivered'" decoration-info="state == 'shipped'" decoration-danger="state == 'incident'">
+                <field name="name"/>
+                <field name="sale_order_id"/>
+                <field name="partner_id"/>
+                <field name="salesperson_id"/>
+                <field name="carrier"/>
+                <field name="tracking_number"/>
+                <field name="shipping_cost_mxn"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_client_shipment_form" model="ir.ui.view">
+        <field name="name">corpdiam.client.shipment.form</field>
+        <field name="model">corpdiam.client.shipment</field>
+        <field name="arch" type="xml">
+            <form string="Envío Outbound a Cliente">
+                <header>
+                    <button name="action_mark_shipped" type="object" string="Marcar Enviado" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_mark_delivered" type="object" string="Confirmar Entrega" class="oe_highlight" invisible="state != 'shipped'"/>
+                    <button name="action_cancel" type="object" string="Cancelar" invisible="state in ('delivered', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,shipped,delivered"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group string="Venta y Cliente">
+                            <field name="sale_order_id"/>
+                            <field name="partner_id"/>
+                            <field name="salesperson_id"/>
+                            <field name="lot_ids" widget="many2many_tags"/>
+                        </group>
+                        <group string="Paquetería y Costo">
+                            <field name="carrier"/>
+                            <field name="tracking_number"/>
+                            <field name="tracking_url" widget="url" readonly="1"/>
+                            <field name="shipping_cost_mxn"/>
+                            <field name="insured_value_mxn"/>
+                            <field name="destination_city"/>
+                            <field name="recipient_name"/>
+                        </group>
+                    </group>
+                    <group string="Evidencia de Entrega">
+                        <field name="delivery_signature" widget="signature"/>
+                        <field name="delivery_photo" widget="image" class="oe_avatar"/>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_client_shipment" model="ir.actions.act_window">
+        <field name="name">Envíos a Clientes</field>
+        <field name="res_model">corpdiam.client.shipment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ==================== PEDIMENTOS SAT ==================== -->
+    <record id="view_corpdiam_customs_pedimento_list" model="ir.ui.view">
+        <field name="name">corpdiam.customs.pedimento.list</field>
+        <field name="model">corpdiam.customs.pedimento</field>
+        <field name="arch" type="xml">
+            <list string="Pedimentos Aduanales SAT" decoration-success="state in ('validated', 'closed')">
+                <field name="name"/>
+                <field name="pedimento_date"/>
+                <field name="customs_office"/>
+                <field name="customs_broker_id"/>
+                <field name="shipment_ids" widget="many2many_tags"/>
+                <field name="total_customs_mxn"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_customs_pedimento_form" model="ir.ui.view">
+        <field name="name">corpdiam.customs.pedimento.form</field>
+        <field name="model">corpdiam.customs.pedimento</field>
+        <field name="arch" type="xml">
+            <form string="Pedimento Aduanal SAT">
+                <header>
+                    <button name="action_validate" type="object" string="Validar Pedimento SAT" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_close" type="object" string="Archivar" invisible="state != 'validated'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,validated,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="Ej. 26 40 3120 6001234"/></h1></div>
+                    <group>
+                        <group string="Datos Aduanales">
+                            <field name="pedimento_date"/>
+                            <field name="customs_office"/>
+                            <field name="customs_broker_id"/>
+                            <field name="vendor_bill_id"/>
+                            <field name="shipment_ids" widget="many2many_tags"/>
+                        </group>
+                        <group string="Impuestos y Honorarios (MXN)">
+                            <field name="igi_amount_mxn"/>
+                            <field name="iva_amount_mxn"/>
+                            <field name="dta_amount_mxn"/>
+                            <field name="broker_fee_mxn"/>
+                            <field name="total_customs_mxn" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Notas">
+                        <field name="notes" nolabel="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_customs_pedimento" model="ir.actions.act_window">
+        <field name="name">Pedimentos SAT</field>
+        <field name="res_model">corpdiam.customs.pedimento</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ==================== SEGURIDAD BÓVEDA (NS-) ==================== -->
+    <record id="view_corpdiam_vault_movement_list" model="ir.ui.view">
+        <field name="name">corpdiam.vault.movement.list</field>
+        <field name="model">corpdiam.vault.movement</field>
+        <field name="arch" type="xml">
+            <list string="Seguridad Bóveda (Entradas / Salidas)" decoration-danger="alert_level == 'danger_72h' or state == 'incident'" decoration-warning="alert_level == 'warn_24h'" decoration-success="state == 'returned'">
+                <field name="name"/>
+                <field name="reason"/>
+                <field name="person_user_id"/>
+                <field name="lot_ids" widget="many2many_tags"/>
+                <field name="date_out"/>
+                <field name="hours_out"/>
+                <field name="alert_level" widget="badge"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_vault_movement_form" model="ir.ui.view">
+        <field name="name">corpdiam.vault.movement.form</field>
+        <field name="model">corpdiam.vault.movement</field>
+        <field name="arch" type="xml">
+            <form string="Control Seguridad Bóveda">
+                <header>
+                    <button name="action_confirm_return" type="object" string="Confirmar Regreso a Bóveda" class="oe_highlight" invisible="state != 'out'"/>
+                    <button name="action_report_missing" type="object" string="Reportar Faltante / Daño" invisible="state != 'out'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="out,returned,incident"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group string="Salida Física">
+                            <field name="reason"/>
+                            <field name="person_user_id"/>
+                            <field name="guard_user_id" readonly="1"/>
+                            <field name="lot_ids" widget="many2many_tags"/>
+                        </group>
+                        <group string="Tiempos y Alerta">
+                            <field name="date_out"/>
+                            <field name="date_return"/>
+                            <field name="hours_out"/>
+                            <field name="alert_level" widget="badge"/>
+                        </group>
+                    </group>
+                    <group string="Firma Digital y Evidencia">
+                        <field name="signature" widget="signature"/>
+                        <field name="photo" widget="image" class="oe_avatar"/>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_vault_movement" model="ir.actions.act_window">
+        <field name="name">Seguridad Bóveda</field>
+        <field name="res_model">corpdiam.vault.movement</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

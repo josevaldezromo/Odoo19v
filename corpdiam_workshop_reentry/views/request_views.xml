@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Mis piezas (vendedora): botón «Pedir reentrada» en las entregadas y etiqueta de reentrada. -->
+    <record id="workshop_quote_request_view_form_seller_reentry" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.seller.reentry</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_form_seller"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_open_sale_order']" position="before">
+                <field name="can_request_reentry" invisible="1"/>
+                <button name="action_open_reentry" type="object" icon="fa-undo" string="Pedir reentrada"
+                        class="btn-primary" invisible="not can_request_reentry"/>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="inside">
+                <field name="is_reentry" invisible="1"/>
+                <div invisible="not is_reentry">
+                    <field name="reentry_label" class="badge text-bg-warning fs-6"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_view_kanban_seller_reentry" model="ir.ui.view">
+        <field name="name">workshop.quote.request.kanban.seller.reentry</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_kanban_seller"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_tmpl_id']" position="after">
+                <field name="is_reentry" invisible="1"/>
+                <field name="can_request_reentry" invisible="1"/>
+                <div invisible="not is_reentry"><field name="reentry_label" class="badge text-bg-warning"/></div>
+                <button name="action_open_reentry" type="object" icon="fa-undo" string="Pedir reentrada"
+                        class="btn btn-sm btn-outline-primary mt-1" invisible="not can_request_reentry"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Cotizaciones y precios (Taller): la reentrada se distingue y trae el motivo. -->
+    <record id="workshop_quote_request_view_kanban_reentry" model="ir.ui.view">
+        <field name="name">workshop.quote.request.kanban.reentry</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='sale_order_name']" position="after">
+                <field name="is_reentry" invisible="1"/>
+                <field name="reentry_label" class="badge text-bg-warning" invisible="not is_reentry"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_view_form_reentry" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.reentry</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <field name="is_reentry" invisible="1"/>
+                <div class="o_cd_notice alert alert-warning fs-5 mb-0 rounded-0" role="status" invisible="not is_reentry">
+                    <i class="fa fa-undo me-2" title="Reentrada"/>
+                    <field name="reentry_label" readonly="1" class="d-inline fw-bold"/> ·
+                    <field name="reentry_kind" readonly="1" class="d-inline"/>
+                    <div class="mt-1">Motivo: <field name="notes" readonly="1" class="d-inline"/></div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_view_search_reentry" model="ir.ui.view">
+        <field name="name">workshop.quote.request.search.reentry</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='express']" position="after">
+                <filter name="reentries" string="Reentradas" domain="[('is_reentry', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

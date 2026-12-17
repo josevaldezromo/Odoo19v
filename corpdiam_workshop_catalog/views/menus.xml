@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_workshop_config_rules" name="Reglas de fabricación" sequence="30"
+              parent="corpdiam_sale_quote_validity.menu_price_root" action="workshop_config_rule_action"
+              groups="corpdiam_sale_quote_validity.group_quote_price"/>
+    <menuitem id="menu_workshop_option_codes" name="Códigos de opciones" sequence="31"
+              parent="corpdiam_sale_quote_validity.menu_price_root" action="product_attribute_value_action_workshop_code"
+              groups="base.group_system"/>
+</odoo>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_workshop_kind" model="ir.ui.view">
+        <field name="name">product.template.form.workshop.kind</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='categ_id']" position="after">
+                <field name="workshop_kind" groups="base.group_system"/>
+                <field name="workshop_piece_type" groups="base.group_system"
+                       invisible="workshop_kind != 'fabrication'" widget="radio"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_template_list_workshop_kind" model="ir.ui.view">
+        <field name="name">product.template.list.workshop.kind</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="workshop_kind" optional="hide" groups="base.group_system"/>
+                <field name="workshop_piece_type" optional="hide" groups="base.group_system"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_attribute_form_workshop" model="ir.ui.view">
+        <field name="name">product.attribute.form.workshop</field>
+        <field name="model">product.attribute</field>
+        <field name="inherit_id" ref="product.product_attribute_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='create_variant']" position="after">
+                <field name="workshop_required"/>
+                <field name="workshop_numeric"/>
+                <label for="workshop_num_step" string="Números permitidos" invisible="not workshop_numeric"/>
+                <div class="o_row" invisible="not workshop_numeric">
+                    <span>de</span><field name="workshop_num_min" class="oe_inline"/>
+                    <span>a</span><field name="workshop_num_max" class="oe_inline"/>
+                    <span>· pasos de</span><field name="workshop_num_step" class="oe_inline"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Para el administrador: las fabricaciones y servicios con sus opciones (atributos). -->
+    <record id="product_template_action_workshop" model="ir.actions.act_window">
+        <field name="name">Fabricaciones y servicios</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('workshop_kind', '!=', False)]</field>
+        <field name="context">{'group_by': 'workshop_kind'}</field>
+    </record>
+</odoo>

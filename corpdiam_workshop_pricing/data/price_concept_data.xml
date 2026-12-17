@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Renglones de la hoja de Excel de Taller, en el mismo orden. Los precios estándar son los del
+         ejemplo de la cotización 344; Taller los cambia en Cotizaciones y precios > Renglones de la hoja. -->
+    <record id="concept_labor" model="workshop.price.concept">
+        <field name="name">M. de obra</field><field name="sequence">10</field><field name="role">labor</field>
+    </record>
+    <record id="concept_plating" model="workshop.price.concept">
+        <field name="name">Platinado</field><field name="sequence">20</field>
+        <field name="default_amount">500</field><field name="apply_if_words">oro blanco, blanco</field>
+    </record>
+    <record id="concept_casting" model="workshop.price.concept">
+        <field name="name">Vaciado</field><field name="sequence">30</field><field name="default_amount">250</field>
+    </record>
+    <record id="concept_extra" model="workshop.price.concept">
+        <field name="name">Adicionales</field><field name="sequence">40</field>
+    </record>
+    <record id="concept_render" model="workshop.price.concept">
+        <field name="name">Renders</field><field name="sequence">50</field>
+        <field name="default_amount">500</field><field name="apply_if_words">render, diseño</field>
+    </record>
+    <record id="concept_chain" model="workshop.price.concept">
+        <field name="name">Cadena</field><field name="sequence">60</field>
+    </record>
+    <record id="concept_main_stone" model="workshop.price.concept">
+        <field name="name">Montado p. principal</field><field name="sequence">70</field>
+    </record>
+    <record id="concept_melee" model="workshop.price.concept">
+        <field name="name">Montado meleés</field><field name="sequence">80</field><field name="calc">qty_rate</field>
+        <field name="default_rate">30</field><field name="quantity_label">meleés</field>
+    </record>
+    <record id="concept_engraving" model="workshop.price.concept">
+        <field name="name">Grabado</field><field name="sequence">90</field>
+    </record>
+</odoo>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_corpdiam_compras_pro_app" model="ir.actions.client">
+        <field name="name">Sourcing</field>
+        <field name="tag">corpdiam_gem_purchases.compras_app_action</field>
+        <field name="params" eval="{'initial_section': 'pipeline'}"/>
+    </record>
+
+    <record id="action_corpdiam_gem_purchase_cockpit" model="ir.actions.client">
+        <field name="name">Sourcing</field>
+        <field name="tag">corpdiam_gem_purchases.compras_app_action</field>
+        <field name="params" eval="{'initial_section': 'pipeline'}"/>
+    </record>
+
+    <!-- STANDALONE APP ROOT (1 solo acceso limpio con sidebar estilo Vault) -->
+    <menuitem id="menu_corpdiam_purchases_app_root"
+              name="Sourcing"
+              web_icon="corpdiam_gem_purchases,static/description/icon.png"
+              action="action_corpdiam_compras_pro_app"
+              groups="corpdiam_gem_purchases.group_corpdiam_purchases_buyer"
+              sequence="22"/>
+
+    <!-- Acceso directo conservado dentro de Compras nativo -->
+    <menuitem id="menu_purchase_corpdiam_gem_cockpit"
+              name="Sourcing"
+              parent="purchase.menu_procurement_management"
+              action="action_corpdiam_compras_pro_app"
+              groups="corpdiam_gem_purchases.group_corpdiam_purchases_buyer"
+              sequence="1"/>
+</odoo>

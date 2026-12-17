@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_side_preview" model="ir.ui.view">
+        <field name="name">res.config.settings.side.preview</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='general_settings']" position="inside">
+                <block title="Vista previa lateral" name="corpdiam_side_preview">
+                    <setting id="corpdiam_side_preview_company" string="Vista previa en esta empresa"
+                             help="Apagado: nadie de esta empresa ve el panel, aunque lo tenga encendido en sus preferencias.">
+                        <field name="side_preview_enabled"/>
+                    </setting>
+                    <setting id="corpdiam_side_preview_actions" string="Pantallas con vista previa" invisible="not side_preview_enabled"
+                             help="Cada renglón y tarjeta lleva un botón de vista rápida: el registro se abre a la derecha y la lista se queda donde estaba (el clic normal abre completo).">
+                        <field name="side_preview_all"/>
+                        <label for="side_preview_all" class="ms-1"/>
+                        <div class="mt-2" invisible="not side_preview_all">
+                            <label for="side_preview_excluded_action_ids" class="o_light_label"/>
+                            <field name="side_preview_excluded_action_ids" widget="many2many_tags"
+                                   options="{'no_create': True}" placeholder="Ninguna"/>
+                        </div>
+                        <div class="mt-2" invisible="side_preview_all">
+                            <field name="side_preview_action_ids" widget="many2many_tags"
+                                   options="{'no_create': True}" placeholder="Elige pantallas (menús)…"/>
+                        </div>
+                    </setting>
+                    <setting id="corpdiam_side_preview_people" string="Personas" invisible="not side_preview_enabled"
+                             help="Cada persona la puede apagar en Mis preferencias; las personas nuevas la traen encendida.">
+                        <div>
+                            <field name="side_preview_user_count" class="fw-bold d-inline"/> de
+                            <field name="side_preview_internal_count" class="fw-bold d-inline"/> personas la tienen encendida.
+                        </div>
+                        <div class="mt-1">
+                            <button name="action_side_preview_everyone" type="object" icon="fa-users"
+                                    string="Encender a todas" class="btn-link ps-0"
+                                    invisible="side_preview_user_count == side_preview_internal_count"/>
+                            <button name="action_side_preview_users" type="object" icon="oi-arrow-right"
+                                    string="Elegir personas" class="btn-link"/>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

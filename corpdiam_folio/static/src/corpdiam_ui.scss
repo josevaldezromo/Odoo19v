@@ -1,0 +1,196 @@
+// Desarrollado por Carolina Ruiz (Corpdiam).
+// Diseño común de las pantallas de Taller (folios, cotizaciones, fabricación, costeo, reentradas).
+// Paleta corta: el color de Odoo para las acciones y un tono suave por estado. Los mismos valores
+// funcionan en modo claro y oscuro (los fondos son transparencias del color).
+
+$cd-accent: $o-action;
+$cd-pending: #c98a1e;   // ámbar: falta algo / por hacer
+$cd-progress: #3f74c9;  // azul: en proceso / informativo
+$cd-done: #2b9467;      // verde: listo
+$cd-danger: #cf4646;    // rojo: problema / urgente
+$cd-text: $o-main-text-color;
+$cd-muted: rgba($o-main-text-color, 0.6);
+$cd-hairline: rgba($o-main-text-color, 0.1);
+$cd-radius: 12px;
+
+@mixin cd-tint($color) {
+    background-color: rgba($color, 0.12);
+    color: $cd-text;
+    box-shadow: inset 3px 0 0 $color;
+
+    > .fa:first-child,
+    > i.fa:first-of-type {
+        color: $color;
+    }
+}
+
+// ------------------------------------------------------------------ anuncios
+// Un aviso compacto, alineado a la izquierda, con su color de estado (antes: franjas grandes y
+// centradas que ocupaban varios renglones).
+.o_cd_notice.alert {
+    display: block;
+    margin: 12px 16px;
+    margin-bottom: 12px !important;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: $cd-radius !important;
+    font-size: 0.9375rem !important;
+    line-height: 1.4;
+    text-align: left !important;
+
+    > .fa:first-child {
+        margin-right: 6px !important;
+        font-size: 1rem;
+    }
+    // Los campos dentro del aviso van en el mismo renglón que el texto.
+    .o_field_widget:not(.d-block),
+    .o_field_widget:not(.d-block) * {
+        display: inline !important;
+        width: auto;
+    }
+    .btn {
+        margin: 0 0 0 8px !important;
+        padding: 3px 12px;
+        border-radius: 999px;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        line-height: 1.4;
+    }
+
+    &.alert-warning {
+        @include cd-tint($cd-pending);
+    }
+    &.alert-danger {
+        @include cd-tint($cd-danger);
+    }
+    &.alert-success {
+        @include cd-tint($cd-done);
+    }
+    &.alert-info,
+    &.alert-primary {
+        @include cd-tint($cd-progress);
+    }
+    &.alert-secondary,
+    &.alert-light {
+        @include cd-tint($cd-muted);
+    }
+}
+
+// Dentro de un formulario o ventana, sin márgenes extra a los lados.
+.o_form_sheet .o_cd_notice.alert,
+.modal-body .o_cd_notice.alert {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+// Varios avisos seguidos, más juntos.
+.o_cd_notice.alert + .o_cd_notice.alert {
+    margin-top: -6px !important;
+}
+
+// ------------------------------------------------------------------ píldoras (estado, exprés)
+.o_cd_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.o_cd_pill_danger {
+    background: rgba($cd-danger, 0.14);
+    color: $cd-danger;
+}
+
+// «Exprés» en la esquina de la hoja (en lugar de la cinta diagonal).
+.o_form_sheet:has(> .o_cd_corner) {
+    position: relative;
+}
+.o_cd_corner {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    z-index: 1;
+}
+
+// ------------------------------------------------------------------ tarjetas
+.o_cd_kanban {
+    .o_kanban_record {
+        border-radius: $cd-radius;
+        border: 1px solid $cd-hairline;
+        transition: box-shadow 0.15s, transform 0.15s;
+
+        &:hover {
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+        }
+    }
+
+    // Número de folio grande pero no gigante.
+    .o_kanban_record .fs-1 {
+        font-size: 1.5rem !important;
+        letter-spacing: -0.01em;
+    }
+    .o_kanban_record .fs-3 {
+        font-size: 1.2rem !important;
+    }
+
+    // Insignias suaves (fondo del color al 14%, texto del color).
+    .o_kanban_record .badge {
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+
+        &.text-bg-danger {
+            background: rgba($cd-danger, 0.14) !important;
+            color: $cd-danger !important;
+        }
+        &.text-bg-warning {
+            background: rgba($cd-pending, 0.16) !important;
+            color: $cd-pending !important;
+        }
+        &.text-bg-success {
+            background: rgba($cd-done, 0.14) !important;
+            color: $cd-done !important;
+        }
+        &.text-bg-primary,
+        &.text-bg-info {
+            background: rgba($cd-progress, 0.14) !important;
+            color: $cd-progress !important;
+        }
+    }
+    // Etapa y taller: grises suaves, sin borde.
+    .o_kanban_record .o_field_badge .badge {
+        background: rgba($cd-text, 0.07) !important;
+        color: $cd-muted !important;
+        border: 0;
+    }
+
+    // Etiquetas (talla, corte, metal): un solo renglón; las demás se ven al abrir el folio.
+    .o_kanban_record .o_field_many2many_tags {
+        max-height: 1.45rem;
+        overflow: hidden;
+
+        .o_tag {
+            font-size: 0.7rem;
+            border-radius: 999px;
+        }
+    }
+
+    // Foto o espacio vacío de la foto, con las mismas esquinas.
+    .o_folio_cover_sm {
+        border-radius: 10px !important;
+    }
+    .o_folio_cover_sm.bg-light {
+        background: rgba($cd-text, 0.05) !important;
+    }
+
+    .o_kanban_record .small {
+        color: $cd-muted;
+        font-size: 0.78rem;
+    }
+}

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- La vendedora abre el folio de su venta solo para consultar. -->
+    <record id="folio_folio_view_form_readonly" model="ir.ui.view">
+        <field name="name">folio.folio.form.readonly</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="corpdiam_folio.folio_folio_view_form"/>
+        <field name="mode">primary</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="edit">0</attribute>
+                <attribute name="create">0</attribute>
+                <attribute name="duplicate">0</attribute>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="o_cd_notice alert alert-info mb-0 rounded-0 text-center" role="status">
+                    <i class="fa fa-eye me-2" title="Consulta"/>
+                    Solo consulta: este folio lo trabaja Taller.
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="folio_folio_view_form_sale" model="ir.ui.view">
+        <field name="name">folio.folio.form.sale</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="corpdiam_folio.folio_folio_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='company_id']" position="after">
+                <field name="sale_order_name" invisible="not sale_order_name"/>
+                <field name="seller_id" invisible="not seller_id" options="{'no_open': True}" widget="many2one_avatar_user"/>
+                <field name="entry_type" widget="badge" decoration-primary="entry_type == 'direct'"
+                       invisible="not entry_type"/>
+            </xpath>
+            <xpath expr="//field[@name='commitment_date']" position="before">
+                <field name="client_date" invisible="not client_date"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Producción autoriza la entrada desde el folio (taller, fechas y recepción del sobre). -->
+    <record id="folio_folio_view_form_entry" model="ir.ui.view">
+        <field name="name">folio.folio.form.entry</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="corpdiam_folio.folio_folio_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='needs_transfer']" position="before">
+                <field name="entry_pending" invisible="1"/>
+                <button name="action_authorize_entry" type="object" string="Autorizar entrada y poner fechas"
+                        class="btn-success" icon="fa-calendar-check-o" invisible="not entry_pending"
+                        groups="corpdiam_folio.group_folio_taller,corpdiam_sale_quote_validity.group_quote_price"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="folio_folio_view_kanban_entry_type" model="ir.ui.view">
+        <field name="name">folio.folio.kanban.entry.type</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="corpdiam_folio.folio_folio_view_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='is_express']" position="after">
+                <field name="entry_type"/>
+                <field name="seller_id"/>
+            </xpath>
+            <xpath expr="//field[@name='card_tag_ids']" position="before">
+                <div t-if="record.seller_id.raw_value" class="small text-truncate" title="Vendedora">
+                    <i class="fa fa-user-o me-1" title="Vendedora"/><field name="seller_id"/>
+                </div>
+            </xpath>
+            <xpath expr="//span[@t-if='record.is_express.raw_value']" position="before">
+                <span t-if="record.entry_type.raw_value == 'direct'" class="badge text-bg-primary me-1" title="Venta directa (sin cotizar)">DIRECTA</span>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="folio_folio_view_list_entry_type" model="ir.ui.view">
+        <field name="name">folio.folio.list.entry.type</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="corpdiam_folio.folio_folio_view_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='commitment_date']" position="before">
+                <field name="entry_type" widget="badge" decoration-primary="entry_type == 'direct'" optional="show"/>
+                <field name="seller_id" widget="many2one_avatar_user" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="folio_folio_view_search_entry_type" model="ir.ui.view">
+        <field name="name">folio.folio.search.entry.type</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="corpdiam_folio.folio_folio_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='company_id']" position="after">
+                <field name="seller_id"/>
+            </xpath>
+            <xpath expr="//filter[@name='express']" position="after">
+                <filter name="entry_direct" string="Venta directa" domain="[('entry_type', '=', 'direct')]"/>
+                <filter name="entry_quote" string="Cotizada" domain="[('entry_type', '=', 'quote')]"/>
+                <filter name="entry_pending" string="Por autorizar entrada" domain="[('entry_pending', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="folio_folio_action_entry_pending" model="ir.actions.act_window">
+        <field name="name">Por autorizar entrada</field>
+        <field name="res_model">folio.folio</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('entry_pending', '=', True)]</field>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hay piezas esperando entrada.</p>
+            <p>Aquí llegan las piezas con la venta confirmada y el sobre liberado: se abre el folio y se pulsa
+               «Autorizar entrada y poner fechas».</p>
+        </field>
+    </record>
+    <menuitem id="folio_menu_entry_pending" name="Por autorizar entrada" parent="corpdiam_folio.folio_menu_taller"
+              action="folio_folio_action_entry_pending" sequence="1"/>
+</odoo>

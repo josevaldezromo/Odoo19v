@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_work_slot_taller,folio.work.slot taller,model_folio_work_slot,corpdiam_folio.group_folio_taller,1,1,1,1
+access_work_slot_jeweler,folio.work.slot joyero,model_folio_work_slot,corpdiam_workshop_jeweler.group_workshop_jeweler,1,0,0,0
+access_work_category_user,folio.work.category user,model_folio_work_category,base.group_user,1,0,0,0
+access_work_category_taller,folio.work.category taller,model_folio_work_category,corpdiam_folio.group_folio_taller,1,1,1,0

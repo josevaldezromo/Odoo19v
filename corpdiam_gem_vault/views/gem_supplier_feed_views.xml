@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corpdiam_supplier_feed_source_list" model="ir.ui.view">
+        <field name="name">corpdiam.supplier.feed.source.list</field>
+        <field name="model">corpdiam.supplier.feed.source</field>
+        <field name="arch" type="xml">
+            <list string="APIs de Proveedores Externos">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="gem_kind"/>
+                <field name="origin"/>
+                <field name="active" widget="boolean_toggle"/>
+                <field name="max_items"/>
+                <field name="item_count"/>
+                <field name="last_sync_status" widget="badge"
+                       decoration-success="last_sync_status == 'ok'"
+                       decoration-danger="last_sync_status == 'error'"/>
+                <field name="last_sync_at"/>
+                <button name="action_sync_now" type="object" string="Sincronizar Ahora" class="btn-primary"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_supplier_feed_source_form" model="ir.ui.view">
+        <field name="name">corpdiam.supplier.feed.source.form</field>
+        <field name="model">corpdiam.supplier.feed.source</field>
+        <field name="arch" type="xml">
+            <form string="API de Proveedor">
+                <header>
+                    <button name="action_sync_now" type="object" string="Sincronizar Ahora" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="code"/>
+                            <field name="active"/>
+                            <field name="gem_kind"/>
+                            <field name="origin"/>
+                            <field name="vendor_id"/>
+                        </group>
+                        <group>
+                            <field name="endpoint_url"/>
+                            <field name="api_token" password="True"/>
+                            <field name="max_items"/>
+                            <field name="last_sync_status"/>
+                            <field name="last_sync_at"/>
+                            <field name="last_sync_count"/>
+                        </group>
+                    </group>
+                    <group string="Configuración Extra (JSON)">
+                        <field name="extra_config_json" nolabel="1"/>
+                    </group>
+                    <group string="Último Error" invisible="not last_sync_error">
+                        <field name="last_sync_error" nolabel="1" readonly="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_supplier_feed_sources" model="ir.actions.act_window">
+        <field name="name">APIs de Proveedores</field>
+        <field name="res_model">corpdiam.supplier.feed.source</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_corpdiam_supplier_feed_sources"
+              name="APIs de Proveedores"
+              parent="corpdiam_gem_vault.menu_corpdiam_gem_config"
+              action="action_corpdiam_supplier_feed_sources"
+              groups="corpdiam_gem_vault.group_gem_vault_manager"
+              sequence="30"/>
+</odoo>

@@ -1,0 +1,25 @@
+{
+    "name": "CorpDiam - Controles de Inventario, Entregas, Consignación y Stock Negativo",
+    "version": "19.0.1.0.0",
+    "category": "Inventory/Inventory",
+    "summary": "Controles multiempresa de entrega (cotejo de certificado, guía/costo y liquidación en cita), ciclo completo de consignación en lotes/series y aviso de stock negativo.",
+    "author": "Raymundo Valdez",
+    "license": "LGPL-3",
+    "depends": [
+        "stock",
+        "sale_stock",
+        "account",
+        "mail",
+    ],
+    "data": [
+        "security/security.xml",
+        "data/mail_template_data.xml",
+        "data/ir_cron.xml",
+        "views/res_config_settings_views.xml",
+        "views/res_users_views.xml",
+        "views/stock_picking_views.xml",
+        "views/stock_lot_views.xml",
+    ],
+    "installable": True,
+    "application": False,
+}

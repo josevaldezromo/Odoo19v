@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Folio (Taller): firmar o regresar el check, y abrir el costeo. -->
+    <record id="folio_folio_view_form_costing" model="ir.ui.view">
+        <field name="name">folio.folio.form.costing</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="corpdiam_workshop_mrp.folio_folio_view_form_mrp"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_station_finish']" position="after">
+                <field name="current_station_kind" invisible="1"/>
+                <button name="action_quality_reject" type="object" icon="fa-undo" class="btn-danger"
+                        string="No pasa: regresar a Taller"
+                        groups="corpdiam_folio.group_folio_taller,corpdiam_sale_quote_validity.group_quote_price"
+                        invisible="current_station_kind != 'quality' or current_station_state not in ('ready', 'progress')"/>
+                <button name="action_open_costing" type="object" icon="fa-calculator" class="btn-secondary"
+                        string="Costeo" groups="corpdiam_sale_quote_validity.group_quote_price"
+                        invisible="not production_id"/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_station_finish']" position="attributes">
+                <attribute name="invisible">current_station_state != 'progress' or current_station_kind == 'quality'</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_station_finish']" position="after">
+                <button name="action_station_finish" type="object" icon="fa-check-square-o" class="btn-success"
+                        string="Pasa: firmar check"
+                        groups="corpdiam_folio.group_folio_taller,corpdiam_sale_quote_validity.group_quote_price"
+                        invisible="current_station_state not in ('ready', 'progress') or current_station_kind != 'quality'"/>
+            </xpath>
+            <!-- En un check no se «empieza»: se firma o se regresa. -->
+            <xpath expr="//header/button[@name='action_station_start']" position="attributes">
+                <attribute name="invisible">not production_id or current_station_state in ('progress', 'done', 'cancel', False) or current_station_kind == 'quality'</attribute>
+            </xpath>
+            <xpath expr="//div[hasclass('alert-primary')]" position="after">
+                <div class="o_cd_notice alert alert-danger fs-5 mb-0 rounded-0 text-center" role="alert" invisible="not current_rework_reason">
+                    <i class="fa fa-undo me-2" title="Retrabajo"/>
+                    Retrabajo: <field name="current_rework_reason" readonly="1" class="d-inline"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

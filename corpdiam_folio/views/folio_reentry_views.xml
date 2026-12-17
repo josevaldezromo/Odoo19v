@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="folio_reentry_view_list" model="ir.ui.view">
+        <field name="name">folio.reentry.list</field>
+        <field name="model">folio.reentry</field>
+        <field name="arch" type="xml">
+            <list string="Reentradas" create="0">
+                <field name="full_code" class="fw-bold"/>
+                <field name="folio_id"/>
+                <field name="kind"/>
+                <field name="reason"/>
+                <field name="date"/>
+                <field name="user_id"/>
+                <field name="company_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="folio_reentry_view_form" model="ir.ui.view">
+        <field name="name">folio.reentry.form</field>
+        <field name="model">folio.reentry</field>
+        <field name="arch" type="xml">
+            <form string="Reentrada">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="folio_id" readonly="id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="kind" readonly="id"/>
+                            <field name="full_code" invisible="not id"/>
+                        </group>
+                        <group>
+                            <field name="date" invisible="not id"/>
+                            <field name="user_id" invisible="not id"/>
+                            <field name="company_id" invisible="not id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="reason" readonly="id" placeholder="Describe el motivo de la reentrada"/>
+                    </group>
+                </sheet>
+                <footer invisible="id">
+                    <button name="action_confirm" type="object" string="Registrar reentrada"
+                            class="btn-primary"
+                            confirm="Una reentrada no se puede modificar ni borrar después. ¿Registrarla?"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="folio_reentry_view_search" model="ir.ui.view">
+        <field name="name">folio.reentry.search</field>
+        <field name="model">folio.reentry</field>
+        <field name="arch" type="xml">
+            <search string="Reentradas">
+                <field name="full_code"/>
+                <field name="folio_id"/>
+                <field name="reason"/>
+                <filter name="workshop" string="Por 0" domain="[('kind', '=', 'workshop')]"/>
+                <filter name="customer" string="Del cliente" domain="[('kind', '=', 'customer')]"/>
+                <group>
+                    <filter name="group_kind" string="Tipo" context="{'group_by': 'kind'}"/>
+                    <filter name="group_folio" string="Folio" context="{'group_by': 'folio_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="folio_reentry_action" model="ir.actions.act_window">
+        <field name="name">Reentradas</field>
+        <field name="res_model">folio.reentry</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="folio_reentry_view_search"/>
+    </record>
+</odoo>

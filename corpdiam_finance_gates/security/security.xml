@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Nivel 1: Usuario / Consulta (Ventas, Compras, Almacén) -->
+    <record id="group_finance_gates_user" model="res.groups">
+        <field name="name">Compuertas Financieras: Usuario / Consulta</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <!-- Nivel 2: Finanzas / Aprobador -->
+    <record id="group_finance_gates_approver" model="res.groups">
+        <field name="name">Compuertas Financieras: Finanzas / Aprobador</field>
+        <field name="implied_ids" eval="[(4, ref('group_finance_gates_user')), (4, ref('approvals.group_approval_user'))]"/>
+    </record>
+
+    <!-- Nivel 3: Administrador -->
+    <record id="group_finance_gates_manager" model="res.groups">
+        <field name="name">Compuertas Financieras: Administrador</field>
+        <field name="implied_ids" eval="[(4, ref('group_finance_gates_approver')), (4, ref('approvals.group_approval_manager'))]"/>
+    </record>
+
+    <!-- Los Administradores de Ajustes heredan acceso completo -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('corpdiam_finance_gates.group_finance_gates_manager'))]"/>
+    </record>
+</odoo>

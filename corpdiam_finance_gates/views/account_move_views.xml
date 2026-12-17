@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_inherit_corpdiam_finance_gates" model="ir.ui.view">
+        <field name="name">account.move.form.corpdiam.finance.gates</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_finance_quick_approve_from_invoice"
+                        string="Aprobar Compuerta Financiera"
+                        type="object"
+                        class="btn-success"
+                        groups="corpdiam_finance_gates.group_finance_gates_approver"
+                        invisible="not finance_gates_enabled or move_type != 'out_invoice' or finance_pending_approval_count == 0"/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <field name="finance_gates_enabled" invisible="1"/>
+                <field name="finance_pending_approval_count" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

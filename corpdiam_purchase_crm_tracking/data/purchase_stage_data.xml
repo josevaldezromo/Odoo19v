@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="purchase_stage_solicitado" model="corpdiam.purchase.stage">
+            <field name="name">Solicitado</field>
+            <field name="sequence">10</field>
+            <field name="fold">False</field>
+        </record>
+        <record id="purchase_stage_en_negociacion" model="corpdiam.purchase.stage">
+            <field name="name">En negociación</field>
+            <field name="sequence">20</field>
+            <field name="fold">False</field>
+        </record>
+        <record id="purchase_stage_confirmado" model="corpdiam.purchase.stage">
+            <field name="name">Confirmado</field>
+            <field name="sequence">30</field>
+            <field name="fold">False</field>
+        </record>
+        <record id="purchase_stage_en_transito" model="corpdiam.purchase.stage">
+            <field name="name">En tránsito</field>
+            <field name="sequence">40</field>
+            <field name="fold">False</field>
+        </record>
+        <record id="purchase_stage_en_aduana" model="corpdiam.purchase.stage">
+            <field name="name">En aduana</field>
+            <field name="sequence">50</field>
+            <field name="fold">False</field>
+        </record>
+        <record id="purchase_stage_recibido" model="corpdiam.purchase.stage">
+            <field name="name">Recibido</field>
+            <field name="sequence">60</field>
+            <field name="fold">False</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_workshop_pricing" model="ir.ui.view">
+        <field name="name">res.config.settings.workshop.pricing</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="corpdiam_folio.res_config_settings_view_form_folio"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='corpdiam_workshop_company']" position="inside">
+                <setting id="workshop_price_sheet_enabled" company_dependent="1"
+                         help="Empresa Taller: la cotización se captura en una hoja como la de Excel, con renglones fijos precargados.">
+                    <field name="workshop_price_sheet_enabled"/>
+                    <div class="mt-2" invisible="not workshop_price_sheet_enabled">
+                        <div class="row"><label class="col-lg-5 o_light_label" for="workshop_gold_price"/>
+                            <field name="workshop_gold_price"/></div>
+                        <div class="row"><label class="col-lg-5 o_light_label" for="workshop_gold_price_date"/>
+                            <field name="workshop_gold_price_date"/></div>
+                        <div class="row"><label class="col-lg-5 o_light_label" for="workshop_quote_delivery_time"/>
+                            <field name="workshop_quote_delivery_time"/></div>
+                        <div class="mt-2"><label for="workshop_quote_policy" class="o_light_label"/>
+                            <field name="workshop_quote_policy" class="w-100"/></div>
+                        <div class="mt-2"><label for="workshop_quote_validity" class="o_light_label"/>
+                            <field name="workshop_quote_validity" class="w-100"/></div>
+                        <button name="%(corpdiam_workshop_pricing.workshop_price_concept_action)d" type="action"
+                                icon="oi-arrow-right" string="Renglones de la hoja y sus precios" class="btn-link"/>
+                    </div>
+                </setting>
+                <setting id="workshop_history_print_enabled" company_dependent="1"
+                         help="Folios > Taller > Histórico: las columnas del Excel de Taller, para ver, exportar e imprimir.">
+                    <field name="workshop_history_print_enabled"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

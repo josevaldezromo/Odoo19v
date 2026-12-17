@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_groups_privilege_workshop_jeweler" model="res.groups.privilege">
+        <field name="name">Joyeros de Taller</field>
+        <field name="sequence">40</field>
+        <field name="category_id" ref="base.module_category_supply_chain_manufacturing"/>
+    </record>
+    <record id="group_workshop_jeweler" model="res.groups">
+        <field name="name">Joyero (Mi estación)</field>
+        <field name="privilege_id" ref="res_groups_privilege_workshop_jeweler"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Ve solo las piezas de su estación (foto, folio, descripción y especificaciones), cronometra su tiempo y marca «Terminé». Sin precios, costos, clientes ni ventas.</field>
+    </record>
+
+    <!-- Lo suyo: asignado a él, o sin asignar en una estación donde puede trabajar. -->
+    <record id="rule_jeweler_workorder" model="ir.rule">
+        <field name="name">Joyero: estaciones suyas</field>
+        <field name="model_id" ref="mrp.model_mrp_workorder"/>
+        <field name="domain_force">['|', ('employee_assigned_ids.user_id', '=', user.id), '&amp;', ('employee_assigned_ids', '=', False), ('workcenter_id.employee_ids.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_workshop_jeweler'))]"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_jeweler_production" model="ir.rule">
+        <field name="name">Joyero: órdenes de sus piezas</field>
+        <field name="model_id" ref="mrp.model_mrp_production"/>
+        <field name="domain_force">['|', ('workorder_ids.employee_assigned_ids.user_id', '=', user.id), ('workorder_ids.workcenter_id.employee_ids.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_workshop_jeweler'))]"/>
+    </record>
+    <record id="rule_jeweler_productivity" model="ir.rule">
+        <field name="name">Joyero: tiempos de sus estaciones</field>
+        <field name="model_id" ref="mrp.model_mrp_workcenter_productivity"/>
+        <field name="domain_force">['|', ('workorder_id.employee_assigned_ids.user_id', '=', user.id), ('workorder_id.workcenter_id.employee_ids.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_workshop_jeweler'))]"/>
+    </record>
+    <record id="rule_jeweler_folio" model="ir.rule">
+        <field name="name">Folios: el joyero ve los de sus estaciones</field>
+        <field name="model_id" ref="corpdiam_folio.model_folio_folio"/>
+        <field name="domain_force">['|', ('production_id.workorder_ids.employee_assigned_ids.user_id', '=', user.id), ('production_id.workorder_ids.workcenter_id.employee_ids.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_workshop_jeweler'))]"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <!-- Confidencialidad: el joyero no ve ventas (precios ni clientes), aunque otro módulo dé
+         lectura de ventas a todos los usuarios. Si además tiene un rol de Ventas, ese rol manda. -->
+    <record id="rule_jeweler_no_sale_order" model="ir.rule">
+        <field name="name">Joyero: sin ventas</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_workshop_jeweler'))]"/>
+    </record>
+    <record id="rule_jeweler_no_sale_order_line" model="ir.rule">
+        <field name="name">Joyero: sin renglones de venta</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_workshop_jeweler'))]"/>
+    </record>
+</odoo>

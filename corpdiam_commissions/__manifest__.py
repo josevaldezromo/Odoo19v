@@ -1,0 +1,27 @@
+{
+    "name": "CorpDiam - Motor de Comisiones por Margen Neto",
+    "version": "19.0.1.0.0",
+    "category": "Sales/Commissions",
+    "summary": "Motor transaccional de comisiones por margen neto descontando comisiones bancarias, con tramos por empresa/puesto/categoría y reversión por nota de crédito.",
+    "author": "Raymundo Valdez",
+    "license": "LGPL-3",
+    "depends": [
+        "sale_management",
+        "sale_stock",
+        "sale_margin",
+        "account",
+        "hr",
+        "mail",
+    ],
+    "data": [
+        "security/security.xml",
+        "security/ir.model.access.csv",
+        "views/commission_bracket_views.xml",
+        "views/bank_commission_views.xml",
+        "views/sale_commission_views.xml",
+        "views/res_config_settings_views.xml",
+        "views/res_users_views.xml",
+    ],
+    "installable": True,
+    "application": False,
+}

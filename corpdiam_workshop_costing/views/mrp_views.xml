@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_workcenter_view_form_checks" model="ir.ui.view">
+        <field name="name">mrp.workcenter.form.checks</field>
+        <field name="model">mrp.workcenter</field>
+        <field name="inherit_id" ref="corpdiam_workshop_mrp.mrp_workcenter_view_form_station"/>
+        <field name="arch" type="xml">
+            <field name="workshop_default_minutes" position="after">
+                <field name="workshop_signer_ids" widget="many2many_avatar_user" options="{'no_create': True}"
+                       invisible="station_kind not in ('quality', 'ready')"/>
+                <field name="workshop_requires_costing" invisible="station_kind not in ('quality', 'ready')"/>
+            </field>
+        </field>
+    </record>
+</odoo>

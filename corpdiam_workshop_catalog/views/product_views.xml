@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_workshop_family" model="ir.ui.view">
+        <field name="name">product.template.form.workshop.family</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.product_template_form_workshop_kind"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='workshop_piece_type']" position="after">
+                <field name="workshop_family" groups="base.group_system"
+                       invisible="workshop_kind != 'fabrication'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_template_list_workshop_family" model="ir.ui.view">
+        <field name="name">product.template.list.workshop.family</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.product_template_list_workshop_kind"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='workshop_piece_type']" position="after">
+                <field name="workshop_family" optional="show" groups="base.group_system"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_attribute_form_workshop_code" model="ir.ui.view">
+        <field name="name">product.attribute.form.workshop.code</field>
+        <field name="model">product.attribute</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.product_attribute_form_workshop"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='workshop_required']" position="before">
+                <field name="workshop_code" placeholder="BB, CB, DU, GP, HH, MAT…"/>
+            </xpath>
+            <xpath expr="//field[@name='value_ids']/list/field[@name='name']" position="after">
+                <field name="workshop_code" string="Código" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_attribute_value_list_workshop_code" model="ir.ui.view">
+        <field name="name">product.attribute.value.list.workshop.code</field>
+        <field name="model">product.attribute.value</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Códigos de opciones" editable="bottom" create="0" delete="0">
+                <field name="attribute_id" readonly="1"/>
+                <field name="workshop_variable" string="Variable"/>
+                <field name="name" readonly="1"/>
+                <field name="workshop_code"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="product_attribute_value_search_workshop_code" model="ir.ui.view">
+        <field name="name">product.attribute.value.search.workshop.code</field>
+        <field name="model">product.attribute.value</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="attribute_id"/>
+                <field name="workshop_code"/>
+                <filter name="missing" string="Sin código"
+                        domain="[('workshop_code', '=', False), ('attribute_id.workshop_code', 'in', ['TA', 'BB', 'CB', 'DU', 'ETU', 'FG', 'GP', 'HH', 'ITP', 'TC', 'CP', 'TP', 'PD', 'MAT', 'EST', 'ACA'])]"/>
+                <filter name="catalog" string="De variables del catálogo"
+                        domain="[('attribute_id.workshop_code', '!=', False)]"/>
+                <group>
+                    <filter name="group_attribute" string="Opción" context="{'group_by': 'attribute_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="product_attribute_value_action_workshop_code" model="ir.actions.act_window">
+        <field name="name">Códigos de opciones</field>
+        <field name="res_model">product.attribute.value</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="product_attribute_value_list_workshop_code"/>
+        <field name="search_view_id" ref="product_attribute_value_search_workshop_code"/>
+        <field name="context">{'search_default_catalog': 1, 'search_default_group_attribute': 1}</field>
+        <field name="help" type="html">
+            <p>Cada opción de los productos con su código del catálogo de Taller (BAL, CBI, DU0, HH4…).
+               Las reglas de fabricación usan estos códigos. «Sin código» muestra las que hay que poner a mano.</p>
+        </field>
+    </record>
+</odoo>

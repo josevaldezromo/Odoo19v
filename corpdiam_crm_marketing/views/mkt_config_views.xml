@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Opciones de los desplegables (Tipo, Canal, Pieza, Estado) -->
+    <record id="crm_mkt_option_view_list" model="ir.ui.view">
+        <field name="name">crm.mkt.option.list</field>
+        <field name="model">crm.mkt.option</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" string="Opciones de marketing">
+                <field name="sequence" widget="handle"/>
+                <field name="kind"/>
+                <field name="name"/>
+                <field name="color" widget="color_picker"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="crm_mkt_option_view_search" model="ir.ui.view">
+        <field name="name">crm.mkt.option.search</field>
+        <field name="model">crm.mkt.option</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="lead_type" string="Tipo de lead" domain="[('kind', '=', 'lead_type')]"/>
+                <filter name="channel" string="Canal" domain="[('kind', '=', 'channel')]"/>
+                <filter name="piece" string="Pieza de interés" domain="[('kind', '=', 'piece')]"/>
+                <filter name="status" string="Estado del lead" domain="[('kind', '=', 'status')]"/>
+                <separator/>
+                <filter name="inactive" string="Archivadas" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_kind" string="Lista" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="crm_mkt_option_action" model="ir.actions.act_window">
+        <field name="name">Opciones de marketing</field>
+        <field name="res_model">crm.mkt.option</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_kind': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Agrega las opciones de Tipo de lead, Canal, Pieza de interés y Estado.</p>
+            <p>Arrastra para ordenarlas. Archiva las que ya no se usan: los leads que las tienen no cambian.</p>
+        </field>
+    </record>
+
+    <!-- Rangos de budget → clasificación -->
+    <record id="crm_mkt_tier_view_list" model="ir.ui.view">
+        <field name="name">crm.mkt.tier.list</field>
+        <field name="model">crm.mkt.tier</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" string="Clasificación por budget">
+                <field name="name"/>
+                <field name="amount_min"/>
+                <field name="amount_max"/>
+                <field name="range_label"/>
+                <field name="color" widget="color_picker"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"
+                       placeholder="Todas las empresas"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="crm_mkt_tier_action" model="ir.actions.act_window">
+        <field name="name">Clasificación por budget</field>
+        <field name="res_model">crm.mkt.tier</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Define los rangos: por ejemplo Basic de $15,000 a $30,000.</p>
+            <p>«Hasta» vacío es sin límite. Al guardar, todos los leads se reclasifican solos.</p>
+        </field>
+    </record>
+
+    <menuitem id="crm_menu_mkt_config" name="Marketing" parent="crm.crm_menu_config" sequence="3"
+              groups="group_crm_mkt_manager"/>
+    <menuitem id="crm_menu_mkt_tier" name="Clasificación por budget" parent="crm_menu_mkt_config"
+              action="crm_mkt_tier_action" sequence="1"/>
+    <menuitem id="crm_menu_mkt_option" name="Opciones de marketing" parent="crm_menu_mkt_config"
+              action="crm_mkt_option_action" sequence="2"/>
+</odoo>

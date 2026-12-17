@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_inherit_corpdiam_gem_vault" model="ir.ui.view">
+        <field name="name">sale.order.form.corpdiam.gem.vault</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_open_gem_catalog"
+                        string="Catálogo de Gemas"
+                        type="object"
+                        class="btn-primary"
+                        icon="fa-diamond"
+                        invisible="state == 'cancel'"/>
+                <button name="action_open_gem_replace_wizard"
+                        string="Reemplazar Pieza"
+                        type="object"
+                        class="btn-warning"
+                        icon="fa-exchange"
+                        invisible="state == 'cancel' or has_accounting_entry"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="has_accounting_entry" invisible="1"/>
+                <field name="accounting_lock_state"
+                       widget="badge"
+                       decoration-success="accounting_lock_state == 'unlocked'"
+                       decoration-danger="accounting_lock_state == 'locked'"/>
+                <field name="gem_cart_request_id" readonly="1" invisible="not gem_cart_request_id"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_template_id']" position="before">
+                <field name="gem_lot_id"
+                       string="Gema (Folio / Cert.)"
+                       optional="show"
+                       options="{'no_create': True}"/>
+                <field name="gem_cert_number" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

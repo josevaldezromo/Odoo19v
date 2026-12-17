@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_corpdiam_gem_catalog_client" model="ir.actions.client">
+        <field name="name">Catálogo</field>
+        <field name="tag">corpdiam_gem_vault.catalog_action</field>
+    </record>
+
+    <record id="action_corpdiam_gem_sold_client" model="ir.actions.client">
+        <field name="name">Vendidos &amp; Resurtido</field>
+        <field name="tag">corpdiam_gem_vault.sold_catalog_action</field>
+    </record>
+
+    <!-- App independiente en el Home de Odoo: únicamente "Catálogo" -->
+    <menuitem id="menu_corpdiam_gem_vault_root"
+              name="Catálogo"
+              sequence="26"
+              groups="corpdiam_gem_vault.group_gem_vault_user"/>
+
+    <menuitem id="menu_corpdiam_gem_catalog_visual"
+              name="Catálogo Visual"
+              parent="menu_corpdiam_gem_vault_root"
+              action="action_corpdiam_gem_catalog_client"
+              sequence="10"/>
+
+    <menuitem id="menu_corpdiam_gem_table"
+              name="Inventario en Tabla"
+              parent="menu_corpdiam_gem_vault_root"
+              action="action_gem_vault_lots_list"
+              groups="corpdiam_gem_vault.group_gem_vault_manager"
+              sequence="20"/>
+
+    <menuitem id="menu_corpdiam_gem_sold"
+              name="Vendidos &amp; Resurtido"
+              parent="menu_corpdiam_gem_vault_root"
+              action="action_corpdiam_gem_sold_client"
+              groups="corpdiam_gem_vault.group_gem_vault_manager"
+              sequence="30"/>
+
+    <menuitem id="menu_corpdiam_gem_sold_analytics"
+              name="Métricas de Vendidos"
+              parent="menu_corpdiam_gem_vault_root"
+              action="action_gem_vault_sold_analytics"
+              groups="corpdiam_gem_vault.group_gem_vault_manager"
+              sequence="40"/>
+
+    <menuitem id="menu_corpdiam_gem_import"
+              name="Carga Masiva CSV"
+              parent="stock.menu_stock_config_settings"
+              action="action_corpdiam_gem_import_wizard"
+              groups="corpdiam_gem_vault.group_gem_vault_manager"
+              sequence="95"/>
+
+    <!-- Acceso directo desde Ventas e Inventario -->
+    <menuitem id="menu_sale_corpdiam_gem_catalog"
+              name="Catálogo"
+              parent="sale.sale_order_menu"
+              action="action_corpdiam_gem_catalog_client"
+              groups="corpdiam_gem_vault.group_gem_vault_user"
+              sequence="50"/>
+
+    <menuitem id="menu_stock_corpdiam_gem_catalog"
+              name="Catálogo"
+              parent="stock.menu_stock_inventory_control"
+              action="action_corpdiam_gem_catalog_client"
+              groups="corpdiam_gem_vault.group_gem_vault_user"
+              sequence="60"/>
+
+    <menuitem id="menu_corpdiam_gem_config"
+              name="Configuración"
+              parent="menu_corpdiam_gem_vault_root"
+              groups="base.group_system,account.group_account_manager"
+              sequence="90"/>
+
+    <menuitem id="menu_corpdiam_gem_payment_journals"
+              name="Cuentas de Pago e IVA"
+              parent="menu_corpdiam_gem_config"
+              action="action_gem_catalog_payment_journals"
+              groups="base.group_system,account.group_account_manager"
+              sequence="10"/>
+
+    <menuitem id="menu_corpdiam_gem_iva_rules"
+              name="Reglas de IVA por Origen"
+              parent="menu_corpdiam_gem_config"
+              action="action_gem_company_iva_rules"
+              groups="base.group_system,account.group_account_manager"
+              sequence="20"/>
+</odoo>

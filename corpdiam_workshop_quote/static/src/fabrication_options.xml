@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_workshop_quote.FabricationOptions">
+        <div class="o_fab_options">
+            <div t-if="!lines.length" class="text-muted fst-italic">Elige arriba qué se va a hacer y aquí aparecen sus opciones.</div>
+            <t t-foreach="lines" t-as="line" t-key="line.id">
+                <div class="o_fab_option_row">
+                    <div class="o_fab_option_label">
+                        <t t-esc="line.data.attribute_name"/>
+                        <span t-if="parse(line).required" class="o_fab_required" title="Obligatoria para Taller">*</span>
+                    </div>
+                    <div t-if="useCards(line)" class="o_fab_cards">
+                        <t t-foreach="options(line)" t-as="option" t-key="option.id">
+                            <button type="button" t-att-disabled="props.readonly"
+                                    t-attf-class="o_fab_card btn {{ selectedId(line) === option.id ? 'o_fab_card_selected' : '' }}"
+                                    t-att-title="option.name" t-on-click="() => this.choose(line, option)">
+                                <img t-if="option.image" t-att-src="imageUrl(option)" t-att-alt="option.name" class="o_fab_card_img"/>
+                                <span class="o_fab_card_name" t-esc="option.name.trim() || '—'"/>
+                            </button>
+                        </t>
+                    </div>
+                    <select t-else="" class="form-select o_fab_select" t-att-disabled="props.readonly"
+                            t-on-change="(ev) => this.chooseFromSelect(line, ev)">
+                        <t t-foreach="options(line)" t-as="option" t-key="option.id">
+                            <option t-att-value="option.id" t-att-selected="selectedId(line) === option.id" t-esc="option.name.trim() || '—'"/>
+                        </t>
+                    </select>
+                    <input t-if="selectedOption(line) and selectedOption(line).custom" type="text"
+                           t-att-inputmode="parse(line).numeric ? 'decimal' : 'text'"
+                           class="form-control o_fab_custom"
+                           t-att-placeholder="parse(line).numeric ? (parse(line).hint ? 'Solo el número: ' + parse(line).hint : 'Solo el número, por ejemplo 6.5') : 'Especifica…'"
+                           t-att-value="line.data.custom_value or ''" t-att-disabled="props.readonly"
+                           t-on-change="(ev) => this.setCustom(line, ev)"/>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

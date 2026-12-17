@@ -1,0 +1,79 @@
+// Hoja de cotización de Taller: mismo acomodo y colores que el Excel.
+// Se compila para modo claro y oscuro; en oscuro las celdas de color se atenúan para que el texto se lea.
+$o-wps-dark: $o-webclient-color-scheme == dark;
+$o-wps-line: if($o-wps-dark, $o-gray-400, #222);
+$o-wps-hl: if($o-wps-dark, #5c4714, #f6c242);       // naranja de las celdas calculadas
+$o-wps-hl-ink: if($o-wps-dark, #ffe3a3, inherit);
+$o-wps-band: if($o-wps-dark, #8c861f, #f5ed2e);     // franja amarilla
+$o-wps-soft: if($o-wps-dark, $o-gray-700, #555);
+
+.o_wps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border: 1px solid $o-wps-line;
+    font-size: 0.95rem;
+    @media (max-width: 991px) { grid-template-columns: minmax(0, 1fr); }
+
+    .o_wps_title {
+        text-align: center; font-size: 1.35rem; font-weight: 600; letter-spacing: .03em;
+        border-bottom: 1px solid $o-wps-line; padding: 4px 8px;
+    }
+    .o_wps_left { border-right: 1px solid $o-wps-line; display: flex; flex-direction: column; }
+    .o_wps_kv {
+        display: flex; gap: .5rem; padding: 2px 8px; align-items: baseline;
+        > span { white-space: nowrap; }
+        .o_field_widget { width: auto; }
+    }
+    .o_wps_section { font-size: 1.2rem; border-top: 1px solid $o-wps-line; border-bottom: 1px solid $o-wps-line; padding: 2px 8px; margin-top: 4px; }
+    .o_wps_desc {
+        display: flex; gap: 12px; padding: 6px 8px; flex: 1 1 auto; min-height: 8rem;
+        .o_wps_desc_text { flex: 1 1 auto; white-space: pre-line; }
+        .o_wps_specs { font-style: italic; font-size: .85rem; color: $o-wps-soft; margin-top: 6px; display: block; }
+        .o_wps_photo img { max-width: 170px; max-height: 130px; object-fit: cover; }
+    }
+    .o_wps_unit_price {
+        text-align: center; border-top: 1px solid $o-wps-line; border-bottom: 1px solid $o-wps-line; padding: 4px;
+        > div { font-size: 1.2rem; font-weight: 700; font-style: italic; }
+        .o_field_widget { font-size: 1.4rem; font-weight: 700; font-style: italic; text-decoration: underline; }
+    }
+    .o_wps_policy {
+        padding: 4px 8px; font-size: .8rem;
+        b { display: block; margin-top: 4px; }
+        .o_field_widget { display: block; width: 100%; }
+    }
+    .o_wps_right { display: flex; flex-direction: column; }
+    .o_wps_band { background: $o-wps-band; height: 14px; border-bottom: 1px solid $o-wps-line; }
+    .o_wps_row {
+        display: grid; grid-template-columns: 50% 50%; align-items: center;
+        border-bottom: 1px solid $o-wps-line;
+        > span { font-weight: 700; text-decoration: underline; padding: 3px 8px; border-right: 1px solid $o-wps-line; }
+        > .o_field_widget { padding: 3px 8px; text-align: right; width: 100%;
+            input { text-align: right; } }
+        .o_wps_pct { display: inline-block; width: 3.5rem; text-decoration: none;
+            input { text-align: center; } }
+    }
+    .o_wps_head > span { text-decoration: none; font-size: 1.05rem; }
+    .o_wps_head > span + span { border-right: 0; }
+    .o_wps_hl > .o_field_widget { background: $o-wps-hl; color: $o-wps-hl-ink; font-weight: 700;
+        input { color: $o-wps-hl-ink; } }
+    .o_wps_total { min-height: 2.6rem; }
+    .o_wps_row { position: relative; z-index: 1; background: $o-view-background-color; }
+    .o_wps_lines {
+        width: 100%; margin: 0 !important; padding: 0 !important;
+        .o_x2m_control_panel, thead, tfoot { display: none !important; }
+        .o_list_renderer { margin: 0 !important; overflow: visible; }
+        // Anchos fijos por columna: todo cabe dentro de la hoja y nada se corta.
+        .o_list_table { table-layout: fixed !important; width: 100% !important; min-width: 0 !important; }
+        .o_list_table td {
+            border-bottom: 1px solid $o-wps-line !important; white-space: nowrap;
+            overflow: hidden !important; text-overflow: clip !important; max-width: none !important;
+            padding: 4px 6px !important;
+        }
+        .o_list_table td[name='name'] { width: 50% !important; font-weight: 700; text-decoration: underline;
+            border-right: 1px solid $o-wps-line !important; padding-left: 8px !important; }
+        .o_list_table td[name='quantity'] { width: 10% !important; font-size: .85rem; }
+        .o_list_table td[name='rate'] { width: 15% !important; font-size: .85rem; color: $o-wps-soft; }
+        .o_list_table td[name='amount'] { width: 25% !important; text-align: right; padding-right: 8px !important; }
+        .o_list_table td.o_list_number { text-align: right; }
+    }
+}

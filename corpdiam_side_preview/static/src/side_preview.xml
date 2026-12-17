@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_side_preview.SidePreview">
+        <div class="o_side_preview_backdrop" t-on-click="close" aria-hidden="true"/>
+        <aside class="o_side_preview d-flex flex-column" role="dialog" aria-label="Vista rápida">
+            <header class="o_side_preview_header d-flex align-items-center gap-2">
+                <div class="o_side_preview_nav d-flex align-items-center">
+                    <button class="o_side_preview_icon" t-on-click="() => this.go(-1)" t-att-disabled="index &lt;= 0"
+                            title="Anterior" aria-label="Anterior"><i class="fa fa-chevron-up"/></button>
+                    <button class="o_side_preview_icon" t-on-click="() => this.go(1)"
+                            t-att-disabled="index &lt; 0 or index &gt;= props.resIds.length - 1"
+                            title="Siguiente" aria-label="Siguiente"><i class="fa fa-chevron-down"/></button>
+                    <span class="o_side_preview_position" t-esc="position"/>
+                </div>
+                <div class="flex-grow-1"/>
+                <button class="o_side_preview_pill o_side_preview_pill_ghost" t-on-click="openFull"
+                        title="Abrir la pantalla completa">
+                    <i class="fa fa-expand me-1"/>Abrir completo
+                </button>
+                <button class="o_side_preview_pill o_side_preview_pill_primary" t-on-click="saveClicked"
+                        title="Guardar los cambios">Guardar</button>
+                <button class="o_side_preview_icon o_side_preview_close" t-on-click="close"
+                        title="Cerrar (Esc)" aria-label="Cerrar"><i class="fa fa-times"/></button>
+            </header>
+            <div class="o_side_preview_body flex-grow-1">
+                <View t-props="viewProps" t-key="props.resId"/>
+            </div>
+        </aside>
+    </t>
+
+    <t t-inherit="web.ListView" t-inherit-mode="extension">
+        <xpath expr="//t[@t-component='props.Renderer']" position="after">
+            <SidePreview t-if="sidePreview.resId" t-props="sidePreviewProps"/>
+        </xpath>
+    </t>
+
+    <t t-inherit="web.KanbanView" t-inherit-mode="extension">
+        <xpath expr="//t[@t-component='props.Renderer']" position="after">
+            <SidePreview t-if="sidePreview.resId" t-props="sidePreviewProps"/>
+        </xpath>
+    </t>
+
+    <t t-inherit="web.ListRenderer.RecordRow" t-inherit-mode="extension">
+        <xpath expr="//td[hasclass('o_list_record_selector')]" position="inside">
+            <button t-if="env.sidePreview" class="btn btn-link o_side_preview_button p-0 ms-2 align-middle"
+                    t-att-class="{'active': sidePreviewState?.resId === record.resId}"
+                    t-on-click.stop="() => this.onSidePreviewClick(record)"
+                    title="Vista rápida" aria-label="Vista rápida" tabindex="-1">
+                <i class="oi oi-panel-right"/>
+            </button>
+        </xpath>
+        <xpath expr="//td[hasclass('o_list_record_open_form_view')]" position="attributes">
+            <attribute name="t-custom-click.stop">(ev, newWindow) => this.onOpenFormViewCell(record, newWindow)</attribute>
+        </xpath>
+        <xpath expr="//td[hasclass('o_list_record_open_form_view')]/button" position="attributes">
+            <attribute name="t-if">!(env.sidePreview and !props.hasOpenFormViewButton and !hasSelectors)</attribute>
+        </xpath>
+        <xpath expr="//td[hasclass('o_list_record_open_form_view')]/button" position="after">
+            <button t-else="" class="btn btn-link o_side_preview_button px-1"
+                    t-att-class="{'active': sidePreviewState?.resId === record.resId}"
+                    title="Vista rápida" aria-label="Vista rápida" tabindex="-1">
+                <i class="oi oi-panel-right"/>
+            </button>
+        </xpath>
+    </t>
+
+    <t t-inherit="web.KanbanRecord" t-inherit-mode="extension">
+        <xpath expr="//article" position="inside">
+            <button t-if="env.sidePreview and props.record.resId" class="btn btn-light btn-sm o_side_preview_button o_side_preview_kanban_button"
+                    t-att-class="{'active': sidePreviewState?.resId === props.record.resId}"
+                    t-on-click="onSidePreviewClick" title="Vista rápida" aria-label="Vista rápida">
+                <i class="oi oi-panel-right"/>
+            </button>
+        </xpath>
+    </t>
+</templates>

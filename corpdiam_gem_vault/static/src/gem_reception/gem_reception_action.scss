@@ -1,0 +1,9 @@
+/*
+ * Reception POS inherits CorpDiam Apple-HIG tokens from gem_catalog_action.scss (.o_gem_pos_root)
+ */
+.o_gem_pos_root {
+    .o_gem_qr_box {
+        border: 1px solid rgba(0, 0, 0, 0.14);
+        border-radius: 12px;
+    }
+}

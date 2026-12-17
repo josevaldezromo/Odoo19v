@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_workshop_quote" model="ir.ui.view">
+        <field name="name">res.config.settings.workshop.quote</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="corpdiam_folio.res_config_settings_view_form_folio"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='corpdiam_workshop_company']" position="inside">
+                <setting id="workshop_quote_enabled" company_dependent="1"
+                         help="«+ Fabricación», «+ Servicio» y «Solicitar cotización a Taller» en las cotizaciones. Apagado: vuelve «SdC Taller».">
+                    <field name="workshop_quote_enabled"/>
+                </setting>
+                <setting id="workshop_buffer_days" company_dependent="1"
+                         help="Meta interna de Taller = fecha compromiso menos estos días. Se puede mover al planear.">
+                    <field name="workshop_buffer_days" class="o_light_label" style="width: 4rem;"/> días antes de la fecha compromiso
+                    <div class="mt-1">
+                        <field name="workshop_buffer_skip_sunday" class="o_light_label"/>
+                        <label for="workshop_buffer_skip_sunday" class="o_light_label" string="Si cae en domingo, adelantarla al sábado"/>
+                    </div>
+                </setting>
+                <setting id="workshop_express_days" company_dependent="1" string="Exprés automático por fecha"
+                         help="Si la fecha que pide el cliente está más cerca que esto (días hábiles, sin fin de semana), la pieza se marca exprés sola. 0 = no marcar.">
+                    <div>Línea: menos de <field name="workshop_express_line_days" class="o_light_label" style="width: 3rem;"/> días hábiles</div>
+                    <div>Diseño / render: menos de <field name="workshop_express_design_days" class="o_light_label" style="width: 3rem;"/> días hábiles</div>
+                </setting>
+                <setting id="workshop_line_direct_no_photos" company_dependent="1"
+                         help="Una pieza de línea vendida directo pasa solo con la descripción (por ejemplo «boquilla sobre la banda»). Diseño, render y fuera de catálogo: 3 fotos distintas.">
+                    <field name="workshop_line_direct_no_photos"/>
+                </setting>
+                <setting id="workshop_service_folio_enabled" company_dependent="1"
+                         help="Al confirmar la venta, cada servicio crea su folio (insignia SERVICIO). Taller le pone la fecha en el calendario.">
+                    <field name="workshop_service_folio_enabled"/>
+                </setting>
+                <setting id="workshop_material_review_enabled" company_dependent="1"
+                         help="Al confirmar la venta, la encargada revisa piedras, arma el sobre y libera la pieza. Apagado: pasa directo a Taller.">
+                    <field name="workshop_material_review_enabled"/>
+                </setting>
+                <setting id="workshop_sibling_folio_enabled" company_dependent="1"
+                         help="Varias fabricaciones en la misma venta: D00223, D00223.1, D00223.2… van juntas y salen juntas.">
+                    <field name="workshop_sibling_folio_enabled"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Panel de usuarios de Folios: roles de Taller con un sí/no. -->
+    <record id="res_users_view_list_folio_workshop_quote" model="ir.ui.view">
+        <field name="name">res.users.list.folio.workshop.quote</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="corpdiam_folio.res_users_view_list_folio"/>
+        <field name="arch" type="xml">
+            <field name="folio_role" position="after">
+                <field name="workshop_is_pricer" widget="boolean_toggle" groups="base.group_system"/>
+                <field name="workshop_is_material" widget="boolean_toggle" groups="base.group_system"/>
+            </field>
+        </field>
+    </record>
+</odoo>

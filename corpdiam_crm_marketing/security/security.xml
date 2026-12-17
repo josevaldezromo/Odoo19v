@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sin categoría/privilegio a propósito: el modelo de categorías de grupos cambió en 19. -->
+    <record id="group_crm_mkt_user" model="res.groups">
+        <field name="name">Marketing: captura (budget, canal, clasificación)</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="group_crm_mkt_manager" model="res.groups">
+        <field name="name">Marketing: administradora (rangos, opciones, ticket por asesora)</field>
+        <field name="implied_ids" eval="[(4, ref('group_crm_mkt_user'))]"/>
+    </record>
+</odoo>

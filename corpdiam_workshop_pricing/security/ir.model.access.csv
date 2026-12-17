@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_price_concept_user,price concept user,model_workshop_price_concept,base.group_user,1,0,0,0
+access_price_concept_pricer,price concept pricer,model_workshop_price_concept,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1
+access_price_line_pricer,price line pricer,model_workshop_quote_price_line,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1
+access_history_wizard_taller,history wizard taller,model_folio_history_print_wizard,corpdiam_folio.group_folio_taller,1,1,1,1
+access_history_wizard_pricer,history wizard pricer,model_folio_history_print_wizard,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1
+access_history_wizard_admin,history wizard admin,model_folio_history_print_wizard,base.group_system,1,1,1,1

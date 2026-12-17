@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Formulario: empresa a la vista y bloque Marketing ===================== -->
+    <record id="crm_lead_view_form_mkt" model="ir.ui.view">
+        <field name="name">crm.lead.form.mkt</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <field name="mkt_enabled" invisible="1"/>
+                <field name="mkt_company_color" invisible="1"/>
+                <div class="mb-2" invisible="not mkt_enabled or not company_id" groups="corpdiam_crm_marketing.group_crm_mkt_user">
+                    <span class="badge rounded-pill text-bg-primary fs-6 text-nowrap" title="Empresa del lead">
+                        <i class="fa fa-building-o me-1"/>Estás en
+                        <field name="company_id" readonly="1" options="{'no_open': True}" class="d-inline-block fw-bold"/>
+                    </span>
+                </div>
+            </xpath>
+            <xpath expr="//notebook" position="before">
+                <group name="corpdiam_mkt" string="Marketing" invisible="not mkt_enabled" groups="corpdiam_crm_marketing.group_crm_mkt_user">
+                    <group>
+                        <field name="mkt_budget" widget="monetary" options="{'currency_field': 'company_currency'}"/>
+                        <field name="mkt_tier_id" readonly="1" options="{'no_open': True}"
+                               placeholder="Sale sola del budget"/>
+                        <field name="mkt_lead_type_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="mkt_channel_id" options="{'no_create': True, 'no_open': True}"/>
+                    </group>
+                    <group>
+                        <field name="mkt_piece_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="mkt_status_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="mkt_ticket" groups="corpdiam_crm_marketing.group_crm_mkt_manager" widget="monetary"
+                               options="{'currency_field': 'company_currency'}"/>
+                        <field name="mkt_sale_count" groups="corpdiam_crm_marketing.group_crm_mkt_manager"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ===================== Tarjetas: empresa, clasificación, budget y canal ===================== -->
+    <record id="crm_case_kanban_view_leads_mkt" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.pipeline.mkt</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_kanban_view_leads"/>
+        <field name="arch" type="xml">
+            <xpath expr="//templates" position="before">
+                <field name="mkt_enabled"/>
+                <field name="company_id"/>
+                <field name="mkt_company_color"/>
+                <field name="mkt_tier_id"/>
+                <field name="mkt_tier_color"/>
+                <field name="mkt_channel_id"/>
+                <field name="company_currency"/>
+            </xpath>
+            <xpath expr="//div[hasclass('o_kanban_card_crm_lead_revenue')]" position="after">
+                <div class="d-flex flex-wrap gap-1 my-1" invisible="not mkt_enabled" groups="corpdiam_crm_marketing.group_crm_mkt_user">
+                    <span t-if="record.company_id.value" t-attf-class="badge rounded-pill o_tag_color_{{record.mkt_company_color.raw_value}}"
+                          title="Empresa"><i class="fa fa-building-o me-1"/><t t-out="record.company_id.value"/></span>
+                    <span t-if="record.mkt_tier_id.value" t-attf-class="badge rounded-pill o_tag_color_{{record.mkt_tier_color.raw_value}}"
+                          title="Clasificación"><i class="fa fa-star me-1"/><t t-out="record.mkt_tier_id.value"/></span>
+                    <span t-if="record.mkt_budget.raw_value" class="badge rounded-pill text-bg-light" title="Budget">
+                        Budget <field name="mkt_budget" widget="monetary" options="{'currency_field': 'company_currency'}"/></span>
+                    <span t-if="record.mkt_channel_id.value" class="badge rounded-pill text-bg-light" title="Canal">
+                        <t t-out="record.mkt_channel_id.value"/></span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_crm_lead_kanban_mkt" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.leads.mkt</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_lead_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//templates" position="before">
+                <field name="mkt_enabled"/>
+                <field name="company_id"/>
+                <field name="mkt_company_color"/>
+                <field name="mkt_tier_id"/>
+                <field name="mkt_tier_color"/>
+                <field name="mkt_channel_id"/>
+                <field name="company_currency"/>
+            </xpath>
+            <xpath expr="//t[@t-name='card']/field[@name='tag_ids']" position="before">
+                <div class="d-flex flex-wrap gap-1 my-1" invisible="not mkt_enabled" groups="corpdiam_crm_marketing.group_crm_mkt_user">
+                    <span t-if="record.company_id.value" t-attf-class="badge rounded-pill o_tag_color_{{record.mkt_company_color.raw_value}}"
+                          title="Empresa"><i class="fa fa-building-o me-1"/><t t-out="record.company_id.value"/></span>
+                    <span t-if="record.mkt_tier_id.value" t-attf-class="badge rounded-pill o_tag_color_{{record.mkt_tier_color.raw_value}}"
+                          title="Clasificación"><i class="fa fa-star me-1"/><t t-out="record.mkt_tier_id.value"/></span>
+                    <span t-if="record.mkt_budget.raw_value" class="badge rounded-pill text-bg-light" title="Budget">
+                        Budget <field name="mkt_budget" widget="monetary" options="{'currency_field': 'company_currency'}"/></span>
+                    <span t-if="record.mkt_channel_id.value" class="badge rounded-pill text-bg-light" title="Canal">
+                        <t t-out="record.mkt_channel_id.value"/></span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ===================== Listas de CRM: columnas de marketing ===================== -->
+    <record id="crm_case_tree_view_oppor_mkt" model="ir.ui.view">
+        <field name="name">crm.lead.list.oppor.mkt</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_oppor"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='company_id'][@groups='base.group_multi_company']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="mkt_tier_id" optional="show" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_budget" optional="show" groups="corpdiam_crm_marketing.group_crm_mkt_user" sum="Budget"
+                       widget="monetary" options="{'currency_field': 'company_currency'}"/>
+                <field name="mkt_channel_id" optional="show" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_status_id" optional="show" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_lead_type_id" optional="hide" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_piece_id" optional="hide" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="crm_case_tree_view_leads_mkt" model="ir.ui.view">
+        <field name="name">crm.lead.list.leads.mkt</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_leads"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='company_id'][@groups='base.group_multi_company']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="mkt_tier_id" optional="show" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_budget" optional="show" groups="corpdiam_crm_marketing.group_crm_mkt_user" sum="Budget"
+                       widget="monetary" options="{'currency_field': 'company_currency'}"/>
+                <field name="mkt_channel_id" optional="show" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_status_id" optional="show" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_lead_type_id" optional="hide" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_piece_id" optional="hide" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_crm_case_leads_filter_mkt" model="ir.ui.view">
+        <field name="name">view_crm_case_leads_filter.mkt</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_leads_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="mkt_channel_id" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_status_id" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_tier_id" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_piece_id" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <separator/>
+                <filter name="mkt_this_month" string="Creados este mes"
+                        domain="[('create_date', '&gt;=', (context_today() + relativedelta(day=1)).strftime('%Y-%m-%d'))]"/>
+                <filter name="mkt_last_month" string="Creados el mes pasado"
+                        domain="[('create_date', '&gt;=', (context_today() + relativedelta(months=-1, day=1)).strftime('%Y-%m-%d')), ('create_date', '&lt;', (context_today() + relativedelta(day=1)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="mkt_without_budget" string="Sin budget" domain="[('mkt_budget', '=', 0)]" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <filter name="mkt_without_channel" string="Sin canal" domain="[('mkt_channel_id', '=', False)]" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <group>
+                    <filter name="mkt_group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
+                    <filter name="mkt_group_tier" string="Clasificación" context="{'group_by': 'mkt_tier_id'}" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                    <filter name="mkt_group_channel" string="Canal" context="{'group_by': 'mkt_channel_id'}" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                    <filter name="mkt_group_type" string="Tipo de lead" context="{'group_by': 'mkt_lead_type_id'}" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                    <filter name="mkt_group_piece" string="Pieza de interés" context="{'group_by': 'mkt_piece_id'}" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                    <filter name="mkt_group_status" string="Estado del lead" context="{'group_by': 'mkt_status_id'}" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_crm_case_opportunities_filter_mkt" model="ir.ui.view">
+        <field name="name">view_crm_case_opportunities_filter.mkt</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_opportunities_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="mkt_channel_id" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_status_id" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_tier_id" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <field name="mkt_piece_id" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <separator/>
+                <filter name="mkt_this_month" string="Creados este mes"
+                        domain="[('create_date', '&gt;=', (context_today() + relativedelta(day=1)).strftime('%Y-%m-%d'))]"/>
+                <filter name="mkt_last_month" string="Creados el mes pasado"
+                        domain="[('create_date', '&gt;=', (context_today() + relativedelta(months=-1, day=1)).strftime('%Y-%m-%d')), ('create_date', '&lt;', (context_today() + relativedelta(day=1)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="mkt_without_budget" string="Sin budget" domain="[('mkt_budget', '=', 0)]" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <filter name="mkt_without_channel" string="Sin canal" domain="[('mkt_channel_id', '=', False)]" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                <group>
+                    <filter name="mkt_group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
+                    <filter name="mkt_group_tier" string="Clasificación" context="{'group_by': 'mkt_tier_id'}" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                    <filter name="mkt_group_channel" string="Canal" context="{'group_by': 'mkt_channel_id'}" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                    <filter name="mkt_group_type" string="Tipo de lead" context="{'group_by': 'mkt_lead_type_id'}" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                    <filter name="mkt_group_piece" string="Pieza de interés" context="{'group_by': 'mkt_piece_id'}" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                    <filter name="mkt_group_status" string="Estado del lead" context="{'group_by': 'mkt_status_id'}" groups="corpdiam_crm_marketing.group_crm_mkt_user"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ===================== Contactos del mes (Marketing) ===================== -->
+    <record id="crm_lead_view_list_mkt" model="ir.ui.view">
+        <field name="name">crm.lead.list.mkt</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Contactos del mes" multi_edit="1" sample="1">
+                <field name="company_currency" column_invisible="1"/>
+                <field name="create_date" string="Creado" widget="date" optional="show"/>
+                <field name="name" string="Lead"/>
+                <field name="contact_name" optional="show"/>
+                <field name="phone" optional="show"/>
+                <field name="email_from" optional="hide"/>
+                <field name="company_id" string="Empresa" widget="badge" options="{'no_open': True}"/>
+                <field name="user_id" string="Propietario" widget="many2one_avatar_user" optional="show"/>
+                <field name="mkt_lead_type_id" optional="show" options="{'no_create': True}"/>
+                <field name="mkt_channel_id" optional="show" options="{'no_create': True}"/>
+                <field name="mkt_piece_id" optional="show" options="{'no_create': True}"/>
+                <field name="mkt_status_id" optional="show" options="{'no_create': True}"/>
+                <field name="mkt_budget" sum="Budget" widget="monetary" options="{'currency_field': 'company_currency'}"/>
+                <field name="mkt_tier_id" widget="badge"/>
+                <field name="stage_id" optional="hide"/>
+                <field name="mkt_ticket" groups="corpdiam_crm_marketing.group_crm_mkt_manager" sum="Ticket" optional="show"
+                       widget="monetary" options="{'currency_field': 'company_currency'}"/>
+            </list>
+        </field>
+    </record>
+    <record id="crm_lead_view_search_mkt" model="ir.ui.view">
+        <field name="name">crm.lead.search.mkt</field>
+        <field name="model">crm.lead</field>
+        <field name="mode">primary</field>
+        <field name="inherit_id" ref="crm.view_crm_case_leads_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <searchpanel>
+                    <field name="company_id" string="Empresa" icon="fa-building-o" enable_counters="1"/>
+                    <field name="mkt_tier_id" string="Clasificación" icon="fa-star" enable_counters="1" select="multi"/>
+                </searchpanel>
+            </xpath>
+        </field>
+    </record>
+    <record id="crm_lead_action_mkt_month" model="ir.actions.act_window">
+        <field name="name">Contactos del mes</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">list,kanban,form,pivot,graph</field>
+        <field name="view_id" ref="crm_lead_view_list_mkt"/>
+        <field name="search_view_id" ref="crm_lead_view_search_mkt"/>
+        <field name="context">{'search_default_mkt_this_month': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hay contactos este mes.</p>
+            <p>Quita el filtro «Creados este mes» para ver todos, o cambia a «Creados el mes pasado».</p>
+        </field>
+    </record>
+
+    <!-- ===================== Ventas por asesora (solo administradora) ===================== -->
+    <record id="crm_lead_view_pivot_mkt_sales" model="ir.ui.view">
+        <field name="name">crm.lead.pivot.mkt.sales</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot string="Ventas por asesora" sample="1">
+                <field name="user_id" type="row"/>
+                <field name="create_date" interval="month" type="col"/>
+                <field name="mkt_ticket" type="measure"/>
+                <field name="mkt_sale_count" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="crm_lead_view_graph_mkt_sales" model="ir.ui.view">
+        <field name="name">crm.lead.graph.mkt.sales</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <graph string="Ventas por asesora" type="bar" sample="1">
+                <field name="user_id"/>
+                <field name="mkt_ticket" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="crm_lead_action_mkt_sales" model="ir.actions.act_window">
+        <field name="name">Ventas por asesora</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="domain">[('mkt_sale_count', '&gt;', 0)]</field>
+        <field name="context">{'pivot_measures': ['mkt_ticket', 'mkt_sale_count']}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay leads con ventas confirmadas.</p>
+            <p>El ticket es el total de las ventas confirmadas de cada lead (lo que vendió la asesora).</p>
+        </field>
+    </record>
+    <record id="crm_lead_action_mkt_sales_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="crm_lead_view_pivot_mkt_sales"/>
+        <field name="act_window_id" ref="crm_lead_action_mkt_sales"/>
+    </record>
+    <record id="crm_lead_action_mkt_sales_graph" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="crm_lead_view_graph_mkt_sales"/>
+        <field name="act_window_id" ref="crm_lead_action_mkt_sales"/>
+    </record>
+    <record id="crm_lead_action_mkt_sales_list" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="crm_lead_view_list_mkt"/>
+        <field name="act_window_id" ref="crm_lead_action_mkt_sales"/>
+    </record>
+
+    <menuitem id="crm_menu_mkt" name="Marketing" parent="crm.crm_menu_root" sequence="6" groups="group_crm_mkt_user"/>
+    <menuitem id="crm_menu_mkt_month" name="Contactos del mes" parent="crm_menu_mkt" action="crm_lead_action_mkt_month" sequence="1"/>
+    <menuitem id="crm_menu_mkt_sales" name="Ventas por asesora" parent="crm_menu_mkt" action="crm_lead_action_mkt_sales"
+              sequence="2" groups="group_crm_mkt_manager"/>
+</odoo>

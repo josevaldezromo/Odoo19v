@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corpdiam_finance_exception_wizard_form" model="ir.ui.view">
+        <field name="name">corpdiam.finance.exception.wizard.form</field>
+        <field name="model">corpdiam.finance.exception.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Solicitar Excepción a Finanzas">
+                <div class="alert alert-info mb-3" role="alert">
+                    Esta solicitud aparecerá de inmediato en <strong>Aprobaciones</strong> y en la bandeja en tiempo real de <strong>Finanzas</strong> para que puedan autorizarla en 1 clic.
+                </div>
+                <group>
+                    <group>
+                        <field name="gate_type" readonly="1"/>
+                        <field name="sale_order_id"/>
+                        <field name="partner_id"/>
+                        <field name="picking_id" invisible="not picking_id"/>
+                        <field name="purchase_order_id" invisible="not purchase_order_id"/>
+                    </group>
+                    <group>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="paid_pct" string="% Pagado"/>
+                        <field name="remaining_amount" string="Saldo pendiente"/>
+                        <field name="single_picking_only"
+                               invisible="gate_type != 'delivery_exception' or not picking_id"/>
+                    </group>
+                </group>
+                <group>
+                    <field name="reason"
+                           placeholder="Ej. Entrega parcial de pieza ya pagada, pago en tránsito con comprobante adjunto, cliente con acuerdo autorizado..."/>
+                </group>
+                <footer>
+                    <button name="action_submit_exception"
+                            string="Enviar Solicitud a Finanzas"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,20 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_folio_folio_user,folio.folio user,model_folio_folio,base.group_user,1,0,0,0
+access_folio_folio_operator,folio.folio operator,model_folio_folio,group_folio_operator,1,1,1,0
+access_folio_folio_taller,folio.folio taller,model_folio_folio,group_folio_taller,1,1,0,0
+access_folio_folio_manager,folio.folio manager,model_folio_folio,group_folio_manager,1,1,1,0
+access_folio_reentry_user,folio.reentry user,model_folio_reentry,base.group_user,1,0,0,0
+access_folio_reentry_taller,folio.reentry taller,model_folio_reentry,group_folio_taller,1,0,1,0
+access_folio_reentry_manager,folio.reentry manager,model_folio_reentry,group_folio_manager,1,1,1,0
+access_folio_stage_user,folio.stage user,model_folio_stage,base.group_user,1,0,0,0
+access_folio_stage_manager,folio.stage manager,model_folio_stage,group_folio_manager,1,1,1,1
+access_folio_tag_user,folio.tag user,model_folio_tag,base.group_user,1,0,0,0
+access_folio_tag_manager,folio.tag manager,model_folio_tag,group_folio_manager,1,1,1,1
+access_folio_tag_rule_user,folio.tag.rule user,model_folio_tag_rule,base.group_user,1,0,0,0
+access_folio_tag_rule_manager,folio.tag.rule manager,model_folio_tag_rule,group_folio_manager,1,1,1,1
+access_folio_workshop_user,folio.workshop user,model_folio_workshop,base.group_user,1,0,0,0
+access_folio_workshop_manager,folio.workshop manager,model_folio_workshop,group_folio_manager,1,1,1,1
+access_folio_transfer_user,folio.transfer user,model_folio_transfer,base.group_user,1,0,0,0
+access_folio_transfer_taller,folio.transfer taller,model_folio_transfer,group_folio_taller,1,1,1,1
+access_folio_transfer_line_user,folio.transfer.line user,model_folio_transfer_line,base.group_user,1,0,0,0
+access_folio_transfer_line_taller,folio.transfer.line taller,model_folio_transfer_line,group_folio_taller,1,1,1,1

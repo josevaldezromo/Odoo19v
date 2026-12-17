@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_vault_ui" model="ir.ui.view">
+        <field name="name">res.config.settings.vault.ui</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='general_settings']" position="inside">
+                <block title="Catálogo de gemas" name="corpdiam_vault_ui">
+                    <setting id="corpdiam_vault_ui_company" company_dependent="1"
+                             help="El Catálogo se acomoda a laptop, monitor y celular: filtros plegados, más piezas por fila y botones más claros. Para probarlo solo con algunas personas, usa Funciones Corpdiam (Piloto).">
+                        <field name="vault_ui_enabled"/>
+                    </setting>
+                    <setting id="corpdiam_vault_quick_photo_company" company_dependent="1"
+                             help="Inventario y Logística ven «Agregar foto» en las piezas que no tienen y un botón «Sin foto» para ver solo esas. Con el celular abre la cámara o la galería. Para dárselo solo a algunas personas, usa Funciones Corpdiam (Piloto).">
+                        <field name="vault_quick_photo_enabled"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

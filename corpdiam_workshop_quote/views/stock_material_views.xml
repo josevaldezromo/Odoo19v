@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Traslado interno: a qué folio va el material y la justificación de Taller. -->
+    <record id="view_picking_form_workshop_material" model="ir.ui.view">
+        <field name="name">stock.picking.form.workshop.material</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="o_cd_notice alert alert-info fs-5 mb-0 rounded-0 text-center" role="status"
+                     invisible="workshop_kind not in ('deliver', 'extra') or state in ('done', 'cancel')">
+                    <i class="fa fa-diamond me-2" title="Material a Taller"/>
+                    Material para Taller:
+                    agrega cada diamante con su número de serie y los melees, y pulsa «Validar» al entregar el sobre.
+                    No cambia el costo: sigue siendo de la empresa.
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="folio_id" readonly="state in ('done', 'cancel')"/>
+                <field name="workshop_kind" invisible="not workshop_kind" readonly="1"/>
+                <field name="workshop_note" invisible="not workshop_note" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_picking_search_workshop_material" model="ir.ui.view">
+        <field name="name">stock.picking.search.workshop.material</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="folio_id"/>
+            </xpath>
+            <xpath expr="//filter[@name='available']" position="before">
+                <filter name="workshop_material" string="Material de Taller" domain="[('folio_id', '!=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Folio: pestaña Material con lo que está en Taller y los botones de un clic. -->
+    <record id="folio_folio_view_form_material" model="ir.ui.view">
+        <field name="name">folio.folio.form.material</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="corpdiam_folio.folio_folio_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_register_reentry']" position="before">
+                <field name="workshop_material_open" invisible="1"/>
+                <button name="action_workshop_material_all_used" type="object" string="Todo se usó en la pieza"
+                        class="btn-success" icon="fa-check"
+                        groups="corpdiam_folio.group_folio_taller,corpdiam_sale_quote_validity.group_quote_price"
+                        invisible="not workshop_material_open"
+                        confirm="Todo el material de la empresa que sigue en Taller para este folio se registra como montado en la pieza. Si sobró algo, primero devuélvelo. ¿Continuar?"/>
+                <button name="action_workshop_material_request" type="object" string="Pedir más material"
+                        class="btn-secondary" icon="fa-plus"
+                        groups="corpdiam_folio.group_folio_taller,corpdiam_sale_quote_validity.group_quote_price"
+                        invisible="not id"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_workshop_material_pickings" type="object" class="oe_stat_button"
+                        icon="fa-exchange" groups="stock.group_stock_user"
+                        invisible="not workshop_material_picking_count">
+                    <field name="workshop_material_picking_count" widget="statinfo" string="Traslados"/>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='history']" position="after">
+                <page string="Material" name="workshop_material">
+                    <field name="is_final_stage" invisible="1"/>
+                    <div class="o_cd_notice alert alert-warning fs-5" role="status"
+                         invisible="not workshop_material_pending">
+                        <i class="fa fa-hourglass-half me-2" title="Por entregar"/>
+                        Material pedido que la empresa todavía no entrega:
+                        <field name="workshop_material_pending" readonly="1" class="d-block fw-semibold"/>
+                    </div>
+                    <div class="o_cd_notice alert alert-danger fs-5" role="alert"
+                         invisible="not workshop_material_open or not is_final_stage">
+                        <i class="fa fa-exclamation-triangle me-2" title="Sin cuadrar"/>
+                        La pieza ya se entregó y Taller todavía tiene material de la empresa: pulsa
+                        «Usado en la pieza» o devuelve el sobrante.
+                    </div>
+                    <field name="workshop_material_ids" readonly="1" nolabel="1">
+                        <list create="0" delete="0" decoration-muted="qty_at_workshop &lt;= 0"
+                              decoration-warning="qty_at_workshop &gt; 0">
+                            <field name="product_id"/>
+                            <field name="lot_name"/>
+                            <field name="qty_in"/>
+                            <field name="qty_used"/>
+                            <field name="qty_returned"/>
+                            <field name="qty_lost" optional="hide"/>
+                            <field name="qty_at_workshop" class="fw-bold"/>
+                            <field name="uom_name"/>
+                            <button name="action_used" type="object" string="Usado en la pieza" icon="fa-check"
+                                    class="btn btn-success" invisible="qty_at_workshop &lt;= 0"
+                                    groups="corpdiam_folio.group_folio_taller,corpdiam_sale_quote_validity.group_quote_price"/>
+                            <button name="action_open_other" type="object" string="Devolver / otra cantidad"
+                                    icon="fa-undo" class="btn btn-secondary" invisible="qty_at_workshop &lt;= 0"
+                                    groups="corpdiam_folio.group_folio_taller,corpdiam_sale_quote_validity.group_quote_price"/>
+                        </list>
+                    </field>
+                    <p class="text-muted" invisible="workshop_material_ids">
+                        Todavía no se entrega material de la empresa para este folio. Se entrega con el
+                        traslado «Material a Taller» de Inventario.
+                    </p>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="workshop_material_wizard_view_form" model="ir.ui.view">
+        <field name="name">workshop.material.wizard.form</field>
+        <field name="model">workshop.material.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Material">
+                <field name="folio_id" invisible="1"/>
+                <field name="lot_ref" invisible="1"/>
+                <field name="max_quantity" invisible="1"/>
+                <div class="o_cd_notice alert alert-info fs-5" role="status" invisible="mode != 'request'">
+                    <i class="fa fa-info-circle me-2" title="Pedir"/>
+                    La encargada del material recibe el aviso, entrega lo que pides y lo valida en Inventario.
+                </div>
+                <group invisible="mode == 'request'">
+                    <field name="mode" widget="radio" options="{'horizontal': true}"/>
+                </group>
+                <group>
+                    <group>
+                        <field name="product_id" readonly="mode != 'request'" options="{'no_create': True}"/>
+                        <field name="description" invisible="mode != 'request' or product_id"/>
+                        <field name="lot_name" invisible="not lot_name"/>
+                        <label for="quantity"/>
+                        <div class="o_row">
+                            <field name="quantity" class="fs-4"/>
+                            <field name="uom_name"/>
+                            <span class="text-muted" invisible="mode == 'request'">
+                                de <field name="max_quantity" readonly="1" class="oe_inline"/> en Taller
+                            </span>
+                        </div>
+                    </group>
+                </group>
+                <field name="note" required="mode in ('request', 'lost')"
+                       placeholder="Justificación: por qué se necesita más material o qué pasó con el que falta."/>
+                <footer>
+                    <button name="action_apply" type="object" string="Registrar" class="btn-primary"
+                            invisible="mode == 'request'"/>
+                    <button name="action_apply" type="object" string="Pedir a la empresa" class="btn-primary"
+                            invisible="mode != 'request'"/>
+                    <button string="Cancelar" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

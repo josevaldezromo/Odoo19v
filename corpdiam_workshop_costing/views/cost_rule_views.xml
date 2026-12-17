@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_cost_rule_view_list" model="ir.ui.view">
+        <field name="name">workshop.cost.rule.list</field>
+        <field name="model">workshop.cost.rule</field>
+        <field name="arch" type="xml">
+            <list string="Reglas de costeo" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                <field name="name"/>
+                <field name="product_id" options="{'no_create': True}"/>
+                <field name="trigger"/>
+                <field name="workcenter_ids" widget="many2many_tags" options="{'no_create': True}"
+                       invisible="trigger != 'station'" required="trigger == 'station'"/>
+                <field name="quantity_source"/>
+                <field name="quantity" invisible="quantity_source != 'fixed'"/>
+                <field name="waste_percent" invisible="quantity_source != 'waste'"/>
+                <field name="price_source"/>
+                <field name="price_unit" invisible="price_source != 'fixed'"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="workshop_cost_rule_action" model="ir.actions.act_window">
+        <field name="name">Reglas de costeo</field>
+        <field name="res_model">workshop.cost.rule</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Qué productos «Costos-*» entran solos a la venta de Taller</p>
+            <p>Por ejemplo: oro por el peso final, merma 10%, un render por versión, platinado si pasó por Rodinado.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_workshop_cost_rules" name="Reglas de costeo" sequence="25"
+              parent="corpdiam_folio.folio_menu_config" action="workshop_cost_rule_action"
+              groups="corpdiam_sale_quote_validity.group_quote_price,base.group_system"/>
+</odoo>

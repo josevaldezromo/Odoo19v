@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Doble Etiqueta Térmica 50x25mm por Guía: Pieza (Seguridad) + Certificado (Archivo) (req 2.7-07, 2.7-08) -->
+    <record id="action_report_corpdiam_shipment_double_labels" model="ir.actions.report">
+        <field name="name">Etiquetas Dobles (Pieza + Certificado)</field>
+        <field name="model">corpdiam.gem.shipment</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">corpdiam_logistics.report_shipment_double_labels_doc</field>
+        <field name="report_file">corpdiam_logistics.report_shipment_double_labels_doc</field>
+        <field name="print_report_name">'Etiquetas_Dobles_' + (object.name or '')</field>
+        <field name="binding_model_id" ref="corpdiam_gem_vault.model_corpdiam_gem_shipment"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_shipment_double_labels_doc">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="sh">
+                <div class="page" style="font-family: Helvetica, Arial, sans-serif; font-size: 9px;">
+                    <t t-foreach="sh.lot_ids" t-as="lot">
+                        <!-- Etiqueta 1: PIEZA FÍSICA (RESGUARDO SEGURIDAD) -->
+                        <div style="border: 1px solid #1d2c3f; border-radius: 4px; padding: 6px 8px; margin-bottom: 6px; page-break-inside: avoid;">
+                            <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 11px;">
+                                <span t-esc="lot.name"/>
+                                <span style="background: #1d2c3f; color: #fff; padding: 1px 5px; font-size: 8px;">PIEZA · SEGURIDAD</span>
+                            </div>
+                            <div style="margin-top: 2px;">
+                                Cert: <strong t-esc="lot.gem_cert_number or 'N/A'"/> · <t t-esc="lot.gem_shape or lot.gem_subfamily or ''"/> <t t-esc="lot.gem_carat or ''"/>ct <t t-esc="lot.gem_color or ''"/> <t t-esc="lot.gem_clarity or ''"/>
+                            </div>
+                            <div style="font-size: 8px; color: #475569;">Guía: <t t-esc="sh.name"/> · Stock ID: <t t-esc="lot.gem_supplier_sku or '—'"/></div>
+                        </div>
+
+                        <!-- Etiqueta 2: CERTIFICADO (ARCHIVO EMPRESA) -->
+                        <div style="border: 1px dashed #1d2c3f; border-radius: 4px; padding: 6px 8px; margin-bottom: 10px; page-break-inside: avoid; background: #f8fafc;">
+                            <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 11px;">
+                                <span t-esc="lot.name"/>
+                                <span style="border: 1px solid #1d2c3f; padding: 1px 5px; font-size: 8px;">CERTIFICADO · ARCHIVO</span>
+                            </div>
+                            <div style="margin-top: 2px;">
+                                Cert: <strong t-esc="lot.gem_cert_number or 'Sin Certificado'"/> (<t t-esc="lot.gem_lab or ''"/>) · <t t-esc="lot.gem_carat or ''"/>ct
+                            </div>
+                            <div style="font-size: 8px; color: #475569;">Empresa: <t t-esc="lot.company_id.name"/> · Guardar en Archivo de Certificados</div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

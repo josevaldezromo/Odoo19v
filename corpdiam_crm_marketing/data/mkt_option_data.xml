@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Opciones como estaban en HubSpot (más las del export de pauta). Marketing las edita o archiva. -->
+<odoo noupdate="1">
+    <record id="opt_lead_type_pautado" model="crm.mkt.option"><field name="kind">lead_type</field><field name="name">Pautado</field><field name="sequence">10</field></record>
+    <record id="opt_lead_type_organico" model="crm.mkt.option"><field name="kind">lead_type</field><field name="name">Orgánico</field><field name="sequence">20</field></record>
+    <record id="opt_lead_type_referido" model="crm.mkt.option"><field name="kind">lead_type</field><field name="name">Referido</field><field name="sequence">30</field></record>
+    <record id="opt_lead_type_sin_cita" model="crm.mkt.option"><field name="kind">lead_type</field><field name="name">Sin cita</field><field name="sequence">40</field></record>
+    <record id="opt_lead_type_otro" model="crm.mkt.option"><field name="kind">lead_type</field><field name="name">Otro</field><field name="sequence">50</field></record>
+    <record id="opt_channel_whatsapp" model="crm.mkt.option"><field name="kind">channel</field><field name="name">WhatsApp</field><field name="sequence">10</field></record>
+    <record id="opt_channel_ig_organico" model="crm.mkt.option"><field name="kind">channel</field><field name="name">IG orgánico</field><field name="sequence">20</field></record>
+    <record id="opt_channel_ig_pautado" model="crm.mkt.option"><field name="kind">channel</field><field name="name">IG pautado</field><field name="sequence">30</field></record>
+    <record id="opt_channel_instagram" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Instagram</field><field name="sequence">40</field></record>
+    <record id="opt_channel_pagina_web" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Página Web</field><field name="sequence">50</field></record>
+    <record id="opt_channel_walk_ins" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Walk-ins</field><field name="sequence">60</field></record>
+    <record id="opt_channel_referred" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Referred</field><field name="sequence">70</field></record>
+    <record id="opt_channel_google_ads" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Google Ads</field><field name="sequence">80</field></record>
+    <record id="opt_channel_carat_club" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Carat Club</field><field name="sequence">90</field></record>
+    <record id="opt_channel_influencer" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Influencer</field><field name="sequence">100</field></record>
+    <record id="opt_channel_eventos" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Eventos</field><field name="sequence">110</field></record>
+    <record id="opt_channel_checkout_abandonado" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Checkout abandonado</field><field name="sequence">120</field></record>
+    <record id="opt_channel_interno" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Interno</field><field name="sequence">130</field></record>
+    <record id="opt_channel_juan_santillan" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Juan Santillan</field><field name="sequence">140</field></record>
+    <record id="opt_channel_calendly" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Calendly</field><field name="sequence">150</field></record>
+    <record id="opt_channel_google" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Google</field><field name="sequence">160</field></record>
+    <record id="opt_channel_carrito_abandonado" model="crm.mkt.option"><field name="kind">channel</field><field name="name">Carrito abandonado</field><field name="sequence">170</field></record>
+    <record id="opt_piece_anillo" model="crm.mkt.option"><field name="kind">piece</field><field name="name">Anillo</field><field name="sequence">10</field></record>
+    <record id="opt_piece_anillo_de_compromiso" model="crm.mkt.option"><field name="kind">piece</field><field name="name">Anillo de Compromiso</field><field name="sequence">20</field></record>
+    <record id="opt_piece_joyeria" model="crm.mkt.option"><field name="kind">piece</field><field name="name">Joyería</field><field name="sequence">30</field></record>
+    <record id="opt_piece_diamante" model="crm.mkt.option"><field name="kind">piece</field><field name="name">Diamante</field><field name="sequence">40</field></record>
+    <record id="opt_piece_churumbelas" model="crm.mkt.option"><field name="kind">piece</field><field name="name">Churumbelas</field><field name="sequence">50</field></record>
+    <record id="opt_piece_argolla" model="crm.mkt.option"><field name="kind">piece</field><field name="name">Argolla</field><field name="sequence">60</field></record>
+    <record id="opt_piece_argolla_churumbela" model="crm.mkt.option"><field name="kind">piece</field><field name="name">Argolla + Churumbela</field><field name="sequence">70</field></record>
+    <record id="opt_piece_servicio" model="crm.mkt.option"><field name="kind">piece</field><field name="name">Servicio</field><field name="sequence">80</field></record>
+    <record id="opt_piece_otro" model="crm.mkt.option"><field name="kind">piece</field><field name="name">Otro</field><field name="sequence">90</field></record>
+    <record id="opt_status_por_contactar" model="crm.mkt.option"><field name="kind">status</field><field name="name">Por contactar</field><field name="sequence">10</field></record>
+    <record id="opt_status_en_proceso_de_contacto" model="crm.mkt.option"><field name="kind">status</field><field name="name">En proceso de contacto</field><field name="sequence">20</field></record>
+    <record id="opt_status_primer_contacto" model="crm.mkt.option"><field name="kind">status</field><field name="name">Primer Contacto</field><field name="sequence">30</field></record>
+    <record id="opt_status_contactado_interesado" model="crm.mkt.option"><field name="kind">status</field><field name="name">Contactado/Interesado</field><field name="sequence">40</field></record>
+    <record id="opt_status_seguimiento" model="crm.mkt.option"><field name="kind">status</field><field name="name">Seguimiento</field><field name="sequence">50</field></record>
+    <record id="opt_status_cita_agendada" model="crm.mkt.option"><field name="kind">status</field><field name="name">Cita Agendada</field><field name="sequence">60</field></record>
+    <record id="opt_status_cotizando" model="crm.mkt.option"><field name="kind">status</field><field name="name">Cotizando</field><field name="sequence">70</field></record>
+    <record id="opt_status_cotizacion_enviada" model="crm.mkt.option"><field name="kind">status</field><field name="name">Cotización enviada</field><field name="sequence">80</field></record>
+    <record id="opt_status_compra_programada" model="crm.mkt.option"><field name="kind">status</field><field name="name">Compra programada</field><field name="sequence">90</field></record>
+    <record id="opt_status_cerrado" model="crm.mkt.option"><field name="kind">status</field><field name="name">Cerrado</field><field name="sequence">100</field></record>
+    <record id="opt_status_ganado" model="crm.mkt.option"><field name="kind">status</field><field name="name">Ganado</field><field name="sequence">110</field></record>
+    <record id="opt_status_no_contesta" model="crm.mkt.option"><field name="kind">status</field><field name="name">No contesta</field><field name="sequence">120</field></record>
+    <record id="opt_status_nunca_contesto" model="crm.mkt.option"><field name="kind">status</field><field name="name">Nunca contestó</field><field name="sequence">130</field></record>
+    <record id="opt_status_no_interesado" model="crm.mkt.option"><field name="kind">status</field><field name="name">No interesado</field><field name="sequence">140</field></record>
+    <record id="opt_status_fuera_de_presupuesto" model="crm.mkt.option"><field name="kind">status</field><field name="name">Fuera de presupuesto</field><field name="sequence">150</field></record>
+    <record id="opt_status_carrito_abandonado" model="crm.mkt.option"><field name="kind">status</field><field name="name">Carrito abandonado</field><field name="sequence">160</field></record>
+    <record id="opt_status_no_encontro_lo_que_buscaba" model="crm.mkt.option"><field name="kind">status</field><field name="name">No encontró lo que buscaba</field><field name="sequence">170</field></record>
+    <record id="opt_status_compro_en_otro_lugar" model="crm.mkt.option"><field name="kind">status</field><field name="name">Compró en otro lugar</field><field name="sequence">180</field></record>
+    <record id="opt_status_perdido" model="crm.mkt.option"><field name="kind">status</field><field name="name">Perdido</field><field name="sequence">190</field></record>
+</odoo>

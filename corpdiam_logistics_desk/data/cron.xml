@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="cron_envelope_reminders" model="ir.cron">
+        <field name="name">Almacén y entregas: sobres atrasados</field>
+        <field name="model_id" ref="corpdiam_workshop_quote.model_workshop_quote_request"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_handoff_envelope_reminders()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+    <record id="cron_melee_low_stock" model="ir.cron">
+        <field name="name">Almacén y entregas: melees por debajo del mínimo</field>
+        <field name="model_id" ref="model_logistics_melee_size"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_low_stock()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>

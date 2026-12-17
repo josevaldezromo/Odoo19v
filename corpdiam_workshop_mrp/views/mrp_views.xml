@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_workcenter_view_form_station" model="ir.ui.view">
+        <field name="name">mrp.workcenter.form.station</field>
+        <field name="model">mrp.workcenter</field>
+        <field name="inherit_id" ref="mrp.mrp_workcenter_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='code']" position="after">
+                <field name="workshop_id" options="{'no_create': True}"/>
+                <field name="station_kind"/>
+                <field name="folio_stage_id" options="{'no_create': True}"/>
+                <field name="workshop_default_minutes"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="mrp_production_view_form_folio" model="ir.ui.view">
+        <field name="name">mrp.production.form.folio</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin'][not(ancestor::field)]" position="before">
+                <field name="folio_id" invisible="not folio_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_template_form_view_station_template" model="ir.ui.view">
+        <field name="name">product.template.form.station.template</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.product_template_form_workshop_kind"/>
+        <field name="arch" type="xml">
+            <field name="workshop_kind" position="after">
+                <field name="workshop_template_bom_id" invisible="workshop_kind != 'fabrication'"
+                       options="{'no_create': True}" groups="base.group_system"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Estaciones de Taller (centros de trabajo con tipo de estación) -->
+    <record id="mrp_workcenter_action_stations" model="ir.actions.act_window">
+        <field name="name">Estaciones</field>
+        <field name="res_model">mrp.workcenter</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('station_kind', '!=', False)]</field>
+    </record>
+
+    <record id="mrp_production_action_folios" model="ir.actions.act_window">
+        <field name="name">Órdenes de fabricación de folios</field>
+        <field name="res_model">mrp.production</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('folio_id', '!=', False)]</field>
+    </record>
+</odoo>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 18k solo en Reforma; Mississippi sugerido para línea y Reforma para diseño (una sola vez). -->
+    <function model="folio.workshop" name="_init_workshop_rules"/>
+</odoo>

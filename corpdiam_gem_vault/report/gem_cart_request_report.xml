@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_gem_cart_request" model="ir.actions.report">
+        <field name="name">Solicitud de Hold / Cotización (PDF)</field>
+        <field name="model">corpdiam.gem.cart.request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">corpdiam_gem_vault.report_gem_cart_request</field>
+        <field name="report_file">corpdiam_gem_vault.report_gem_cart_request</field>
+        <field name="print_report_name">'%s_%s' % (object.request_type.upper(), object.name)</field>
+        <field name="binding_model_id" ref="model_corpdiam_gem_cart_request"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_gem_cart_request">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 11px;">
+                        <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 14px;">
+                            <h2 style="margin: 0; color: #0f172a;">
+                                <t t-if="o.request_type == 'hold'">SOLICITUD DE HOLD — </t>
+                                <t t-else="">SOLICITUD DE COTIZACIÓN — </t>
+                                <span t-esc="o.name"/>
+                            </h2>
+                            <div style="color: #475569; margin-top: 4px;">
+                                <strong>Empresa:</strong> <span t-esc="o.company_id.name"/>
+                                &#160;|&#160;
+                                <strong>Solicitante:</strong> <span t-esc="o.user_id.name"/>
+                                &#160;|&#160;
+                                <strong>Fecha:</strong> <span t-field="o.create_date" t-options='{"widget": "datetime"}'/>
+                            </div>
+                        </div>
+
+                        <div t-if="o.supplier_id" style="margin-bottom: 10px;">
+                            <strong>Proveedor:</strong> <span t-esc="o.supplier_id.name"/>
+                        </div>
+
+                        <table class="table table-sm table-bordered" style="width: 100%; border-collapse: collapse;">
+                            <thead style="background-color: #f1f5f9;">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Folio</th>
+                                    <th>SKU Prov.</th>
+                                    <th>Certificado / Lab</th>
+                                    <th>Forma / Tipo</th>
+                                    <th>CTW</th>
+                                    <th>Color</th>
+                                    <th>Claridad</th>
+                                    <th>Medidas (mm)</th>
+                                    <th>Cant.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="idx" t-value="0"/>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <t t-set="idx" t-value="idx + 1"/>
+                                    <td t-esc="idx"/>
+                                    <td><strong t-esc="line.lot_id.name"/></td>
+                                    <td t-esc="line.lot_id.gem_supplier_sku or '—'"/>
+                                    <td>
+                                        <span t-esc="line.lot_id.gem_lab if line.lot_id.gem_lab and line.lot_id.gem_lab != 'NONE' else ''"/>
+                                        <span t-esc="line.lot_id.gem_cert_number or '—'"/>
+                                    </td>
+                                    <td t-esc="line.lot_id.gem_shape or line.lot_id.gem_subfamily or '—'"/>
+                                    <td t-esc="'%.2f' % line.lot_id.gem_carat if line.lot_id.gem_carat else '—'"/>
+                                    <td t-esc="line.lot_id.gem_color or '—'"/>
+                                    <td t-esc="line.lot_id.gem_clarity or '—'"/>
+                                    <td t-esc="line.lot_id.gem_measurements_text or '—'"/>
+                                    <td t-esc="'%.2f' % line.qty if line.lot_id.gem_kind == 'melee' else '1'"/>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div t-if="o.note" style="margin-top: 12px; padding: 8px; background: #f8fafc; border-left: 3px solid #334155;">
+                            <strong>Notas:</strong> <span t-esc="o.note"/>
+                        </div>
+                        <div t-if="o.buyer_note" style="margin-top: 8px; padding: 8px; background: #ecfdf5; border-left: 3px solid #059669;">
+                            <strong>Respuesta Compras / Proveedor:</strong> <span t-esc="o.buyer_note"/>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

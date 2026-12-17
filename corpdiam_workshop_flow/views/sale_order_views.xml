@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_inherit_corpdiam_workshop_flow" model="ir.ui.view">
+        <field name="name">sale.order.form.corpdiam.workshop.flow</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_send_workshop_rfq"
+                        string="SdC Taller"
+                        type="object"
+                        class="btn-secondary"
+                        groups="corpdiam_workshop_flow.group_workshop_requester"
+                        invisible="not workshop_flow_enabled or workshop_sent or state == 'cancel'"/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <field name="workshop_flow_enabled" invisible="1"/>
+                <field name="workshop_sent" invisible="1"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_workshop_purchase_order"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-wrench"
+                        groups="purchase.group_purchase_user"
+                        invisible="not workshop_purchase_order_id">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_text">OC Taller</span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//group[@name='order_details']" position="inside">
+                <field name="workshop_purchase_order_id"
+                       readonly="1"
+                       groups="purchase.group_purchase_user"
+                       invisible="not workshop_flow_enabled and not workshop_purchase_order_id"/>
+                <field name="workshop_purchase_order_name"
+                       string="Orden de Compra a Taller"
+                       readonly="1"
+                       groups="!purchase.group_purchase_user"
+                       invisible="not workshop_flow_enabled or not workshop_sent"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

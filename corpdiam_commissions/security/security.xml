@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Nivel 1: Vendedor (solo sus propias comisiones) -->
+    <record id="group_commissions_user" model="res.groups">
+        <field name="name">Comisiones: Vendedor (Solo sus comisiones)</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <!-- Nivel 2: Finanzas (ver todo, aprobar y marcar pagadas) -->
+    <record id="group_commissions_finance" model="res.groups">
+        <field name="name">Comisiones: Finanzas / Pagos</field>
+        <field name="implied_ids" eval="[(4, ref('group_commissions_user'))]"/>
+    </record>
+
+    <!-- Nivel 3: Administrador de Comisiones (configuración de tramos y bancos + todo Finanzas) -->
+    <record id="group_commissions_manager" model="res.groups">
+        <field name="name">Comisiones: Administrador</field>
+        <field name="implied_ids" eval="[(4, ref('group_commissions_finance'))]"/>
+    </record>
+
+    <!-- Los vendedores nativos acceden automáticamente a Mis Comisiones (solo sus registros) -->
+    <record id="sales_team.group_sale_salesman" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('corpdiam_commissions.group_commissions_user'))]"/>
+    </record>
+
+    <!-- Los Administradores de Ajustes heredan acceso completo -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('corpdiam_commissions.group_commissions_manager'))]"/>
+    </record>
+
+    <!-- Reglas de Registro: aislamiento por empresa y por vendedor -->
+    <record id="rule_corpdiam_sale_commission_company" model="ir.rule">
+        <field name="name">Comisiones de Venta: Aislamiento multiempresa</field>
+        <field name="model_id" ref="model_corpdiam_sale_commission"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_corpdiam_sale_commission_salesperson" model="ir.rule">
+        <field name="name">Comisiones: Vendedor ve solo lo suyo</field>
+        <field name="model_id" ref="model_corpdiam_sale_commission"/>
+        <field name="groups" eval="[(4, ref('group_commissions_user'))]"/>
+        <field name="domain_force">[('salesperson_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_corpdiam_sale_commission_finance" model="ir.rule">
+        <field name="name">Comisiones: Finanzas y Administrador ven todo</field>
+        <field name="model_id" ref="model_corpdiam_sale_commission"/>
+        <field name="groups" eval="[(4, ref('group_commissions_finance')), (4, ref('group_commissions_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_corpdiam_commission_bracket_company" model="ir.rule">
+        <field name="name">Tramos de Comisión: Multiempresa</field>
+        <field name="model_id" ref="model_corpdiam_commission_bracket"/>
+        <field name="domain_force">['|', ('company_ids', '=', False), ('company_ids', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_corpdiam_bank_commission_company" model="ir.rule">
+        <field name="name">Comisiones Bancarias: Multiempresa</field>
+        <field name="model_id" ref="model_corpdiam_bank_commission"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

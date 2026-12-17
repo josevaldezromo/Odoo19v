@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_config_rule_view_list" model="ir.ui.view">
+        <field name="name">workshop.config.rule.list</field>
+        <field name="model">workshop.config.rule</field>
+        <field name="arch" type="xml">
+            <list string="Reglas de fabricación" editable="bottom" multi_edit="1"
+                  decoration-danger="severity == 'block'" decoration-warning="severity == 'warn'"
+                  decoration-info="severity == 'info'">
+                <field name="sequence" widget="handle"/>
+                <field name="family_codes" placeholder="Todas"/>
+                <field name="name"/>
+                <field name="when" placeholder="Siempre"/>
+                <field name="check"/>
+                <field name="variable" invisible="check in ('photos', 'note')"/>
+                <field name="codes" invisible="check not in ('in', 'not_in')"/>
+                <field name="number" invisible="check != 'min'"/>
+                <field name="severity" widget="badge" decoration-danger="severity == 'block'"
+                       decoration-warning="severity == 'warn'" decoration-info="severity == 'info'"/>
+                <field name="message"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="workshop_config_rule_view_search" model="ir.ui.view">
+        <field name="name">workshop.config.rule.search</field>
+        <field name="model">workshop.config.rule</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="family_codes" string="Familia"/>
+                <field name="message"/>
+                <field name="when"/>
+                <filter name="block" string="Bloquean" domain="[('severity', '=', 'block')]"/>
+                <filter name="warn" string="Recomiendan" domain="[('severity', '=', 'warn')]"/>
+                <filter name="info" string="Notas para Taller" domain="[('severity', '=', 'info')]"/>
+                <separator/>
+                <filter name="archived" string="Apagadas" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_family" string="Familia" context="{'group_by': 'family_codes'}"/>
+                    <filter name="group_severity" string="Qué pasa si no se cumple" context="{'group_by': 'severity'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="workshop_config_rule_action" model="ir.actions.act_window">
+        <field name="name">Reglas de fabricación</field>
+        <field name="res_model">workshop.config.rule</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_family': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Reglas del catálogo de Taller</p>
+            <p>Cada regla se revisa en «+ Fabricación» con lo que elige la vendedora.
+               «Bloquea» no deja agregar la pieza; «Recomienda» avisa; «Nota para Taller» llega a la solicitud y al folio.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="folio_render_view_form" model="ir.ui.view">
+        <field name="name">folio.render.form</field>
+        <field name="model">folio.render</field>
+        <field name="arch" type="xml">
+            <form string="Render">
+                <header>
+                    <button name="action_send" type="object" string="Mandar a la vendedora" icon="fa-paper-plane"
+                            class="btn-primary" invisible="state != 'draft' or not id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,sent,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <field name="folio_id" readonly="1" options="{'no_open': True}"/>
+                    </div>
+                    <div class="o_cd_notice alert alert-warning" role="status" invisible="not is_extra">
+                        <i class="fa fa-money me-1" title="Se cobra"/> Render adicional: se cobra en el costo final.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="image_ids" widget="many2many_binary" string="Imágenes (vistas del render)"/>
+                            <field name="stl_file" filename="stl_filename"/>
+                            <field name="stl_filename" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="note" placeholder="Medidas de la piedra central, cambios respecto a la versión anterior…"/>
+                            <field name="client_comment" readonly="1" invisible="not client_comment"/>
+                            <field name="sent_date" invisible="not sent_date"/>
+                            <field name="decided_by" invisible="not decided_by"/>
+                            <field name="decided_date" invisible="not decided_date"/>
+                            <field name="is_extra" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="folio_render_changes_wizard_view_form" model="ir.ui.view">
+        <field name="name">folio.render.changes.wizard.form</field>
+        <field name="model">folio.render.changes.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Cambios que pide el cliente">
+                <field name="render_id" invisible="1" force_save="1"/>
+                <div class="o_cd_notice alert alert-warning" role="status">
+                    <i class="fa fa-info-circle me-1" title="Se cobra"/>
+                    Taller hará una versión nueva. Cada versión después de la primera es un render adicional y se cobra.
+                </div>
+                <field name="comment" placeholder="Por ejemplo: el cliente quiere el halo más delgado y el brazo de 2 mm."/>
+                <footer>
+                    <button name="action_apply" type="object" string="Mandar cambios a Taller" icon="fa-paper-plane"
+                            class="btn-primary"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

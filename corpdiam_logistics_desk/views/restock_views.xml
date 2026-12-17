@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Favoritos para resurtir ===================== -->
+    <record id="logistics_restock_list_view_kanban" model="ir.ui.view">
+        <field name="name">logistics.restock.list.kanban</field>
+        <field name="model">logistics.restock.list</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_kanban">
+                <field name="to_buy_count"/>
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-4"/>
+                        <div class="small text-muted">
+                            <field name="period"/> · top <field name="top_n"/>
+                        </div>
+                        <field name="category_ids" widget="many2many_tags"/>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <span><field name="line_count"/> productos</span>
+                            <span t-if="record.to_buy_count.raw_value" class="badge text-bg-warning fs-6">
+                                <i class="fa fa-shopping-cart me-1" title="Por resurtir"/><field name="to_buy_count"/> por resurtir
+                            </span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="logistics_restock_list_view_list" model="ir.ui.view">
+        <field name="name">logistics.restock.list.list</field>
+        <field name="model">logistics.restock.list</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="category_ids" widget="many2many_tags"/>
+                <field name="period"/>
+                <field name="line_count"/>
+                <field name="to_buy_count"/>
+                <field name="last_fill"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="logistics_restock_list_view_form" model="ir.ui.view">
+        <field name="name">logistics.restock.list.form</field>
+        <field name="model">logistics.restock.list</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_fill_top" type="object" string="Poner el top del periodo" class="btn-primary"
+                            icon="fa-trophy"
+                            confirm="Se cambian los productos que no son favoritos por el top del periodo. Los favoritos (estrella) se quedan. ¿Seguir?"/>
+                    <button name="action_refresh" type="object" string="Actualizar cifras" class="btn-secondary" icon="fa-refresh"/>
+                    <button name="action_purchase" type="object" string="Resurtir" class="btn-success" icon="fa-shopping-cart"
+                            invisible="not to_buy_count"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchases" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                                invisible="not purchase_count">
+                            <field name="purchase_count" widget="statinfo" string="Compras"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Anillos · 1er semestre 2027"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="category_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   placeholder="Todas"/>
+                            <field name="period"/>
+                            <field name="date_from" invisible="period != 'custom'"/>
+                            <field name="date_to" invisible="period != 'custom'"/>
+                            <field name="top_n"/>
+                        </group>
+                        <group>
+                            <field name="vendor_id"/>
+                            <field name="last_fill"/>
+                            <field name="to_buy_count" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="line_ids">
+                        <list editable="bottom" decoration-warning="to_buy &gt; 0" decoration-muted="not rank and not is_favorite">
+                            <field name="is_favorite" widget="boolean_favorite" nolabel="1"/>
+                            <field name="rank"/>
+                            <field name="product_id" options="{'no_create': True}"/>
+                            <field name="spec_label"/>
+                            <field name="category_id" optional="show"/>
+                            <field name="sold_qty"/>
+                            <field name="sold_amount" optional="show"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="on_hand"/>
+                            <field name="min_qty"/>
+                            <field name="to_buy"/>
+                        </list>
+                    </field>
+                    <field name="note" placeholder="Notas"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="logistics_restock_list_action" model="ir.actions.act_window">
+        <field name="name">Favoritos y resurtido</field>
+        <field name="res_model">logistics.restock.list</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Crea tu primera lista de favoritos</p>
+            <p>Por ejemplo «Anillos · 1er semestre 2027»: eliges categorías y periodo, pulsas «Poner el top del periodo»,
+               marcas con estrella los que siempre quieres tener, pones el mínimo en stock y «Resurtir» arma la
+               solicitud de compra con lo que falta.</p>
+        </field>
+    </record>
+
+    <!-- ===================== Vendidos (por categoría y periodo) ===================== -->
+    <record id="sale_report_action_logistics_sold" model="ir.actions.act_window">
+        <field name="name">Vendidos</field>
+        <field name="res_model">sale.report</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="domain">[('state', '=', 'sale'), ('product_tmpl_id.type', '!=', 'service')]</field>
+        <field name="context">{'pivot_row_groupby': ['categ_id', 'product_id'], 'pivot_column_groupby': ['date:quarter'],
+                               'pivot_measures': ['product_uom_qty'], 'graph_groupbys': ['categ_id'],
+                               'graph_measure': 'product_uom_qty'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay ventas confirmadas</p>
+            <p>Lo vendido por categoría y producto. Cambia el periodo con el filtro de fecha.</p>
+        </field>
+    </record>
+</odoo>

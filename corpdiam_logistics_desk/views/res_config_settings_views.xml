@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_logistics" model="ir.ui.view">
+        <field name="name">res.config.settings.logistics</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="corpdiam_folio.res_config_settings_view_form_folio"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='corpdiam_workshop_company']" position="after">
+                <block title="Almacén y entregas (Valeria)" name="corpdiam_logistics_company"
+                       help="Por empresa (la de arriba a la derecha). La encargada del material de la empresa es quien revisa, recibe y resurte.">
+                    <setting id="logistics_handoff_enabled" company_dependent="1"
+                             help="Taller termina → Valeria revisa con checklist y foto → «Listo para entrega» (aviso a la vendedora) → la vendedora entrega con su comprobante → regresa el sobre.">
+                        <field name="logistics_handoff_enabled"/>
+                        <div class="mt-2" invisible="not logistics_handoff_enabled">
+                            <div>Regresar el sobre en <field name="logistics_envelope_days" class="o_light_label" style="width: 3rem;"/> días</div>
+                            <div class="mt-1">
+                                <field name="logistics_commission_needs_envelope" class="o_light_label"/>
+                                <label for="logistics_commission_needs_envelope" class="o_light_label"
+                                       string="La comisión se aprueba hasta que Valeria recibe el sobre"/>
+                            </div>
+                        </div>
+                    </setting>
+                    <setting id="logistics_receipts_enabled" company_dependent="1"
+                             help="Lo de Taller y lo de Corpdiam entra a «Recibido de…» con su propia recepción; de ahí se pasa a Existencias. Crea las ubicaciones al guardar.">
+                        <field name="logistics_receipts_enabled"/>
+                        <div class="mt-2" invisible="not logistics_receipts_enabled">
+                            Recibe de <field name="logistics_corpdiam_company_id" class="o_light_label"
+                                             options="{'no_create': True}"/>
+                        </div>
+                    </setting>
+                    <setting id="logistics_melee_enabled" company_dependent="1"
+                             help="Los melees se reciben en quilates y se cuentan en piezas; cada tamaño en su cajón con código y aviso de pocos. Crea «Cajones de melees» al guardar.">
+                        <field name="logistics_melee_enabled"/>
+                    </setting>
+                    <setting id="logistics_restock_enabled" company_dependent="1"
+                             help="Lo más vendido por categoría y periodo, favoritos con estrella y la solicitud de compra para resurtir.">
+                        <field name="logistics_restock_enabled"/>
+                        <div class="mt-2" invisible="not logistics_restock_enabled">
+                            Top de <field name="logistics_top_n" class="o_light_label" style="width: 3rem;"/> por lista
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

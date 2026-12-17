@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_crm_mkt_option_user,crm.mkt.option user,model_crm_mkt_option,base.group_user,1,0,0,0
+access_crm_mkt_option_manager,crm.mkt.option manager,model_crm_mkt_option,group_crm_mkt_manager,1,1,1,1
+access_crm_mkt_tier_user,crm.mkt.tier user,model_crm_mkt_tier,base.group_user,1,0,0,0
+access_crm_mkt_tier_manager,crm.mkt.tier manager,model_crm_mkt_tier,group_crm_mkt_manager,1,1,1,1

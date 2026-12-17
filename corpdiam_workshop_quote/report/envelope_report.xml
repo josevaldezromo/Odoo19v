@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Hoja que va en el sobre que la encargada entrega a Taller: folio, QR, foto,
+         descripción, opciones y las piedras con su número de serie y corte. -->
+    <record id="action_report_workshop_envelope" model="ir.actions.report">
+        <field name="name">Sobre para Taller</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">corpdiam_workshop_quote.report_workshop_envelope</field>
+        <field name="report_file">corpdiam_workshop_quote.report_workshop_envelope</field>
+        <field name="print_report_name">'Sobre %s' % (object.folio_code or object.name)</field>
+        <!-- Reemplazada por la etiqueta 10 × 5: ya no aparece en «Imprimir». -->
+        <field name="binding_model_id" eval="False"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('group_workshop_material')), (4, ref('base.group_system'))]"/>
+    </record>
+
+    <template id="report_workshop_envelope">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.basic_layout">
+                    <div class="page" style="font-size: 14px;">
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="vertical-align: top;">
+                                    <div style="font-size: 12px; color: #666;">FOLIO</div>
+                                    <div style="font-size: 48px; font-weight: bold; line-height: 1;" t-out="o.folio_code or o.name"/>
+                                    <div style="font-size: 20px; font-weight: bold; margin-top: 6px;" t-out="o.product_tmpl_id.name"/>
+                                    <div t-if="o.is_express" style="display: inline-block; background: #d9534f; color: white; font-weight: bold; padding: 2px 10px; margin-top: 6px;">EXPRÉS</div>
+                                    <table style="margin-top: 10px; font-size: 13px;">
+                                        <tr><td style="color: #666; padding-right: 8px;">Empresa</td><td t-out="o.company_id.name"/></tr>
+                                        <tr><td style="color: #666; padding-right: 8px;">Venta</td><td t-out="o.sale_order_name"/></tr>
+                                        <tr><td style="color: #666; padding-right: 8px;">Vendedora</td><td t-out="o.user_id.name"/></tr>
+                                        <tr t-if="o.commitment_date"><td style="color: #666; padding-right: 8px;">Compromiso</td>
+                                            <td style="font-weight: bold;" t-out="o.commitment_date" t-options="{'widget': 'date'}"/></tr>
+                                    </table>
+                                </td>
+                                <td style="width: 230px; text-align: center; vertical-align: top;">
+                                    <img t-att-src="'data:image/png;base64,%s' % o._envelope_qr()" style="width: 210px; height: 210px;"/>
+                                    <div style="font-size: 11px; color: #666;">Escanea para ver la pieza</div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <table style="width: 100%; margin-top: 14px;">
+                            <tr>
+                                <td t-if="o.cover_image" style="width: 210px; vertical-align: top; padding-right: 12px;">
+                                    <img t-att-src="image_data_uri(o.cover_image)" style="width: 200px; border: 1px solid #ccc;"/>
+                                </td>
+                                <td style="vertical-align: top;">
+                                    <div style="font-weight: bold; font-size: 15px;">Descripción</div>
+                                    <div style="white-space: pre-line;" t-out="o.notes"/>
+                                    <div t-if="o.specs" style="font-weight: bold; font-size: 15px; margin-top: 10px;">Opciones</div>
+                                    <div t-if="o.specs" style="white-space: pre-line; font-size: 12px;" t-out="o.specs"/>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <div style="font-weight: bold; font-size: 16px; margin-top: 16px;">Piedras en el sobre</div>
+                        <t t-set="stones" t-value="o._envelope_stones()"/>
+                        <table t-if="stones" style="width: 100%; border-collapse: collapse; margin-top: 4px;">
+                            <thead>
+                                <tr style="background: #eee;">
+                                    <th style="text-align: left; padding: 4px; border: 1px solid #ccc;">Piedra</th>
+                                    <th style="text-align: left; padding: 4px; border: 1px solid #ccc;">Nº de serie</th>
+                                    <th style="text-align: left; padding: 4px; border: 1px solid #ccc;">Corte</th>
+                                    <th style="text-align: right; padding: 4px; border: 1px solid #ccc;">Cantidad</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="stones" t-as="s">
+                                    <td style="padding: 4px; border: 1px solid #ccc;" t-out="s[0]"/>
+                                    <td style="padding: 4px; border: 1px solid #ccc; font-weight: bold;" t-out="s[1]"/>
+                                    <td style="padding: 4px; border: 1px solid #ccc;" t-out="s[2]"/>
+                                    <td style="padding: 4px; border: 1px solid #ccc; text-align: right;"><t t-out="'%g' % s[3]"/> <t t-out="s[4]"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div t-else="" style="color: #666;">Todavía no se registran piedras en el sobre.</div>
+                        <div t-if="o.material_note" style="margin-top: 8px; padding: 6px; border: 2px solid #d9534f; font-weight: bold;">
+                            Por llegar: <t t-out="o.material_note"/>
+                        </div>
+                        <div t-if="o.company_material" style="margin-top: 10px; font-size: 12px; color: #666;">
+                            <div>Lo que pide la cotización:</div>
+                            <div style="white-space: pre-line;" t-out="o.company_material"/>
+                        </div>
+                        <div style="margin-top: 24px; font-size: 12px;">
+                            Entregó: ______________________ &#160;&#160; Recibió (Taller): ______________________ &#160;&#160; Fecha: __________
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Etiqueta del sobre (etiquetadora de material, 10 × 5 cm): folio, clienta (para que material y
+         certificados sepan qué piedras pidió), descripción compacta, piedras y lo que falta, QR y foto. -->
+    <record id="paperformat_envelope_label" model="report.paperformat">
+        <field name="name">Etiqueta de sobre 10 × 5 cm</field>
+        <field name="format">custom</field>
+        <field name="page_width">100</field>
+        <field name="page_height">50</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">2</field>
+        <field name="margin_bottom">0</field>
+        <field name="margin_left">2</field>
+        <field name="margin_right">2</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="disable_shrinking" eval="True"/>
+        <field name="dpi">96</field>
+    </record>
+
+    <record id="action_report_workshop_envelope_label" model="ir.actions.report">
+        <field name="name">Etiqueta del sobre (10 × 5 cm)</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">corpdiam_workshop_quote.report_workshop_envelope_label</field>
+        <field name="report_file">corpdiam_workshop_quote.report_workshop_envelope_label</field>
+        <field name="print_report_name">'Etiqueta %s' % (object.folio_code or object.name)</field>
+        <field name="paperformat_id" ref="paperformat_envelope_label"/>
+        <field name="binding_model_id" ref="model_workshop_quote_request"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('group_workshop_material')), (4, ref('base.group_system'))]"/>
+    </record>
+
+    <template id="report_workshop_envelope_label">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="v" t-value="o._label_values()"/>
+                <t t-call="web.basic_layout">
+                <div class="page" style="width: 100%; height: 46mm; overflow: hidden; margin: 0; padding: 0;
+                                         font-family: Arial, Helvetica, sans-serif; color: #000;">
+                    <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
+                        <tr>
+                            <td style="vertical-align: top; padding: 0 2mm 0 0;">
+                                <div style="height: 46mm; overflow: hidden;">
+                                    <div style="font-size: 17pt; font-weight: bold; line-height: 1;">
+                                        <t t-out="v['folio']"/>
+                                        <span t-if="v['express']" style="font-size: 8pt; background: #000; color: #fff; padding: 0 3px; vertical-align: middle;">EXPRÉS</span>
+                                    </div>
+                                    <div t-if="v['client']" style="font-size: 7.5pt; margin-top: 0.8mm;">Clienta: <b t-out="v['client']"/></div>
+                                    <div style="font-size: 6.5pt; line-height: 1.2; margin-top: 0.8mm; max-height: 19mm; overflow: hidden;"
+                                         t-out="v['description']"/>
+                                    <div style="border-top: 0.3mm solid #000; margin-top: 0.8mm; padding-top: 0.5mm; font-size: 7pt; line-height: 1.2;">
+                                        <t t-if="v['stones']">
+                                            <div t-foreach="v['stones'][:4]" t-as="stone" t-out="stone"/>
+                                            <div t-if="len(v['stones']) &gt; 4">+ <t t-out="len(v['stones']) - 4"/> más (ver folio)</div>
+                                        </t>
+                                        <div t-else="">Sin piedras de la empresa</div>
+                                        <div t-if="v['missing']" style="font-weight: bold;">FALTA: <t t-out="v['missing']"/></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="width: 22mm; vertical-align: top; text-align: right; padding: 0;">
+                                <img t-att-src="'data:image/png;base64,%s' % o._envelope_qr()" style="width: 21mm; height: 21mm;"/>
+                                <img t-if="o.cover_image" t-att-src="image_data_uri(o.cover_image)"
+                                     style="max-width: 21mm; max-height: 21mm; margin-top: 1mm;"/>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

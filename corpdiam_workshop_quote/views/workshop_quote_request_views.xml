@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_quote_request_view_kanban" model="ir.ui.view">
+        <field name="name">workshop.quote.request.kanban</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_kanban" default_group_by="state" records_draggable="0" groups_draggable="0"
+                    group_create="0" quick_create="0" create="0"
+                    default_order="is_express desc, requested_date asc, id desc">
+                <field name="is_express"/>
+                <field name="entry_type"/>
+                <field name="currency_id"/>
+                <field name="workshop_price"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card" class="p-0">
+                        <field name="cover_image" widget="image" class="w-100 o_workshop_card_img"
+                               options="{'img_class': 'w-100 object-fit-cover', 'size': [0, 160]}"/>
+                        <div class="p-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <field name="sale_order_name" class="fw-bold fs-3"/>
+                                <span>
+                                    <span t-if="record.entry_type.raw_value == 'direct'" class="badge text-bg-primary fs-6 me-1">VENTA DIRECTA</span>
+                                    <span t-if="record.is_express.raw_value" class="badge text-bg-danger fs-6">EXPRÉS</span>
+                                </span>
+                            </div>
+                            <div class="text-muted small">Solicitud <field name="name"/>
+                                <span invisible="not folio_code"> · Folio <field name="folio_code" class="fw-bold"/></span>
+                            </div>
+                            <field name="product_tmpl_id" class="fw-semibold"/>
+                            <field name="company_id" widget="badge" class="me-1"/>
+                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                            <div class="d-flex justify-content-between mt-1">
+                                <field name="commitment_date" widget="remaining_days"/>
+                                <field name="workshop_price" widget="monetary" class="fw-bold"
+                                       invisible="not workshop_price"/>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_view_list" model="ir.ui.view">
+        <field name="name">workshop.quote.request.list</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="arch" type="xml">
+            <list string="Solicitudes a Taller" create="0"
+                  decoration-danger="is_express and state == 'requested'" decoration-muted="state in ('lost', 'cancel')">
+                <field name="is_express" column_invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="sale_order_name" class="fw-bold"/>
+                <field name="name" optional="show"/>
+                <field name="folio_code" optional="show"/>
+                <field name="company_id"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="product_tmpl_id"/>
+                <field name="entry_type" widget="badge" decoration-primary="entry_type == 'direct'" optional="show"/>
+                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="show"/>
+                <field name="requested_date" optional="show"/>
+                <field name="commitment_date" widget="remaining_days" optional="show"/>
+                <field name="workshop_price" optional="show"/>
+                <field name="state" widget="badge" decoration-warning="state in ('requested', 'won')"
+                       decoration-info="state == 'draft'" decoration-success="state in ('quoted', 'accepted')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_view_form" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="arch" type="xml">
+            <form string="Solicitud de cotización" create="0" duplicate="0">
+                <header>
+                    <field name="can_price" invisible="1"/>
+                    <button name="action_send_to_workshop" type="object" icon="fa-paper-plane"
+                            string="Solicitar cotización a Taller" class="btn-primary"
+                            invisible="state != 'draft' or entry_type != 'quote'"/>
+                    <button name="action_send_price" type="object" icon="fa-check"
+                            string="Enviar precio a Ventas" class="btn-primary"
+                            invisible="not can_price or state not in ('requested', 'quoted')"
+                            confirm="El precio entra a la cotización de la vendedora y empieza su vigencia. ¿Continuar?"/>
+                    <button name="action_find_similar" type="object" icon="fa-search"
+                            string="Buscar trabajos similares" class="btn-secondary"
+                            invisible="not can_price"/>
+                    <field name="can_authorize_entry" invisible="1"/>
+                    <button name="action_open_accept" type="object" icon="fa-calendar-check-o"
+                            string="Autorizar entrada y poner fechas" class="btn-success"
+                            invisible="not can_authorize_entry or state != 'won'"/>
+                    <button name="action_open_folio" type="object" icon="fa-folder-open"
+                            string="Ver folio" class="btn-secondary" invisible="not folio_id"/>
+                    <field name="workshop_order_id" invisible="1"/>
+                    <field name="folio_is_final" invisible="1"/>
+                    <button name="action_close_cost" type="object" icon="fa-calculator"
+                            string="Cerrar costo y pasar a Administración" class="btn-success"
+                            invisible="not can_price or state != 'accepted' or not folio_is_final"
+                            confirm="Se confirma la venta de Taller con el costo real y la compra queda en la empresa para pagarse. ¿Cerrar?"/>
+                    <button name="action_open_workshop_order" type="object" icon="fa-file-text"
+                            string="Venta de Taller" class="btn-secondary"
+                            invisible="not can_price or not workshop_order_id"/>
+                    <button name="action_open_sale_order" type="object" icon="fa-file-text-o"
+                            string="Ver mi cotización" class="btn-secondary" invisible="can_price"/>
+                    <field name="folio_id" invisible="1"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,requested,quoted,won,accepted,closed"/>
+                </header>
+                <div class="o_cd_notice alert alert-warning fs-5 mb-0 rounded-0 text-center" role="status"
+                     invisible="state != 'draft' or not capture_missing">
+                    Para pedir precio a Taller falta:
+                    <field name="capture_missing" readonly="1" class="d-block"/>
+                </div>
+                <div class="o_cd_notice alert alert-success fs-5 mb-0 rounded-0 text-center" role="status"
+                     invisible="state != 'won'">
+                    <i class="fa fa-check-circle me-2" title="Vendida"/>
+                    Material revisado · Folio <field name="folio_code" readonly="1" class="fw-bold"/>
+                    <span invisible="not can_authorize_entry"> — pulsa «Autorizar entrada y poner fechas» para empezar.</span>
+                </div>
+                <div class="o_cd_notice alert alert-info fs-5 mb-0 rounded-0 text-center" role="status"
+                     invisible="state != 'accepted'">
+                    <i class="fa fa-wrench me-2" title="En Taller"/>
+                    En Taller · Folio <field name="folio_code" readonly="1" class="fw-bold"/> ·
+                    <field name="folio_stage_id" readonly="1" options="{'no_open': True}"/> ·
+                    compromiso <field name="commitment_date" readonly="1"/>
+                </div>
+                <sheet>
+                    <field name="is_express" invisible="1"/>
+                    <div class="o_cd_corner" invisible="not is_express"><span class="o_cd_pill o_cd_pill_danger"><i class="fa fa-bolt me-1" title="Exprés"/>Exprés</span></div>
+                    <div class="oe_title">
+                        <h1><field name="sale_order_name" readonly="1"/></h1>
+                        <h3><field name="product_tmpl_id" readonly="1" options="{'no_open': True}"/></h3>
+                        <div class="text-muted">Solicitud <field name="name" readonly="1" class="d-inline"/></div>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" readonly="1" options="{'no_open': True}"/>
+                            <field name="user_id" readonly="1" widget="many2one_avatar_user"/>
+                            <field name="accepted_by" invisible="not accepted_by"/>
+                            <field name="workshop_order_name" invisible="not workshop_order_id"
+                                   groups="corpdiam_sale_quote_validity.group_quote_price"/>
+                        </group>
+                        <group>
+                            <field name="entry_type" widget="badge" decoration-primary="entry_type == 'direct'"/>
+                            <field name="piece_type" widget="badge" invisible="not piece_type"/>
+                            <field name="commitment_date" widget="remaining_days" readonly="state != 'draft'"/>
+                            <field name="is_express" widget="boolean_toggle" readonly="state != 'draft'"/>
+                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                        </group>
+                    </group>
+                    <group string="Fotos">
+                        <field name="photo_ids" widget="folio_photos" nolabel="1" colspan="2"
+                               readonly="state != 'draft'"/>
+                    </group>
+                    <group>
+                        <group string="Especificaciones">
+                            <field name="specs" nolabel="1" colspan="2" class="o_fab_preview"/>
+                        </group>
+                        <group string="Descripción de la vendedora">
+                            <field name="description_min" invisible="1"/>
+                            <field name="notes" nolabel="1" colspan="2" readonly="state != 'draft'"
+                                   widget="folio_counted_text" options="{'min_field': 'description_min'}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Precio de Taller" name="price" groups="corpdiam_sale_quote_validity.group_quote_price">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="cost_line_ids" readonly="state not in ('requested', 'quoted')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="kind"/>
+                                    <field name="description"/>
+                                    <field name="supplied_by_company" string="La entrega la empresa"/>
+                                    <field name="quantity" string="Cantidad (pieza)"/>
+                                    <field name="uom"/>
+                                    <field name="waste_percent" invisible="supplied_by_company"/>
+                                    <field name="waste_qty" optional="show" invisible="supplied_by_company"/>
+                                    <field name="charged_qty" class="fw-bold" invisible="supplied_by_company"/>
+                                    <field name="unit_cost" invisible="supplied_by_company"/>
+                                    <field name="subtotal" sum="Materiales" invisible="supplied_by_company"/>
+                                </list>
+                            </field>
+                            <div class="text-muted small mb-2">
+                                <i class="fa fa-info-circle me-1" title="Merma"/>
+                                Merma: lo que se pierde al fundir, limar, lijar y pulir. El oro y el platino llevan 10%
+                                de entrada (puedes cambiarlo en cada renglón). Ejemplo: 4 g + 10% = 4.4 g a cobrar.
+                                Diamantes, melees y gemas los entrega la empresa en el sobre: se anotan, no se cobran.
+                            </div>
+                            <group>
+                                <group>
+                                    <field name="materials_total"/>
+                                    <field name="labor_cost" readonly="state not in ('requested', 'quoted')" class="fs-5"/>
+                                    <field name="profit_percent" readonly="state not in ('requested', 'quoted')"/>
+                                    <field name="profit_amount"/>
+                                    <field name="workshop_price" class="fs-3 fw-bold text-success"/>
+                                </group>
+                                <group>
+                                    <field name="price_note" readonly="state not in ('requested', 'quoted')"
+                                           placeholder="Por ejemplo: oro hoy a $X el gramo, diamante a $Y."/>
+                                    <field name="quoted_by" invisible="not quoted_by"/>
+                                    <field name="quoted_date" invisible="not quoted_date"/>
+                                    <field name="company_material" invisible="not company_material"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Costo real" name="final_cost" invisible="state not in ('accepted', 'closed')"
+                              groups="corpdiam_sale_quote_validity.group_quote_price">
+                            <div class="o_cd_notice alert alert-info" role="status" invisible="state != 'accepted'">
+                                Empieza con lo cotizado: cámbialo con lo que de verdad se usó. Se cierra cuando la
+                                pieza pasa Calidad y se entrega (folio en la etapa final), con el material de la empresa cuadrado.
+                            </div>
+                            <field name="final_cost_line_ids" readonly="state != 'accepted'" context="{'default_phase': 'final'}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="kind"/>
+                                    <field name="description"/>
+                                    <field name="supplied_by_company" string="La entrega la empresa"/>
+                                    <field name="quantity" string="Cantidad (pieza)"/>
+                                    <field name="uom"/>
+                                    <field name="waste_percent" invisible="supplied_by_company"/>
+                                    <field name="waste_qty" optional="show" invisible="supplied_by_company"/>
+                                    <field name="charged_qty" class="fw-bold" invisible="supplied_by_company"/>
+                                    <field name="unit_cost" invisible="supplied_by_company"/>
+                                    <field name="subtotal" sum="Materiales" invisible="supplied_by_company"/>
+                                </list>
+                            </field>
+                            <group>
+                                <group>
+                                    <field name="final_materials_total"/>
+                                    <field name="final_labor_cost" readonly="state != 'accepted'" class="fs-5"/>
+                                    <field name="final_profit_percent" readonly="state != 'accepted'"/>
+                                    <field name="final_profit_amount"/>
+                                    <field name="final_price" class="fs-3 fw-bold text-success"/>
+                                    <field name="final_difference" decoration-danger="final_difference &gt; 0"
+                                           decoration-success="final_difference &lt; 0"/>
+                                </group>
+                                <group>
+                                    <field name="final_note" readonly="state != 'accepted'"
+                                           placeholder="Por qué cambió: más oro, se pidieron más melees, retrabajo…"/>
+                                    <field name="closed_by" invisible="not closed_by"/>
+                                    <field name="closed_date" invisible="not closed_date"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Trabajos similares" name="similar" groups="corpdiam_sale_quote_validity.group_quote_price">
+                            <field name="similar_ids" readonly="1" mode="kanban">
+                                <kanban>
+                                    <field name="currency_id"/>
+                                    <templates>
+                                        <t t-name="card" class="flex-row">
+                                            <field name="image" widget="image" class="me-2"
+                                                   options="{'img_class': 'o_similar_img'}"/>
+                                            <div class="flex-grow-1 small">
+                                                <div class="d-flex justify-content-between">
+                                                    <field name="source" class="fw-bold"/>
+                                                    <field name="workshop_price" widget="monetary" class="fw-bold fs-6 text-success"
+                                                           invisible="not workshop_price"/>
+                                                </div>
+                                                <div class="text-muted" invisible="not price">Al cliente: <field name="price" widget="monetary"/></div>
+                                                <field name="product_name" class="fw-semibold"/>
+                                                <div><field name="company_id"/> · <field name="date"/></div>
+                                                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                                <form>
+                                    <group>
+                                        <group>
+                                            <field name="source"/>
+                                            <field name="company_id"/>
+                                            <field name="date"/>
+                                            <field name="currency_id" invisible="1"/>
+                                            <field name="workshop_price" invisible="not workshop_price"/>
+                                            <field name="price"/>
+                                        </group>
+                                        <group>
+                                            <field name="image" widget="image" nolabel="1" colspan="2"/>
+                                        </group>
+                                    </group>
+                                    <field name="product_name"/>
+                                    <field name="description"/>
+                                    <field name="tag_ids" widget="many2many_tags"/>
+                                </form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_view_search" model="ir.ui.view">
+        <field name="name">workshop.quote.request.search</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="arch" type="xml">
+            <search string="Solicitudes a Taller">
+                <field name="name" string="Solicitud o cotización"
+                       filter_domain="['|', ('name', 'ilike', self), ('sale_order_name', 'ilike', self)]"/>
+                <field name="product_tmpl_id"/>
+                <field name="tag_ids" string="Estilo o etiqueta"/>
+                <field name="notes" string="Descripción" filter_domain="['|', ('notes', 'ilike', self), ('specs', 'ilike', self)]"/>
+                <field name="company_id"/>
+                <field name="user_id"/>
+                <filter name="open" string="Pendientes" domain="[('state', 'in', ('requested', 'quoted', 'won', 'accepted'))]"/>
+                <separator/>
+                <filter name="requested" string="Por cotizar" domain="[('state', '=', 'requested')]"/>
+                <filter name="quoted" string="Cotizadas" domain="[('state', '=', 'quoted')]"/>
+                <filter name="won" string="Pendientes de autorizar" domain="[('state', '=', 'won')]"/>
+                <filter name="accepted" string="En Taller" domain="[('state', '=', 'accepted')]"/>
+                <filter name="closed" string="Costo cerrado" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="express" string="Exprés" domain="[('is_express', '=', True)]"/>
+                <filter name="direct" string="Venta directa" domain="[('entry_type', '=', 'direct')]"/>
+                <filter name="my" string="Mis solicitudes" domain="[('user_id', '=', uid)]"/>
+                <group>
+                    <filter name="group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_product" string="Fabricación" context="{'group_by': 'product_tmpl_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Taller -->
+    <record id="workshop_quote_request_action" model="ir.actions.act_window">
+        <field name="name">Solicitudes de cotización</field>
+        <field name="res_model">workshop.quote.request</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('state', '!=', 'draft')]</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hay solicitudes pendientes</p>
+            <p>Aquí llegan las piezas que las vendedoras piden cotizar, con sus fotos y descripción.</p>
+        </field>
+    </record>
+
+    <!-- Vendedora -->
+    <record id="workshop_quote_request_action_seller" model="ir.actions.act_window">
+        <field name="name">Mis solicitudes a Taller</field>
+        <field name="res_model">workshop.quote.request</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="context">{'search_default_my': 1}</field>
+    </record>
+
+    <!-- Ventana «Completa tu pieza»: lo único que la vendedora necesita para pedir precio -->
+    <record id="workshop_quote_request_view_form_capture" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.capture</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form string="Completa tu pieza para Taller" create="0" delete="0" duplicate="0">
+                <field name="state" invisible="1"/>
+                <field name="description_min" invisible="1"/>
+                <div class="o_workshop_capture">
+                    <h2 class="mb-0"><field name="product_tmpl_id" readonly="1" options="{'no_open': True}"/></h2>
+                    <div class="text-muted mb-3">Cotización <field name="sale_order_name" readonly="1" class="d-inline"/></div>
+                    <div class="o_cd_notice alert alert-light border mb-3" role="status">
+                        <i class="fa fa-info-circle me-1 text-primary" title="Nota"/>
+                        Esta descripción es <b>solo para Taller</b>. La descripción de las líneas de la orden
+                        es la que ve tu cliente en la cotización.
+                    </div>
+                    <div class="fs-4 fw-bold">1. Describe la pieza</div>
+                    <div class="text-muted mb-1">Qué quiere el cliente, piedra, medidas, metal, detalles y referencias.</div>
+                    <field name="notes" widget="folio_counted_text" options="{'min_field': 'description_min'}"
+                           readonly="state != 'draft'" nolabel="1" rows="6"
+                           placeholder="Ejemplo: anillo solitario en oro blanco 14K, talla 6, diamante oval de 1 ct que entrega la empresa, uñas tipo gavilán, brazo delgado de 1.8 mm, como la foto 2 pero sin pavé…"/>
+                    <field name="required_photos" invisible="1"/>
+                    <div class="fs-4 fw-bold mt-4" invisible="not required_photos">2. Fotos (3 distintas)</div>
+                    <div class="fs-4 fw-bold mt-4" invisible="required_photos">2. Fotos (opcional: pieza de línea vendida directo)</div>
+                    <field name="photo_ids" widget="folio_photos" readonly="state != 'draft'" nolabel="1"/>
+                    <field name="photo_count" invisible="1"/>
+                    <div class="o_cd_notice alert alert-danger fs-5 mt-3 mb-0" role="alert" invisible="not photo_repeated">
+                        <i class="fa fa-clone me-1" title="Repetidas"/>
+                        <field name="photo_repeated" readonly="1" class="d-inline"/>
+                    </div>
+                    <div class="o_cd_notice alert alert-warning fs-5 mt-3 mb-0" role="status" invisible="photo_count &gt;= required_photos">
+                        <i class="fa fa-camera me-1" title="Fotos"/>
+                        Llevas <field name="photo_count" readonly="1" class="d-inline fw-bold"/> foto(s) distintas:
+                        sube al menos 3 ángulos del anillo (frente, perfil, arriba…).
+                    </div>
+                    <div class="o_cd_notice alert alert-success fs-5 mt-3 mb-0" role="status" invisible="capture_missing">
+                        <i class="fa fa-check-circle me-1" title="Lista"/>
+                        <span invisible="entry_type != 'quote'">¡Lista para pedir precio a Taller!</span>
+                        <span invisible="entry_type != 'direct'">¡Lista! Pasa a Taller al confirmar la venta.</span>
+                    </div>
+                    <details class="mt-3">
+                        <summary class="text-muted">Ver las opciones que elegiste</summary>
+                        <field name="specs" readonly="1" class="o_fab_preview" nolabel="1"/>
+                    </details>
+                </div>
+                <footer>
+                    <field name="entry_type" invisible="1"/>
+                    <button name="action_capture_send" type="object" icon="fa-paper-plane"
+                            string="Guardar y pedir precio a Taller" class="btn-primary"
+                            invisible="state != 'draft' or entry_type != 'quote'"/>
+                    <button name="action_capture_save" type="object" icon="fa-floppy-o"
+                            string="Guardar y terminar después" class="btn-secondary"
+                            invisible="state != 'draft'"/>
+                    <button special="cancel" string="Cerrar sin guardar" class="btn-link"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

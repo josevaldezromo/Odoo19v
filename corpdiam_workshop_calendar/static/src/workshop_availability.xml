@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_workshop_calendar.WorkshopAvailability">
+        <div class="o_wavail" t-if="days.length">
+            <div class="o_wavail_head">
+                <span class="fw-bold"><i class="fa fa-calendar me-1" title="Disponibilidad"/>Disponibilidad de Taller</span>
+                <span class="text-muted small ms-2">Toca un día para elegirlo como fecha del cliente.</span>
+            </div>
+            <div class="o_wavail_grid">
+                <t t-foreach="weekdays" t-as="w" t-key="w_index">
+                    <div class="o_wavail_wd" t-esc="w"/>
+                </t>
+                <t t-foreach="cells" t-as="cell" t-key="cell.key">
+                    <div t-if="cell.blank" class="o_wavail_blank"/>
+                    <div t-else="" t-att-title="cell.label" t-on-click="() => this.onPick(cell)"
+                         t-attf-class="o_wavail_day o_wavail_{{cell.status}} {{cell.selected ? 'o_wavail_selected' : ''}}">
+                        <span class="o_wavail_num" t-esc="cell.day"/>
+                        <span t-if="cell.month" class="o_wavail_month" t-esc="cell.month"/>
+                        <i t-if="cell.status === 'express' or cell.status === 'full'" class="fa fa-bolt o_wavail_bolt"/>
+                    </div>
+                </t>
+            </div>
+            <div class="o_wavail_legend small">
+                <span><i class="o_wavail_dot o_wavail_free"/>Hay cupo</span>
+                <span><i class="o_wavail_dot o_wavail_filling"/>Se está llenando</span>
+                <span><i class="o_wavail_dot o_wavail_full"/>No se puede en tiempo normal (solo exprés)</span>
+            </div>
+            <div t-if="selectedInfo" t-attf-class="o_wavail_pick small o_wavail_pick_{{selectedInfo.status}}">
+                <b t-esc="selectedInfo.text"/>: <t t-esc="selectedInfo.hint"/>
+            </div>
+        </div>
+    </t>
+</templates>

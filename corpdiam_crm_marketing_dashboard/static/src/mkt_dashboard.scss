@@ -1,0 +1,388 @@
+// Desarrollado por Carolina Ruiz (Corpdiam).
+// Estilo del reporte de dirección de Marketing: papel claro, café y arena, títulos con serifa.
+// Este archivo se compila para modo claro y para oscuro: cada color tiene sus dos versiones.
+$mkt-is-dark: $o-webclient-color-scheme == dark;
+$mkt-bg: if($mkt-is-dark, $o-webclient-background-color, #fbf9f5);
+$mkt-card: if($mkt-is-dark, $o-view-background-color, #fffdf9);
+$mkt-line: if($mkt-is-dark, $o-gray-300, #e6ded2);
+$mkt-ink: if($mkt-is-dark, $o-gray-900, #1f1a16);
+$mkt-muted: if($mkt-is-dark, $o-gray-700, #6f655b);
+$mkt-brown: if($mkt-is-dark, #c9a27e, #7b5e45);
+$mkt-sales: if($mkt-is-dark, #8f7f72, #a8968a);
+$mkt-spend: if($mkt-is-dark, #b89a63, #e6d0a6);
+$mkt-dark: if($mkt-is-dark, #2e2720, #211c18);
+$mkt-gold: #ecd6a8;
+$mkt-hover: if($mkt-is-dark, rgba(236, 214, 168, 0.07), #f4eee5);
+$mkt-active: if($mkt-is-dark, rgba(236, 214, 168, 0.14), #efe3d2);
+$mkt-active-line: if($mkt-is-dark, rgba(236, 214, 168, 0.32), #dcc9ae);
+$mkt-track: if($mkt-is-dark, $o-gray-300, #efe8dd);
+$mkt-strong: if($mkt-is-dark, #e0bf98, #5b4636);
+$mkt-zero: if($mkt-is-dark, $o-gray-500, #b7ada3);
+
+// Odoo deja la acción con overflow: hidden; el scroll va en un contenedor propio.
+.o_action_manager > .o_action.o_mkt_dash, .o_mkt_dash {
+    background: $mkt-bg;
+    color: $mkt-ink;
+    font-size: 13px;
+}
+.o_mkt_dash {
+    .o_mkt_scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+    // Tablas anchas (muchos estados o columnas): se desplazan dentro de su recuadro.
+    .o_mkt_panel {
+        overflow-x: auto;
+        min-width: 0;
+    }
+
+    .o_mkt_page {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 28px 24px 40px;
+    }
+    .o_mkt_header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+    .o_mkt_eyebrow {
+        font-size: 11px;
+        letter-spacing: .18em;
+        text-transform: uppercase;
+        font-weight: 600;
+        color: $mkt-brown;
+    }
+    .o_mkt_title {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 42px;
+        font-weight: 400;
+        letter-spacing: -.02em;
+        margin: 2px 0 4px;
+        color: $mkt-ink;
+    }
+    .o_mkt_subtitle, .o_mkt_muted, .o_mkt_panel_sub, .o_mkt_kpi_sub, .o_mkt_hbar_sub {
+        color: $mkt-muted;
+    }
+    .o_mkt_header_controls {
+        display: flex;
+        gap: 10px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+    }
+    label {
+        display: flex;
+        flex-direction: column;
+        font-size: 12px;
+        font-weight: 600;
+        color: $mkt-muted;
+        gap: 2px;
+        margin: 0;
+    }
+    .o_mkt_inline {
+        white-space: nowrap;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+    }
+    select {
+        border: 1px solid $mkt-line;
+        border-radius: 5px;
+        background: $mkt-card;
+        padding: 3px 8px;
+        min-width: 130px;
+        color: $mkt-ink;
+        font-weight: 500;
+    }
+    .o_mkt_btn {
+        border: 1px solid $mkt-line;
+        border-radius: 5px;
+        background: $mkt-card;
+        padding: 4px 10px;
+        font-weight: 600;
+        color: $mkt-ink;
+        &:hover { background: darken($mkt-card, 4%); }
+    }
+    .o_mkt_tabs {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid $mkt-line;
+        margin: 18px 0 14px;
+        flex-wrap: wrap;
+        align-items: center;
+        button {
+            border: 0;
+            background: none;
+            padding: 8px 10px;
+            font-weight: 600;
+            color: $mkt-muted;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+            &.active {
+                color: $mkt-ink;
+                border-bottom-color: $mkt-brown;
+            }
+            &:hover { color: $mkt-ink; }
+        }
+    }
+    .o_mkt_loading { margin-left: auto; color: $mkt-muted; }
+    .o_mkt_kpis {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 12px;
+        &.o_mkt_kpis_4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        &.o_mkt_kpis_3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .o_mkt_kpi {
+        background: $mkt-card;
+        border: 1px solid $mkt-line;
+        border-radius: 6px;
+        padding: 12px 12px 10px;
+        min-height: 92px;
+        .o_mkt_kpi_label { font-weight: 600; }
+        .o_mkt_kpi_value { font-size: 22px; font-weight: 700; margin: 4px 0 2px; }
+        .o_mkt_kpi_sub { font-size: 12px; }
+        &.o_mkt_kpi_dark {
+            background: $mkt-dark;
+            border-color: $mkt-dark;
+            color: #fff;
+            .o_mkt_kpi_label, .o_mkt_kpi_sub { color: $mkt-gold; }
+        }
+    }
+    .o_mkt_panel {
+        background: $mkt-card;
+        border: 1px solid $mkt-line;
+        border-radius: 6px;
+        padding: 14px 14px 12px;
+        margin-bottom: 12px;
+    }
+    .o_mkt_panel_head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 6px;
+    }
+    .o_mkt_panel_title { font-size: 14px; font-weight: 700; color: $mkt-ink; }
+    .o_mkt_panel_sub { font-size: 12px; margin-bottom: 8px; }
+    .o_mkt_section { font-size: 14px; font-weight: 700; margin: 14px 0 6px; }
+    .o_mkt_grid_2 {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 12px;
+        > .o_mkt_panel { margin-bottom: 12px; }
+    }
+    .o_mkt_note { font-size: 12px; color: $mkt-muted; margin: 4px 0 6px; }
+    .o_mkt_link {
+        font-weight: 600;
+        color: $mkt-brown;
+        border-bottom: 1px solid $mkt-brown;
+        cursor: pointer;
+        text-decoration: none;
+        &:hover { color: $mkt-ink; }
+    }
+    .o_mkt_filters {
+        display: flex;
+        gap: 10px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        margin: 4px 0 12px;
+    }
+    .o_mkt_table {
+        width: 100%;
+        border-collapse: collapse;
+        th {
+            font-size: 12px;
+            font-weight: 600;
+            color: $mkt-muted;
+            border-bottom: 1px solid $mkt-line;
+            padding: 6px 6px 6px 0;
+            white-space: nowrap;
+        }
+        td {
+            border-bottom: 1px solid lighten($mkt-line, 4%);
+            padding: 6px 6px 6px 0;
+        }
+        tr:last-child td { border-bottom: 0; }
+        &.o_mkt_kv td { padding: 5px 0; }
+    }
+    .o_mkt_click { cursor: pointer; }
+    tr.o_mkt_click:hover td, td.o_mkt_click:hover { background: $mkt-hover; }
+    .o_mkt_zero { color: $mkt-zero; }
+    // Filtro activo: renglón, barra o tarjeta seleccionada.
+    tr.o_mkt_active td, td.o_mkt_active { background: $mkt-active; font-weight: 600; }
+    .o_mkt_hbar.o_mkt_active strong { color: $mkt-brown; }
+    .o_mkt_kpi.o_mkt_active { border-color: $mkt-brown; box-shadow: inset 0 0 0 1px $mkt-brown; }
+    .o_mkt_kpi.o_mkt_kpi_dark.o_mkt_active { box-shadow: inset 0 0 0 2px $mkt-gold; }
+    .o_mkt_kpi.o_mkt_click:hover { border-color: $mkt-brown; }
+    .o_mkt_active_bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: -4px 0 12px;
+        min-height: 28px;
+        font-size: 12px;
+    }
+    .o_mkt_chip {
+        background: $mkt-active;
+        border: 1px solid $mkt-active-line;
+        border-radius: 12px;
+        padding: 2px 10px;
+        .fa-times { cursor: pointer; color: $mkt-muted; &:hover { color: $mkt-ink; } }
+    }
+    .o_mkt_hint {
+        margin-top: 10px;
+        font-size: 12px;
+        color: $mkt-muted;
+        background: $mkt-hover;
+        border-radius: 4px;
+        padding: 4px 10px;
+        display: inline-block;
+    }
+    .o_mkt_btn_sm { padding: 2px 10px; font-size: 12px; }
+    .o_mkt_tag {
+        display: inline-block;
+        margin-left: 6px;
+        font-size: 10px;
+        padding: 0 5px;
+        border-radius: 8px;
+        background: $mkt-spend;
+        color: $mkt-ink;
+    }
+
+    // Evolución mensual
+    .o_mkt_legend {
+        font-size: 12px;
+        color: $mkt-muted;
+        white-space: nowrap;
+        span { display: inline-block; width: 8px; height: 8px; margin: 0 4px 0 8px; }
+        .o_mkt_sw_sales { background: $mkt-sales; }
+        .o_mkt_sw_spend { background: $mkt-spend; }
+    }
+    .o_mkt_chart {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        height: 130px;
+        border-bottom: 1px solid $mkt-line;
+        padding-top: 6px;
+        background-image: repeating-linear-gradient(to top, transparent 0, transparent 31px, lighten($mkt-line, 4%) 31px, lighten($mkt-line, 4%) 32px);
+    }
+    .o_mkt_chart_col {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100%;
+        cursor: pointer;
+        .o_mkt_chart_bars {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 2px;
+        }
+        .o_mkt_bar_sales { width: 38%; background: $mkt-sales; min-height: 1px; }
+        .o_mkt_bar_spend { width: 26%; background: $mkt-spend; min-height: 1px; }
+        &.o_mkt_current .o_mkt_bar_sales { background: $mkt-strong; }
+        .o_mkt_chart_label { font-size: 11px; color: $mkt-muted; margin-top: 4px; text-transform: capitalize; }
+        &.o_mkt_current .o_mkt_chart_label { color: $mkt-ink; font-weight: 700; }
+    }
+
+    // Barras horizontales
+    .o_mkt_hbar {
+        margin: 6px 0 8px;
+        .o_mkt_hbar_head { display: flex; justify-content: space-between; gap: 8px; }
+        .o_mkt_hbar_track {
+            height: 4px;
+            background: $mkt-track;
+            margin: 3px 0 2px;
+            > div { height: 4px; background: $mkt-brown; }
+        }
+        .o_mkt_hbar_sub { font-size: 12px; }
+    }
+
+    // Pauta / orgánico
+    .o_mkt_origin {
+        border-top-width: 3px;
+        &.o_mkt_origin_paid { border-top-color: $mkt-brown; }
+        &.o_mkt_origin_organic { border-top-color: if($mkt-is-dark, #6fa286, #48715c); }
+        .o_mkt_origin_title {
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 20px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .o_mkt_origin_badge {
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        &.o_mkt_origin_paid .o_mkt_origin_badge, &.o_mkt_origin_paid .o_mkt_origin_box { background: if($mkt-is-dark, rgba(201, 162, 126, 0.16), #f1e5d9); color: $mkt-strong; }
+        &.o_mkt_origin_organic .o_mkt_origin_badge, &.o_mkt_origin_organic .o_mkt_origin_box { background: if($mkt-is-dark, rgba(72, 113, 92, 0.28), #e3eee6); color: if($mkt-is-dark, #9fd0b5, #2f5141); }
+        .o_mkt_origin_box {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 8px 10px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            .o_mkt_kpi_value { font-size: 20px; }
+        }
+    }
+    .o_mkt_callout {
+        border: 1px solid $mkt-line;
+        background: $mkt-card;
+        border-radius: 6px;
+        padding: 8px 12px;
+        margin-bottom: 10px;
+    }
+    .o_mkt_tips {
+        padding-left: 16px;
+        margin: 0;
+        li { margin-bottom: 6px; }
+    }
+    .o_mkt_tip {
+        border-bottom: 1px solid lighten($mkt-line, 4%);
+        padding: 8px 0;
+        .o_mkt_tip_title { font-weight: 700; }
+        &:last-child { border-bottom: 0; }
+    }
+    .o_mkt_dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 8px;
+        &.o_mkt_dot_ok { background: #48715c; }
+        &.o_mkt_dot_info { background: #a8968a; }
+        &.o_mkt_dot_warning { background: #d9a441; }
+        &.o_mkt_dot_danger { background: #b5473a; }
+    }
+    .o_mkt_sources li { margin-bottom: 6px; }
+    .o_mkt_footer {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 18px;
+        font-size: 11px;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        font-weight: 600;
+        color: $mkt-muted;
+    }
+
+    @media (max-width: 900px) {
+        .o_mkt_kpis, .o_mkt_kpis.o_mkt_kpis_4, .o_mkt_kpis.o_mkt_kpis_3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .o_mkt_grid_2 { grid-template-columns: minmax(0, 1fr); }
+    }
+}

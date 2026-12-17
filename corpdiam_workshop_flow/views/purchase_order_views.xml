@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_order_form_inherit_corpdiam_workshop_flow" model="ir.ui.view">
+        <field name="name">purchase.order.form.corpdiam.workshop.flow</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <field name="workshop_flow_enabled" invisible="1"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_workshop_source_sale"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-shopping-cart"
+                        groups="sales_team.group_sale_salesman"
+                        invisible="not workshop_source_sale_id">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_text">OV Origen</span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//group[@name='other_info']" position="inside">
+                <field name="workshop_source_sale_id"
+                       groups="sales_team.group_sale_salesman"
+                       invisible="not workshop_flow_enabled and not workshop_source_sale_id"/>
+                <field name="workshop_source_sale_name"
+                       string="Orden de Venta de Origen (Taller)"
+                       readonly="1"
+                       groups="!sales_team.group_sale_salesman"
+                       invisible="not workshop_flow_enabled or not workshop_source_sale_name"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

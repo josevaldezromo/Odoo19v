@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Resumen por vendedora (María ve a todas; cada vendedora, la suya) ===================== -->
+    <record id="sales_desk_seller_summary_view_kanban" model="ir.ui.view">
+        <field name="name">sales.desk.seller.summary.kanban</field>
+        <field name="model">sales.desk.seller.summary</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_goal_kanban o_cd_summary_kanban" create="0" can_open="0" records_draggable="0"
+                    default_group_by="team_id" group_create="0" group_delete="0" group_edit="0">
+                <field name="currency_id"/>
+                <field name="goal_percent"/>
+                <field name="goal_measure"/>
+                <field name="overdue_count"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex align-items-center gap-2">
+                            <field name="user_id" widget="many2one_avatar_user" class="fw-semibold"/>
+                            <field name="company_id" class="ms-auto small text-muted" groups="base.group_multi_company"/>
+                        </div>
+                        <a name="action_open_month" type="object" class="o_cd_summary_main">
+                            <span class="o_cd_summary_label">Vendido este mes</span>
+                            <field name="month_amount" widget="monetary" class="o_cd_goal_percent"/>
+                            <span class="small text-muted"><field name="month_count"/> ventas</span>
+                        </a>
+                        <t t-if="record.goal_measure.raw_value">
+                            <div class="o_cd_goal_bar">
+                                <div t-attf-style="width: {{ Math.min(record.goal_percent.raw_value, 100) }}%"
+                                     t-attf-class="{{ record.goal_percent.raw_value &gt;= 100 ? 'bg-success' : '' }}"/>
+                            </div>
+                            <a name="action_open_goals" type="object" class="small d-block mt-1">
+                                <t t-esc="Math.round(record.goal_percent.raw_value)"/>% de la meta
+                            </a>
+                        </t>
+                        <a t-else="" name="action_open_goals" type="object" class="small d-block mt-2 text-muted">Sin meta este mes</a>
+
+                        <div class="o_cd_summary_grid">
+                            <a name="action_open_quotes" type="object">
+                                <field name="quote_count"/><span>Cotizaciones abiertas</span>
+                            </a>
+                            <a name="action_open_payments" type="object">
+                                <field name="payment_count"/><span>Pagos por confirmar</span>
+                            </a>
+                            <a name="action_open_ready" type="object">
+                                <field name="ready_count"/><span>Listas para entregar</span>
+                            </a>
+                            <a name="action_open_leads" type="object">
+                                <field name="lead_count"/><span>Prospectos en contacto</span>
+                            </a>
+                        </div>
+                        <div class="d-flex justify-content-between small mt-2">
+                            <span class="text-muted">Cierre del año <field name="close_rate" widget="integer"/>%</span>
+                            <span t-if="record.overdue_count.raw_value" class="text-danger">
+                                <field name="overdue_count"/> tareas vencidas
+                            </span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="sales_desk_seller_summary_view_search" model="ir.ui.view">
+        <field name="name">sales.desk.seller.summary.search</field>
+        <field name="model">sales.desk.seller.summary</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id" string="Vendedora"/>
+                <field name="company_id"/>
+                <field name="team_id"/>
+                <group>
+                    <filter name="group_team" string="Equipo" context="{'group_by': 'team_id'}"/>
+                    <filter name="group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="sales_desk_seller_summary_action" model="ir.actions.act_window">
+        <field name="name">Resumen</field>
+        <field name="res_model">sales.desk.seller.summary</field>
+        <field name="view_mode">kanban</field>
+        <field name="search_view_id" ref="sales_desk_seller_summary_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin vendedoras todavía</p>
+            <p>Salen las integrantes de los equipos de venta. La líder las da de alta en «Mi equipo».</p>
+        </field>
+    </record>
+</odoo>

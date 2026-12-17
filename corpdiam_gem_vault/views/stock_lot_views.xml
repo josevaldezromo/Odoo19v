@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Extensión del formulario estándar de stock.lot con pestaña Ficha Vault -->
+    <record id="view_production_lot_form_gem_vault" model="ir.ui.view">
+        <field name="name">stock.lot.form.corpdiam.gem.vault</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <field name="is_gem_vault" invisible="1"/>
+                <field name="gem_kind" invisible="1"/>
+            </xpath>
+            <xpath expr="//group[@name='main_group']" position="inside">
+                <group string="Identificación Gemológica" invisible="not is_gem_vault">
+                    <field name="gem_cert_number" placeholder="Ej. GIA 2486123456 / LG617484369"/>
+                    <field name="gem_lab"/>
+                    <field name="gem_state" widget="badge"
+                           decoration-success="gem_state == 'available'"
+                           decoration-info="gem_state in ('memo', 'in_workshop')"
+                           decoration-warning="gem_state in ('hold', 'reserved')"
+                           decoration-danger="gem_state == 'sold'"/>
+                    <field name="gem_is_memo"/>
+                    <field name="gem_physical_location" groups="corpdiam_gem_vault.group_gem_vault_manager" placeholder="Ej. Caja Fuerte 1 · Oficina MTY"/>
+                    <button name="action_open_restock_wizard"
+                            string="Solicitar Resurtido (Compras)"
+                            type="object"
+                            class="btn-outline-primary mt-2"
+                            icon="fa-refresh"
+                            groups="corpdiam_gem_vault.group_gem_vault_manager"
+                            invisible="not is_gem_vault"/>
+                </group>
+            </xpath>
+            <xpath expr="//group[@name='main_group']" position="after">
+                <notebook invisible="not is_gem_vault">
+                    <page string="Ficha Gemológica" name="gem_vault_specs">
+                        <group>
+                            <group string="Especificaciones 4Cs / Tipo">
+                                <field name="gem_subfamily"/>
+                                <field name="gem_shape"/>
+                                <field name="gem_carat"/>
+                                <field name="gem_color"/>
+                                <field name="gem_clarity"/>
+                                <field name="gem_cut"/>
+                                <field name="gem_polish"/>
+                                <field name="gem_symmetry"/>
+                                <field name="gem_fluorescence"/>
+                            </group>
+                            <group string="Medidas y Proporciones (mm)">
+                                <field name="gem_length_mm"/>
+                                <field name="gem_width_mm"/>
+                                <field name="gem_depth_mm"/>
+                                <field name="gem_ratio" readonly="1"/>
+                                <field name="gem_table_pct"/>
+                                <field name="gem_depth_pct"/>
+                                <field name="gem_measurements_text" readonly="1"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group string="Precios Comerciales (MXN)">
+                                <field name="gem_price_oro"/>
+                                <field name="gem_price_aaa"/>
+                                <field name="gem_memo_price_mxn" invisible="not gem_is_memo"/>
+                                <field name="gem_supplier_sku"/>
+                            </group>
+                            <group string="Joyería y Media">
+                                <field name="gem_metal" invisible="gem_kind != 'jewelry'"/>
+                                <field name="gem_ring_size" invisible="gem_kind != 'jewelry'"/>
+                                <field name="gem_jewelry_group" invisible="gem_kind != 'jewelry'"/>
+                                <field name="gem_cert_url" widget="url"/>
+                                <field name="gem_image_url" widget="url"/>
+                                <field name="gem_video_url" widget="url"/>
+                                <field name="gem_image" widget="image" class="oe_avatar"/>
+                            </group>
+                        </group>
+                        <group string="Trazabilidad Comercial">
+                            <field name="gem_reserved_sale_id" readonly="1"/>
+                            <field name="gem_sold_sale_id" readonly="1"/>
+                            <field name="gem_sold_date" readonly="1" invisible="not gem_sold_date"/>
+                            <field name="gem_sold_price_mxn" readonly="1" invisible="not gem_sold_price_mxn"/>
+                            <field name="gem_sold_margin_mxn" readonly="1" groups="corpdiam_gem_vault.group_gem_vault_manager" invisible="not gem_sold_price_mxn"/>
+                        </group>
+                    </page>
+                </notebook>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Vista Lista tipo Excel para Inventario de Gemas -->
+    <record id="view_gem_vault_lot_list" model="ir.ui.view">
+        <field name="name">stock.lot.list.corpdiam.gem.vault</field>
+        <field name="model">stock.lot</field>
+        <field name="arch" type="xml">
+            <list string="Inventario de Gemas">
+                <field name="name" string="Folio"/>
+                <field name="gem_cert_number" string="Certificado"/>
+                <field name="gem_lab" string="Lab"/>
+                <field name="gem_kind" string="Familia"/>
+                <field name="gem_shape" string="Forma"/>
+                <field name="gem_carat" string="CTW"/>
+                <field name="gem_color" string="Color"/>
+                <field name="gem_clarity" string="Claridad"/>
+                <field name="gem_measurements_text" string="Medidas (mm)" optional="show"/>
+                <field name="product_qty" string="Saldo"/>
+                <field name="product_uom_id" string="UdM"/>
+                <field name="gem_price_oro" string="Precio ORO"/>
+                <field name="gem_physical_location" groups="corpdiam_gem_vault.group_gem_vault_manager" string="Ubicación" optional="show"/>
+                <field name="gem_state" widget="badge"
+                       decoration-success="gem_state == 'available'"
+                       decoration-info="gem_state in ('memo', 'in_workshop')"
+                       decoration-warning="gem_state in ('hold', 'reserved')"
+                       decoration-danger="gem_state == 'sold'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_gem_vault_lots_list" model="ir.actions.act_window">
+        <field name="name">Inventario de Gemas (Tabla)</field>
+        <field name="res_model">stock.lot</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_gem_vault', '=', True)]</field>
+        <field name="view_id" ref="view_gem_vault_lot_list"/>
+    </record>
+
+    <!-- Análisis Nativo (Pivote + Gráficas) de Piezas Vendidas -->
+    <record id="view_gem_vault_sold_pivot" model="ir.ui.view">
+        <field name="name">stock.lot.pivot.corpdiam.sold</field>
+        <field name="model">stock.lot</field>
+        <field name="arch" type="xml">
+            <pivot string="Análisis de Piezas Vendidas">
+                <field name="gem_kind" type="row"/>
+                <field name="gem_shape" type="row"/>
+                <field name="gem_sold_date" interval="month" type="col"/>
+                <field name="gem_carat" type="measure"/>
+                <field name="gem_sold_price_mxn" type="measure"/>
+                <field name="gem_sold_margin_mxn" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_gem_vault_sold_graph" model="ir.ui.view">
+        <field name="name">stock.lot.graph.corpdiam.sold</field>
+        <field name="model">stock.lot</field>
+        <field name="arch" type="xml">
+            <graph string="Piezas Más Vendidas" type="bar">
+                <field name="gem_kind"/>
+                <field name="gem_sold_price_mxn" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_gem_vault_sold_analytics" model="ir.actions.act_window">
+        <field name="name">Métricas de Vendidos (Pivote)</field>
+        <field name="res_model">stock.lot</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="domain">[('is_gem_vault', '=', True), ('gem_state', '=', 'sold')]</field>
+    </record>
+</odoo>

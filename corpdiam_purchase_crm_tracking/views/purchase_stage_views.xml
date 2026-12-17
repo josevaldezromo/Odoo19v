@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Etapas de Compra -->
+    <record id="view_corpdiam_purchase_stage_list" model="ir.ui.view">
+        <field name="name">corpdiam.purchase.stage.list</field>
+        <field name="model">corpdiam.purchase.stage</field>
+        <field name="arch" type="xml">
+            <list string="Etapas de Compra" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="fold" widget="boolean_toggle"/>
+                <field name="active" widget="boolean_toggle"/>
+                <field name="description" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_purchase_stage_form" model="ir.ui.view">
+        <field name="name">corpdiam.purchase.stage.form</field>
+        <field name="model">corpdiam.purchase.stage</field>
+        <field name="arch" type="xml">
+            <form string="Etapa de Compra">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group>
+                            <field name="fold"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <group string="Descripción">
+                        <field name="description" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_purchase_stage" model="ir.actions.act_window">
+        <field name="name">Etapas de Compra</field>
+        <field name="res_model">corpdiam.purchase.stage</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Define las etapas operativas para el seguimiento de órdenes de compra
+            </p>
+        </field>
+    </record>
+
+    <!-- Historial de Etapas de Compra -->
+    <record id="view_corpdiam_purchase_stage_history_list" model="ir.ui.view">
+        <field name="name">corpdiam.purchase.stage.history.list</field>
+        <field name="model">corpdiam.purchase.stage.history</field>
+        <field name="arch" type="xml">
+            <list string="Historial de Etapas de Compra" create="false" edit="false">
+                <field name="name"/>
+                <field name="purchase_order_id"/>
+                <field name="partner_id"/>
+                <field name="stage_id"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="duration_hours" sum="Total horas"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_purchase_stage_history_pivot" model="ir.ui.view">
+        <field name="name">corpdiam.purchase.stage.history.pivot</field>
+        <field name="model">corpdiam.purchase.stage.history</field>
+        <field name="arch" type="xml">
+            <pivot string="Duración por Etapa de Compra">
+                <field name="stage_id" type="row"/>
+                <field name="partner_id" type="col"/>
+                <field name="duration_hours" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_purchase_stage_history_search" model="ir.ui.view">
+        <field name="name">corpdiam.purchase.stage.history.search</field>
+        <field name="model">corpdiam.purchase.stage.history</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Historial de Etapas de Compra">
+                <field name="name"/>
+                <field name="purchase_order_id"/>
+                <field name="partner_id"/>
+                <field name="stage_id"/>
+                <field name="company_id"/>
+                <group>
+                    <filter string="Etapa" name="group_stage" context="{'group_by': 'stage_id'}"/>
+                    <filter string="Proveedor" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Empresa" name="group_company" context="{'group_by': 'company_id'}"/>
+                    <filter string="Orden de Compra" name="group_po" context="{'group_by': 'purchase_order_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_purchase_stage_history" model="ir.actions.act_window">
+        <field name="name">Historial de Etapas de Compra</field>
+        <field name="res_model">corpdiam.purchase.stage.history</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Sin registros de duración por etapa aún
+            </p>
+            <p>
+                Cada cambio de etapa en una orden de compra calcula automáticamente las horas transcurridas en la etapa anterior.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_corpdiam_purchase_stage_history"
+              name="Historial de Etapas de Compra"
+              parent="purchase.purchase_report_main"
+              action="action_corpdiam_purchase_stage_history"
+              groups="corpdiam_purchase_crm_tracking.group_purchase_crm_tracking_user"
+              sequence="30"/>
+
+    <menuitem id="menu_corpdiam_purchase_stage"
+              name="Etapas de Compra"
+              parent="purchase.menu_purchase_config"
+              action="action_corpdiam_purchase_stage"
+              groups="corpdiam_purchase_crm_tracking.group_purchase_crm_tracking_manager"
+              sequence="40"/>
+</odoo>

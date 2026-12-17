@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_desk_root" name="Mis ventas" sequence="6"
+              web_icon="corpdiam_sales_desk,static/description/icon.svg"
+              action="sale_order_action_desk"
+              groups="sales_team.group_sale_salesman,group_desk_payment_confirm"/>
+    <menuitem id="menu_desk_sales" name="Ventas" sequence="2" parent="menu_desk_root"
+              action="sale_order_action_desk"/>
+    <menuitem id="menu_desk_leads" name="Prospectos" sequence="3" parent="menu_desk_root"
+              action="crm_lead_action_desk"/>
+    <menuitem id="menu_desk_clients" name="Clientes" sequence="4" parent="menu_desk_root"
+              action="res_partner_action_desk_clients"/>
+    <menuitem id="menu_desk_pieces" name="Mis piezas" sequence="5" parent="menu_desk_root"
+              action="corpdiam_workshop_quote.workshop_quote_request_action_my_pieces"/>
+    <menuitem id="menu_desk_payments" name="Pagos por confirmar" sequence="6" parent="menu_desk_root"
+              action="sales_desk_payment_action_confirm"
+              groups="group_desk_payment_confirm,sales_team.group_sale_manager"/>
+    <menuitem id="menu_desk_performance" name="Desempeño" sequence="7" parent="menu_desk_root"/>
+    <menuitem id="menu_desk_summary" name="Resumen" sequence="0" parent="menu_desk_performance"
+              action="sales_desk_seller_summary_action"/>
+    <menuitem id="menu_desk_team" name="Mi equipo" sequence="3" parent="menu_desk_performance"
+              action="crm_team_action_desk" groups="group_desk_team_leader,sales_team.group_sale_manager"/>
+    <menuitem id="menu_desk_goals" name="Metas" sequence="1" parent="menu_desk_performance"
+              action="sales_desk_goal_action"/>
+    <menuitem id="menu_desk_conversion" name="Conversión" sequence="2" parent="menu_desk_performance"
+              action="sales_desk_conversion_action"/>
+    <menuitem id="menu_desk_config" name="Configuración" sequence="90" parent="menu_desk_root"
+              groups="sales_team.group_sale_manager"/>
+    <menuitem id="menu_desk_import" name="Importar clientes de HubSpot" sequence="1" parent="menu_desk_config"
+              action="action_desk_import_contacts"/>
+    <menuitem id="menu_desk_sale_types" name="Tipos de venta" sequence="2" parent="menu_desk_config"
+              action="crm_mkt_option_action_sale_type"/>
+</odoo>

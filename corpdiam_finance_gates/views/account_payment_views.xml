@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_payment_tree_inherit_corpdiam_finance_gates" model="ir.ui.view">
+        <field name="name">account.payment.list.corpdiam.finance.gates</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='amount_company_currency_signed']" position="after">
+                <field name="finance_sale_order_ref" optional="show"/>
+                <field name="finance_paid_pct" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_payment_form_inherit_corpdiam_finance_gates" model="ir.ui.view">
+        <field name="name">account.payment.form.corpdiam.finance.gates</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_finance_quick_approve_from_payment"
+                        string="Aprobar Compuerta Pendiente"
+                        type="object"
+                        class="btn-success"
+                        groups="corpdiam_finance_gates.group_finance_gates_approver"
+                        invisible="not finance_gates_enabled or finance_pending_approval_count == 0"/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <field name="finance_gates_enabled" invisible="1"/>
+                <field name="finance_payment_notified" invisible="1"/>
+                <field name="finance_pending_approval_count" invisible="1"/>
+            </xpath>
+            <xpath expr="//group[@name='group2']" position="inside">
+                <field name="finance_sale_order_ref"
+                       readonly="1"
+                       invisible="not finance_gates_enabled or not finance_sale_order_ref"/>
+                <field name="finance_paid_pct"
+                       readonly="1"
+                       invisible="not finance_gates_enabled or not finance_sale_order_ref"/>
+                <field name="finance_remaining_balance"
+                       readonly="1"
+                       invisible="not finance_gates_enabled or not finance_sale_order_ref"/>
+                <field name="finance_remaining_pct"
+                       readonly="1"
+                       invisible="not finance_gates_enabled or not finance_sale_order_ref"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

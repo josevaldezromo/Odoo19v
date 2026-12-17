@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_corpdiam_gem_loan_agreement" model="ir.actions.report">
+        <field name="name">Carta de Préstamo / Memo Agreement</field>
+        <field name="model">corpdiam.gem.loan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">corpdiam_logistics.report_gem_loan_agreement_doc</field>
+        <field name="report_file">corpdiam_logistics.report_gem_loan_agreement_doc</field>
+        <field name="print_report_name">'Carta_Prestamo_' + (object.name or '')</field>
+        <field name="binding_model_id" ref="model_corpdiam_gem_loan"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_gem_loan_agreement_doc">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; color: #1d2c3f;">
+                        <div style="border-bottom: 2px solid #1d2c3f; padding-bottom: 10px; margin-bottom: 18px;">
+                            <h2 style="margin: 0; font-weight: 800; color: #1d2c3f;">CARTA DE PRÉSTAMO / MEMO AGREEMENT</h2>
+                            <div style="font-size: 13px; color: #64748b;">
+                                Folio: <strong t-esc="o.name"/> · Empresa: <strong t-esc="o.company_id.name"/>
+                            </div>
+                        </div>
+
+                        <table class="table table-sm table-bordered" style="font-size: 12px; margin-bottom: 16px;">
+                            <tr>
+                                <th style="width: 24%; background: #f6f5f1;">Cliente</th>
+                                <td style="width: 26%;"><strong t-esc="o.partner_id.display_name"/></td>
+                                <th style="width: 24%; background: #f6f5f1;">Fecha Salida</th>
+                                <td style="width: 26%;" t-esc="o.date_out or o.date_requested"/>
+                            </tr>
+                            <tr>
+                                <th style="background: #f6f5f1;">Asesora / Vendedora</th>
+                                <td t-esc="o.salesperson_id.name"/>
+                                <th style="background: #f6f5f1;">Validó Seguridad</th>
+                                <td t-esc="o.security_user_id.name or 'Pendiente'"/>
+                            </tr>
+                        </table>
+
+                        <h4 style="font-weight: 700; margin-bottom: 8px;">Detalle de la Pieza Entregada en Préstamo</h4>
+                        <table class="table table-sm table-bordered" style="font-size: 12px; margin-bottom: 16px;">
+                            <thead style="background: #1d2c3f; color: #ffffff;">
+                                <tr>
+                                    <th>Folio Stock</th>
+                                    <th>Certificado</th>
+                                    <th>Forma / Subfamilia</th>
+                                    <th>Quilates</th>
+                                    <th class="text-end">Valor Reposición (×1.15)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong t-esc="o.lot_id.name"/></td>
+                                    <td t-esc="o.lot_id.gem_cert_number or 'Sin Certificado'"/>
+                                    <td t-esc="o.lot_id.gem_shape or o.lot_id.gem_subfamily or '—'"/>
+                                    <td t-esc="o.lot_id.gem_carat or 0.0"/>
+                                    <td class="text-end">
+                                        <strong>$<t t-esc="'{:,.2f}'.format(o.replacement_value_mxn or 0.0)"/> MXN</strong>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div style="background: #fef2f2; border-left: 4px solid #dc2626; padding: 10px 14px; margin-bottom: 16px; font-size: 12px;">
+                            <strong>CLÁUSULA DE CUSTODIA DE CERTIFICADO:</strong>
+                            Se entrega únicamente la pieza física en calidad de préstamo para revisión. El certificado original
+                            (<strong><t t-esc="o.lot_id.gem_cert_number or 'N/A'"/></strong>) permanece retenido en custodia en
+                            <strong><t t-esc="o.certificate_vault_location or 'Bóveda CorpDiam'"/></strong> y será liberado únicamente
+                            al confirmarse la venta y liquidación correspondiente.
+                        </div>
+
+                        <div style="font-size: 11px; color: #475569; margin-bottom: 28px;">
+                            <strong>Términos y Responsabilidad:</strong> El receptor asume total responsabilidad por la custodia, integridad y
+                            devolución de la pieza descrita en las mismas condiciones en que se entrega. En caso de extravío, robo o daño
+                            irreversible, el receptor se obliga a cubrir el Valor de Reposición estipulado en esta carta.
+                        </div>
+
+                        <div class="row" style="margin-top: 38px; text-align: center; font-size: 11px;">
+                            <div class="col-4">
+                                <div style="border-top: 1px solid #1d2c3f; padding-top: 6px; margin: 0 12px;">
+                                    <strong>Firma Cliente / Receptor</strong><br/>
+                                    <span t-esc="o.partner_id.display_name"/>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div style="border-top: 1px solid #1d2c3f; padding-top: 6px; margin: 0 12px;">
+                                    <strong>Vendedora Responsable</strong><br/>
+                                    <span t-esc="o.salesperson_id.name"/>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div style="border-top: 1px solid #1d2c3f; padding-top: 6px; margin: 0 12px;">
+                                    <strong>Seguridad / Bóveda</strong><br/>
+                                    <span t-esc="o.security_user_id.name or 'CorpDiam'"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,614 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tarjeta base (la usan todos los tableros), compacta para ~300 folios al mes: foto chica,
+         folio grande, tipo de pieza, etapa, taller, EXPRÉS, reentradas, fecha compromiso y hasta 6 etiquetas.
+         La descripción, la empresa y los traslados se ven al abrir el folio. -->
+    <record id="folio_folio_view_kanban" model="ir.ui.view">
+        <field name="name">folio.folio.kanban</field>
+        <field name="model">folio.folio</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_kanban" highlight_color="stage_color" default_order="is_express desc, commitment_date asc, id asc">
+                <field name="reentry_count"/>
+                <field name="is_express"/>
+                <field name="is_final_stage"/>
+                <field name="delivered_label"/>
+                <field name="schedule_state"/>
+                <field name="work_kind"/>
+                <field name="marks_enabled"/>
+                <field name="mark_semiprecious"/>
+                <field name="mark_external"/>
+                <field name="mark_gold_delivery"/>
+                <field name="mark_engraving"/>
+                <templates>
+                    <t t-name="card" class="flex-row align-items-center o_folio_card">
+                        <aside class="me-2 flex-shrink-0">
+                            <t t-if="record.cover_image.raw_value">
+                                <field name="cover_image" widget="image"
+                                       options="{'img_class': 'o_folio_cover_sm rounded'}" alt="Vista previa"/>
+                            </t>
+                            <div t-else="" class="o_folio_cover_sm rounded bg-light d-flex align-items-center justify-content-center text-muted">
+                                <i class="fa fa-camera" title="Sin fotos" role="img" aria-label="Sin fotos"/>
+                            </div>
+                        </aside>
+                        <main class="flex-grow-1 min-w-0">
+                            <div class="d-flex align-items-start justify-content-between gap-1">
+                                <div class="fs-1 fw-bold lh-1"><field name="code"/>
+                                    <div t-if="record.set_label.raw_value" class="fs-6 text-primary">
+                                        <i class="fa fa-link" title="Juego"/> con <field name="set_label"/>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-1">
+                                    <span t-if="record.work_kind.raw_value == 'service'" class="badge text-bg-info"
+                                          title="Servicio (reparación, ajuste, grabado…)">
+                                        <i class="fa fa-wrench" title="Servicio"/> SERVICIO
+                                    </span>
+                                    <span t-if="record.is_express.raw_value" class="badge text-bg-danger">
+                                        <i class="fa fa-bolt" title="Exprés"/> EXPRÉS
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="fw-semibold text-truncate" t-if="record.piece_type.raw_value">
+                                <field name="piece_type"/>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1 align-items-center my-1">
+                                <field name="stage_id" widget="badge"/>
+                                <field name="workshop_id" widget="badge" class="o_folio_workshop_badge"/>
+                                <span t-if="record.reentry_count.raw_value" class="badge text-bg-warning">
+                                    <i class="fa fa-undo me-1" title="Reentradas"/>
+                                    <t t-out="record.reentry_count.raw_value"/>
+                                    <t t-if="record.reentry_count.raw_value == 1"> reentrada</t>
+                                    <t t-else=""> reentradas</t>
+                                </span>
+                                <t t-if="record.marks_enabled.raw_value">
+                                    <span t-if="record.mark_semiprecious.raw_value" class="badge o_folio_mark o_folio_mark_semi"
+                                          title="Trae piedra semipreciosa: cuidado">SEMIPRECIOSA</span>
+                                    <span t-if="record.mark_external.raw_value" class="badge o_folio_mark o_folio_mark_ext"
+                                          title="Pieza externa">EXTERNA</span>
+                                    <span t-if="record.mark_gold_delivery.raw_value" class="badge o_folio_mark o_folio_mark_gold"
+                                          title="El cliente entrega oro">ORO A ENTREGAR</span>
+                                    <span t-if="record.mark_engraving.raw_value" class="badge o_folio_mark o_folio_mark_engr"
+                                          title="Lleva grabado">GRABADO</span>
+                                </t>
+                                <span t-if="record.schedule_state.raw_value == 'late'" class="badge text-bg-danger"
+                                      title="Ya pasó la fecha compromiso">ATRASADO</span>
+                                <span t-if="record.schedule_state.raw_value == 'buffer'" class="badge text-bg-warning"
+                                      title="Pasó la meta interna, pero sigue dentro del colchón: no es atraso">EN COLCHÓN</span>
+                                <span t-if="record.delivered_label.raw_value" class="badge text-bg-success">
+                                    <i class="fa fa-check me-1" title="Entregado"/>
+                                    <t t-out="record.delivered_label.raw_value"/>
+                                </span>
+                                <span t-if="record.commitment_date.raw_value and !record.is_final_stage.raw_value" class="small">
+                                    <i class="fa fa-calendar me-1" title="Fecha compromiso"/>
+                                    <field name="commitment_date" widget="remaining_days"/>
+                                </span>
+                            </div>
+                            <field name="card_tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"
+                                   class="o_folio_card_tags"/>
+                            <field name="company_id" invisible="1"/>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Tablero por empresa: SOLO LECTURA. Una columna por empresa con prefijo de folio
+         (también vacías, vía group_expand). Sin arrastrar tarjetas ni columnas, sin crear,
+         editar, archivar ni borrar columnas, sin creación rápida (que pondría la empresa
+         de la columna). El candado real de empresa está en FolioFolio.write(). -->
+    <record id="folio_folio_view_kanban_board" model="ir.ui.view">
+        <field name="name">folio.folio.kanban.board</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="folio_folio_view_kanban"/>
+        <field name="mode">primary</field>
+        <field name="priority">32</field>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="attributes">
+                <attribute name="default_group_by">company_id</attribute>
+                <attribute name="records_draggable">0</attribute>
+                <attribute name="groups_draggable">0</attribute>
+                <attribute name="group_create">0</attribute>
+                <attribute name="group_edit">0</attribute>
+                <attribute name="group_delete">0</attribute>
+                <attribute name="archivable">0</attribute>
+                <attribute name="quick_create">0</attribute>
+                <attribute name="create">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='company_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Tablero por etapa: dónde va cada pieza. Taller arrastra la tarjeta para cambiar de
+         etapa (el servidor revisa permisos, candado de captura y custodia). Sin crear ni
+         editar columnas: las etapas se configuran en Folios > Configuración > Etapas. -->
+    <record id="folio_folio_view_kanban_stage" model="ir.ui.view">
+        <field name="name">folio.folio.kanban.stage</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="folio_folio_view_kanban"/>
+        <field name="mode">primary</field>
+        <field name="priority">33</field>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="attributes">
+                <attribute name="default_group_by">stage_id</attribute>
+                <attribute name="groups_draggable">0</attribute>
+                <attribute name="group_create">0</attribute>
+                <attribute name="group_edit">0</attribute>
+                <attribute name="group_delete">0</attribute>
+                <attribute name="archivable">0</attribute>
+                <attribute name="quick_create">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='stage_id'][@widget='badge']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Backlog por taller: una columna por taller (y «Sin taller»). Producción arrastra la
+         pieza a MSS o RFM para asignarla. Orden: exprés, fecha compromiso, antigüedad. -->
+    <record id="folio_folio_view_kanban_backlog" model="ir.ui.view">
+        <field name="name">folio.folio.kanban.backlog</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="folio_folio_view_kanban"/>
+        <field name="mode">primary</field>
+        <field name="priority">34</field>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="attributes">
+                <attribute name="default_group_by">workshop_id</attribute>
+                <attribute name="groups_draggable">0</attribute>
+                <attribute name="group_create">0</attribute>
+                <attribute name="group_edit">0</attribute>
+                <attribute name="group_delete">0</attribute>
+                <attribute name="archivable">0</attribute>
+                <attribute name="quick_create">0</attribute>
+                <attribute name="create">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='workshop_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Catálogo de diseños: fotos grandes para buscar piezas ya diseñadas (ayuda a cotizar).
+         Todas las tarjetas miden lo mismo: etiquetas en un renglón y descripción en 4 (con «…»);
+         completa al abrir el folio. -->
+    <record id="folio_folio_view_kanban_catalog" model="ir.ui.view">
+        <field name="name">folio.folio.kanban.catalog</field>
+        <field name="model">folio.folio</field>
+        <field name="priority">35</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_kanban" create="0" default_order="id desc">
+                <templates>
+                    <t t-name="card" class="p-0 o_folio_catalog_card">
+                        <t t-if="record.cover_image.raw_value">
+                            <field name="cover_image" widget="image"
+                                   options="{'img_class': 'o_folio_catalog_img'}" alt="Foto"/>
+                        </t>
+                        <div t-else="" class="o_folio_catalog_img bg-light d-flex align-items-center justify-content-center text-muted">
+                            <i class="fa fa-camera fa-3x" title="Sin fotos" role="img" aria-label="Sin fotos"/>
+                        </div>
+                        <div class="p-2">
+                            <div class="d-flex align-items-baseline gap-2 text-truncate mb-1">
+                                <span class="fs-3 fw-bold lh-1"><field name="code"/></span>
+                                <field name="piece_type" class="fw-semibold text-truncate"/>
+                            </div>
+                            <field name="card_tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"
+                                   class="o_folio_catalog_tags d-block"/>
+                            <field name="description" class="o_folio_catalog_desc text-muted small mt-1"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Planeación de dos semanas por taller (vista Gantt de Odoo Enterprise). Se arrastra la
+         barra para mover fechas; la lupa de cada celda sirve para planear piezas sin fecha. -->
+    <record id="folio_folio_view_gantt" model="ir.ui.view">
+        <field name="name">folio.folio.gantt</field>
+        <field name="model">folio.folio</field>
+        <field name="arch" type="xml">
+            <gantt string="Planeación"
+                   date_start="planned_date_start" date_stop="planned_date_end"
+                   default_group_by="workshop_id" color="stage_color"
+                   create="0" cell_create="0" plan="1"
+                   scales="week,month" precision="{'week': 'day:full', 'month': 'day:full'}"
+                   decoration-danger="is_express">
+                <field name="is_express"/>
+                <field name="code"/>
+                <field name="stage_id"/>
+                <field name="commitment_date"/>
+            </gantt>
+        </field>
+    </record>
+
+    <record id="folio_folio_view_list" model="ir.ui.view">
+        <field name="name">folio.folio.list</field>
+        <field name="model">folio.folio</field>
+        <field name="arch" type="xml">
+            <list string="Folios" default_order="is_express desc, commitment_date asc, id asc">
+                <field name="is_express" widget="boolean_toggle" readonly="1" string="Exprés"/>
+                <field name="code" class="fw-bold"/>
+                <field name="work_kind" widget="badge" decoration-info="work_kind == 'service'" optional="show"/>
+                <field name="summary"/>
+                <field name="description" optional="hide"/>
+                <field name="stage_id" widget="badge"/>
+                <field name="workshop_id" widget="badge"/>
+                <field name="custody_label" optional="show"/>
+                <field name="commitment_date" widget="remaining_days" optional="show"/>
+                <field name="schedule_state" widget="badge" optional="show"
+                       decoration-danger="schedule_state == 'late'" decoration-warning="schedule_state == 'buffer'"
+                       decoration-success="schedule_state == 'on_time'"/>
+                <field name="planned_date_start" optional="hide"/>
+                <field name="planned_date_end" optional="hide"/>
+                <field name="age_days" optional="show"/>
+                <field name="delivered_date" optional="hide"/>
+                <field name="size_label" optional="hide"/>
+                <field name="stone_label" optional="hide"/>
+                <field name="cut_label" optional="hide"/>
+                <field name="company_id"/>
+                <field name="reentry_count" optional="hide"/>
+                <field name="id" optional="hide" string="ID Odoo"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="folio_folio_view_form" model="ir.ui.view">
+        <field name="name">folio.folio.form</field>
+        <field name="model">folio.folio</field>
+        <field name="arch" type="xml">
+            <form string="Folio">
+                <header>
+                    <field name="needs_transfer" invisible="1"/>
+                    <button name="action_create_transfer" type="object" string="Enviar al taller"
+                            class="btn-primary" icon="fa-truck" groups="corpdiam_folio.group_folio_taller"
+                            invisible="not needs_transfer"/>
+                    <button name="action_register_reentry" type="object" string="Registrar reentrada"
+                            class="btn-secondary" groups="corpdiam_folio.group_folio_taller"
+                            invisible="not id"/>
+                    <field name="in_design_catalog" invisible="1"/>
+                    <button name="action_add_to_catalog" type="object" string="Agregar al catálogo de diseños"
+                            class="btn-secondary" icon="fa-bookmark-o" groups="corpdiam_folio.group_folio_taller"
+                            invisible="not id or in_design_catalog"/>
+                    <button name="action_remove_from_catalog" type="object" string="Quitar del catálogo"
+                            class="btn-secondary" icon="fa-bookmark" groups="corpdiam_folio.group_folio_taller"
+                            invisible="not id or not in_design_catalog"
+                            confirm="La pieza deja de salir en el Catálogo de diseños. ¿Quitarla?"/>
+                    <field name="can_change_stage" invisible="1"/>
+                    <field name="can_edit_description" invisible="1"/>
+                    <field name="stage_id" widget="statusbar" options="{'clickable': '1'}"
+                           readonly="not can_change_stage or not id"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_reentries" type="object" class="oe_stat_button"
+                                icon="fa-undo" invisible="not reentry_count">
+                            <field name="reentry_count" widget="statinfo" string="Reentradas"/>
+                        </button>
+                    </div>
+                    <field name="is_express" invisible="1"/>
+                    <field name="transit_transfer_id" invisible="1"/>
+                    <div class="o_cd_corner" invisible="not is_express"><span class="o_cd_pill o_cd_pill_danger"><i class="fa fa-bolt me-1" title="Exprés"/>Exprés</span></div>
+                    <div class="oe_title">
+                        <label for="code" string="Folio"/>
+                        <h1 class="display-3 fw-bold"><field name="code"/></h1>
+                        <div class="fs-5 fw-bold text-primary" invisible="not set_label">
+                            <i class="fa fa-link me-1" title="Juego"/>Va junto con <field name="set_label" class="d-inline"/>
+                        </div>
+                        <div class="text-muted small">ID Odoo: <field name="id"/></div>
+                    </div>
+                    <div class="o_cd_notice alert alert-info fs-5 py-2" role="status" invisible="not transit_transfer_id">
+                        <i class="fa fa-truck me-2" title="En camino"/><field name="custody_label" class="fw-bold"/>
+                    </div>
+                    <div class="o_cd_notice alert alert-warning fs-5 py-2" role="status" invisible="not needs_transfer">
+                        <i class="fa fa-clock-o me-2" title="Pendiente"/>Pendiente de enviar a
+                        <field name="workshop_id" readonly="1" options="{'no_open': True}" class="fw-bold"/>
+                        · ahora <field name="custody_label"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id"/>
+                            <field name="stage_id" readonly="1" options="{'no_open': True}"/>
+                            <field name="commitment_date" widget="remaining_days"/>
+                            <field name="schedule_state" widget="badge" invisible="not schedule_state"
+                                   decoration-danger="schedule_state == 'late'" decoration-warning="schedule_state == 'buffer'"
+                                   decoration-success="schedule_state == 'on_time'"/>
+                            <field name="is_express" widget="boolean_toggle"/>
+                            <field name="marks_enabled" invisible="1"/>
+                            <label for="mark_semiprecious" string="Marcas" invisible="not marks_enabled"/>
+                            <div class="d-flex flex-wrap gap-3" invisible="not marks_enabled">
+                                <span class="o_folio_mark_check o_folio_mark_semi"><field name="mark_semiprecious" nolabel="1"/> Semipreciosa</span>
+                                <span class="o_folio_mark_check o_folio_mark_ext"><field name="mark_external" nolabel="1"/> Externa</span>
+                                <span class="o_folio_mark_check o_folio_mark_gold"><field name="mark_gold_delivery" nolabel="1"/> Oro a entregar</span>
+                                <span class="o_folio_mark_check o_folio_mark_engr"><field name="mark_engraving" nolabel="1"/> Grabado</span>
+                            </div>
+                        </group>
+                        <group string="Producción">
+                            <field name="workshop_id" widget="selection_badge" options="{'no_open': True}"
+                                   readonly="not can_change_stage or transit_transfer_id"/>
+                            <field name="fabrication_method" widget="selection_badge"
+                                   readonly="not can_change_stage"/>
+                            <field name="custody_label"/>
+                            <label for="planned_date_start" string="Planeado"/>
+                            <div class="o_row">
+                                <field name="planned_date_start" readonly="not can_change_stage"/>
+                                <span>al</span>
+                                <field name="planned_date_end" readonly="not can_change_stage"/>
+                            </div>
+                        </group>
+                    </group>
+                    <label for="description"/>
+                    <field name="description_min" invisible="1"/>
+                    <field name="description" readonly="not can_edit_description" widget="folio_counted_text"
+                           options="{'min_field': 'description_min'}"
+                           placeholder="Describe la pieza: tipo, metal y quilataje, piedras, medidas, acabados..."/>
+                    <group>
+                        <field name="spec_tag_ids" widget="many2many_tags" readonly="1" invisible="not spec_tag_ids"
+                               options="{'color_field': 'color', 'no_open': True}"/>
+                        <field name="auto_tag_ids" widget="many2many_tags" readonly="1"
+                               options="{'color_field': 'color', 'no_open': True}"/>
+                        <field name="manual_tag_ids" widget="many2many_tags"
+                               options="{'color_field': 'color', 'no_create': True, 'no_open': True}"/>
+                    </group>
+                    <separator string="Fotos"/>
+                    <div class="text-muted mb-2">
+                        Fotos de la pieza, referencias y renders. Mínimo 3 para pasar a taller
+                        (ahora: <field name="photo_count" class="fw-bold" nolabel="1"/>).
+                        <strong>Las fotos que subas quedan como registro y no se pueden quitar.</strong>
+                    </div>
+                    <field name="photo_ids" widget="folio_photos" nolabel="1"
+                           class="o_folio_photos o_folio_photos_locked"
+                           options="{'accepted_file_extensions': 'image/*'}"
+                           groups="!corpdiam_folio.group_folio_manager"/>
+                    <field name="photo_ids" widget="folio_photos" nolabel="1"
+                           class="o_folio_photos"
+                           options="{'accepted_file_extensions': 'image/*'}"
+                           groups="corpdiam_folio.group_folio_manager"/>
+                    <notebook>
+                        <page string="Histórico" name="history">
+                            <group>
+                                <group>
+                                    <field name="create_date" string="Asignado el"/>
+                                    <field name="age_days"/>
+                                </group>
+                                <group>
+                                    <field name="date_stage_update"/>
+                                    <field name="delivered_date"/>
+                                    <field name="delivered_label" invisible="not delivered_label"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Reentradas" name="reentries">
+                            <field name="reentry_ids" readonly="1">
+                                <list>
+                                    <field name="full_code"/>
+                                    <field name="kind"/>
+                                    <field name="reason"/>
+                                    <field name="date"/>
+                                    <field name="user_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="folio_folio_view_search" model="ir.ui.view">
+        <field name="name">folio.folio.search</field>
+        <field name="model">folio.folio</field>
+        <field name="arch" type="xml">
+            <search string="Folios">
+                <field name="code" string="Folio o reentrada"
+                       filter_domain="['|', ('code', 'ilike', self), ('reentry_ids.full_code', 'ilike', self)]"/>
+                <field name="description" string="Descripción o estilo"
+                       filter_domain="['|', ('description', 'ilike', self), ('tag_ids.name', 'ilike', self)]"/>
+                <field name="tag_ids" string="Etiqueta"/>
+                <field name="tag_ids" string="Talla" filter_domain="[('tag_ids', 'any', [('category', '=', 'size'), ('name', 'ilike', self)])]"/>
+                <field name="tag_ids" string="Piedra" filter_domain="[('tag_ids', 'any', [('category', '=', 'stone'), ('name', 'ilike', self)])]"/>
+                <field name="tag_ids" string="Corte" filter_domain="[('tag_ids', 'any', [('category', '=', 'cut'), ('name', 'ilike', self)])]"/>
+                <field name="workshop_id"/>
+                <field name="company_id"/>
+                <field name="stage_id"/>
+                <filter name="open" string="En proceso" domain="[('stage_id.is_final', '=', False)]"/>
+                <filter name="history" string="Terminados (histórico)" domain="[('stage_id.is_final', '=', True)]"/>
+                <filter name="on_board" string="En proceso y entregadas recientes" domain="[('on_board', '=', True)]"/>
+                <separator/>
+                <filter name="express" string="Exprés" domain="[('is_express', '=', True)]"/>
+                <filter name="services" string="Servicios" domain="[('work_kind', '=', 'service')]"/>
+                <separator/>
+                <filter name="mark_semiprecious" string="Semipreciosa" domain="[('mark_semiprecious', '=', True)]"/>
+                <filter name="mark_external" string="Pieza externa" domain="[('mark_external', '=', True)]"/>
+                <filter name="mark_gold_delivery" string="Oro a entregar" domain="[('mark_gold_delivery', '=', True)]"/>
+                <filter name="mark_engraving" string="Grabado" domain="[('mark_engraving', '=', True)]"/>
+                <separator/>
+                <filter name="late" string="Compromiso vencido"
+                        domain="[('commitment_date', '&lt;', context_today().strftime('%Y-%m-%d')), ('stage_id.is_final', '=', False)]"/>
+                <filter name="buffer" string="En colchón (pasó la meta interna)" domain="[('schedule_state', '=', 'buffer')]"/>
+                <filter name="due_week" string="Compromiso en 7 días"
+                        domain="[('commitment_date', '&gt;=', context_today().strftime('%Y-%m-%d')), ('commitment_date', '&lt;=', (context_today() + relativedelta(days=7)).strftime('%Y-%m-%d')), ('stage_id.is_final', '=', False)]"/>
+                <separator/>
+                <filter name="no_workshop" string="Sin taller"
+                        domain="[('workshop_id', '=', False), ('stage_id.is_final', '=', False)]"/>
+                <filter name="to_transfer" string="Pendientes de traslado" domain="[('needs_transfer', '=', True)]"/>
+                <filter name="in_transit" string="En camino" domain="[('transit_transfer_id', '!=', False)]"/>
+                <filter name="unplanned" string="Sin planear"
+                        domain="[('planned_date_start', '=', False), ('stage_id.is_final', '=', False)]"/>
+                <separator/>
+                <filter name="with_reentries" string="Con reentradas" domain="[('reentry_ids', '!=', False)]"/>
+                <separator/>
+                <filter name="filter_create_date" string="Fecha de asignación" date="create_date"/>
+                <filter name="filter_delivered_date" string="Fecha de entrega" date="delivered_date"/>
+                <filter name="filter_commitment_date" string="Fecha compromiso" date="commitment_date"/>
+                <group>
+                    <filter name="group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
+                    <filter name="group_stage" string="Etapa" context="{'group_by': 'stage_id'}"/>
+                    <filter name="group_workshop" string="Taller" context="{'group_by': 'workshop_id'}"/>
+                    <filter name="group_schedule" string="¿Va a tiempo?" context="{'group_by': 'schedule_state'}"/>
+                    <filter name="group_method" string="Tipo de fabricación" context="{'group_by': 'fabrication_method'}"/>
+                    <filter name="group_tag" string="Etiqueta" context="{'group_by': 'tag_ids'}"/>
+                    <filter name="group_size" string="Talla" context="{'group_by': 'size_label'}"/>
+                    <filter name="group_stone" string="Piedra" context="{'group_by': 'stone_label'}"/>
+                    <filter name="group_cut" string="Corte" context="{'group_by': 'cut_label'}"/>
+                    <filter name="group_month" string="Mes de asignación" context="{'group_by': 'create_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Catálogo: mismo buscador + panel lateral de etiquetas por categoría (estilo, pieza,
+         metal, quilataje, piedra), para encontrar diseños parecidos al cotizar. -->
+    <record id="folio_folio_view_search_catalog" model="ir.ui.view">
+        <field name="name">folio.folio.search.catalog</field>
+        <field name="model">folio.folio</field>
+        <field name="inherit_id" ref="folio_folio_view_search"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <searchpanel>
+                    <field name="tag_ids" select="multi" groupby="category" icon="fa-tags" string="Etiquetas"/>
+                </searchpanel>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="folio_folio_action" model="ir.actions.act_window">
+        <field name="name">Folios</field>
+        <field name="res_model">folio.folio</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="folio_folio_view_search"/>
+    </record>
+
+    <record id="folio_folio_action_stage" model="ir.actions.act_window">
+        <field name="name">Tablero por etapa</field>
+        <field name="res_model">folio.folio</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('folio_folio_view_kanban_stage')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('folio_folio_view_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('folio_folio_view_form')})]"/>
+        <field name="search_view_id" ref="folio_folio_view_search"/>
+        <field name="context">{'search_default_on_board': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay folios</p>
+            <p>Arrastra una tarjeta a otra columna para cambiar su etapa.</p>
+        </field>
+    </record>
+
+    <!-- Prioridades: qué entregar primero sin abrir folio por folio. Atrasados arriba, luego los que
+         ya pasaron su meta interna (en colchón), luego a tiempo; dentro, exprés primero y por fecha. -->
+    <record id="folio_folio_view_list_priority" model="ir.ui.view">
+        <field name="name">folio.folio.list.priority</field>
+        <field name="model">folio.folio</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <list string="Prioridades" default_order="is_express desc, commitment_date asc, id asc" create="0">
+                <field name="is_express" widget="boolean_toggle" readonly="1" string="Exprés"/>
+                <field name="code" class="fw-bold"/>
+                <field name="piece_type"/>
+                <field name="summary" optional="show"/>
+                <field name="stage_id" widget="badge"/>
+                <field name="workshop_id" widget="badge"/>
+                <field name="planned_date_end" string="Meta interna"/>
+                <field name="commitment_date" widget="remaining_days"/>
+                <field name="schedule_state" widget="badge"
+                       decoration-danger="schedule_state == 'late'" decoration-warning="schedule_state == 'buffer'"
+                       decoration-success="schedule_state == 'on_time'"/>
+                <field name="company_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="folio_folio_action_priority" model="ir.actions.act_window">
+        <field name="name">Prioridades y atrasados</field>
+        <field name="res_model">folio.folio</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('folio_folio_view_list_priority')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('folio_folio_view_form')})]"/>
+        <field name="search_view_id" ref="folio_folio_view_search"/>
+        <field name="domain">[('stage_id.is_final', '=', False)]</field>
+        <field name="context">{'group_by': 'schedule_state'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nada pendiente</p>
+            <p>Aquí salen las piezas en proceso: atrasadas (pasó la fecha compromiso), en colchón
+               (pasó la meta interna, todavía no es atraso) y a tiempo.</p>
+        </field>
+    </record>
+
+    <record id="folio_folio_action_backlog" model="ir.actions.act_window">
+        <field name="name">Backlog por taller</field>
+        <field name="res_model">folio.folio</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('folio_folio_view_kanban_backlog')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('folio_folio_view_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('folio_folio_view_form')})]"/>
+        <field name="search_view_id" ref="folio_folio_view_search"/>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hay piezas pendientes</p>
+            <p>Arrastra una pieza a Mississippi o Reforma para asignarle taller. Para enviarlas,
+               filtra «Pendientes de traslado», selecciónalas en la lista y usa Acciones &gt; Enviar al taller.</p>
+        </field>
+    </record>
+
+    <record id="folio_folio_action_planning" model="ir.actions.act_window">
+        <field name="name">Planeación (2 semanas)</field>
+        <field name="res_model">folio.folio</field>
+        <field name="view_mode">gantt,list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'gantt', 'view_id': ref('folio_folio_view_gantt')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('folio_folio_view_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('folio_folio_view_form')})]"/>
+        <field name="search_view_id" ref="folio_folio_view_search"/>
+        <field name="context">{'search_default_open': 1}</field>
+    </record>
+
+    <record id="folio_folio_server_action_planning" model="ir.actions.server">
+        <field name="name">Planeación (2 semanas)</field>
+        <field name="model_id" ref="model_folio_folio"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_planning()</field>
+    </record>
+
+    <record id="folio_folio_server_action_transfer" model="ir.actions.server">
+        <field name="name">Enviar al taller</field>
+        <field name="model_id" ref="model_folio_folio"/>
+        <field name="binding_model_id" ref="model_folio_folio"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="group_ids" eval="[(4, ref('group_folio_taller'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_create_transfer()</field>
+    </record>
+
+    <record id="folio_folio_action_catalog" model="ir.actions.act_window">
+        <field name="name">Catálogo de diseños</field>
+        <field name="res_model">folio.folio</field>
+        <field name="view_mode">kanban,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('folio_folio_view_kanban_catalog')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('folio_folio_view_form')})]"/>
+        <field name="search_view_id" ref="folio_folio_view_search_catalog"/>
+        <field name="domain">[('catalog_visible', '=', True)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay diseños en el catálogo</p>
+            <p>Taller agrega una pieza desde su folio con «Agregar al catálogo de diseños». Aquí se busca por folio,
+               por palabras de la descripción o por estilo, o con las etiquetas de la izquierda.</p>
+        </field>
+    </record>
+
+    <record id="folio_folio_action_board" model="ir.actions.act_window">
+        <field name="name">Tablero por empresa</field>
+        <field name="res_model">folio.folio</field>
+        <field name="view_mode">kanban,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('folio_folio_view_kanban_board')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('folio_folio_view_form')})]"/>
+        <field name="search_view_id" ref="folio_folio_view_search"/>
+        <field name="context">{'search_default_on_board': 1}</field>
+    </record>
+</odoo>

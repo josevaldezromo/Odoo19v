@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corpdiam_gem_loan_list" model="ir.ui.view">
+        <field name="name">corpdiam.gem.loan.list</field>
+        <field name="model">corpdiam.gem.loan</field>
+        <field name="arch" type="xml">
+            <list string="Préstamos a Clientes" decoration-danger="alert_level == 'danger'" decoration-warning="alert_level == 'warning'" decoration-success="state in ('returned', 'sold')">
+                <field name="name"/>
+                <field name="lot_id"/>
+                <field name="partner_id"/>
+                <field name="salesperson_id"/>
+                <field name="date_out"/>
+                <field name="days_out"/>
+                <field name="certificate_in_vault"/>
+                <field name="certificate_vault_location" optional="show"/>
+                <field name="alert_level" widget="badge" decoration-danger="alert_level == 'danger'" decoration-warning="alert_level == 'warning'" decoration-success="alert_level == 'ok'"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_gem_loan_form" model="ir.ui.view">
+        <field name="name">corpdiam.gem.loan.form</field>
+        <field name="model">corpdiam.gem.loan</field>
+        <field name="arch" type="xml">
+            <form string="Préstamo a Cliente">
+                <header>
+                    <button name="action_mark_out" type="object" string="Validar Salida (Seguridad)" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_return_to_vault" type="object" string="Devuelto a Bóveda" class="oe_highlight" invisible="state != 'out'"/>
+                    <button name="action_convert_to_sale" type="object" string="Convertir a Venta" invisible="state != 'out'"/>
+                    <button name="action_cancel" type="object" string="Cancelar" invisible="state in ('returned', 'sold', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,out,returned,sold"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Pieza y Cliente">
+                            <field name="lot_id"/>
+                            <field name="partner_id"/>
+                            <field name="salesperson_id"/>
+                            <field name="replacement_value_mxn" readonly="1"/>
+                            <field name="sale_order_id" readonly="1" invisible="not sale_order_id"/>
+                        </group>
+                        <group string="Custodia de Certificado y Seguridad">
+                            <field name="certificate_in_vault"/>
+                            <field name="certificate_vault_location"/>
+                            <field name="certificate_released" readonly="1"/>
+                            <field name="security_checked" readonly="1"/>
+                            <field name="security_user_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Tiempos y Alertas">
+                        <group>
+                            <field name="date_requested"/>
+                            <field name="date_out"/>
+                            <field name="date_returned"/>
+                        </group>
+                        <group>
+                            <field name="days_out"/>
+                            <field name="alert_warn_days"/>
+                            <field name="alert_danger_days"/>
+                            <field name="alert_level" widget="badge"/>
+                        </group>
+                    </group>
+                    <group string="Evidencia Fotográfica y Observaciones">
+                        <field name="photo_out" widget="image" class="oe_avatar"/>
+                        <field name="photo_return" widget="image" class="oe_avatar"/>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_gem_loan" model="ir.actions.act_window">
+        <field name="name">Préstamos a Clientes</field>
+        <field name="res_model">corpdiam.gem.loan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

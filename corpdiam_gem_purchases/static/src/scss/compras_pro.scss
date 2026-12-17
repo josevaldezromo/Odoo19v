@@ -1,0 +1,215 @@
+/* ============================================================================
+   COMPRAS CORPDIAM — FLAGSHIP VAULT PRO DESIGN SYSTEM (LIGHT MODE)
+   ============================================================================ */
+.o_gem_vault_root.o_compras_pro {
+    background: linear-gradient(180deg, #f5f6fa 0%, #eef1f7 100%) !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    color: #0f172a;
+}
+
+.o_compras_pro .o_compras_hero {
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 16px;
+    padding: 18px 22px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    margin-bottom: 18px !important;
+}
+.o_compras_pro .o_compras_hero .o_gem_title {
+    font-size: 1.38rem;
+    letter-spacing: -0.025em;
+    color: #0f172a;
+}
+.o_compras_pro .o_compras_hero .o_gem_subtitle {
+    color: #64748b;
+    font-size: 0.82rem;
+    margin-top: 2px;
+}
+
+.o_compras_pro .o_compras_subnav {
+    display: inline-flex;
+    align-items: center;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    padding: 4px;
+    border-radius: 12px;
+    gap: 3px;
+}
+.o_compras_pro .o_compras_subnav .btn {
+    border: none !important;
+    border-radius: 9px !important;
+    font-weight: 600;
+    font-size: 0.78rem;
+    padding: 6px 13px;
+    color: #475569;
+    background: transparent;
+    transition: all 0.16s ease;
+}
+.o_compras_pro .o_compras_subnav .btn:hover {
+    color: #0f172a;
+    background: rgba(255, 255, 255, 0.65);
+}
+.o_compras_pro .o_compras_subnav .btn.btn-primary,
+.o_compras_pro .o_compras_subnav .btn.active {
+    background: #0f172a !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+}
+
+.o_compras_pro .o_compras_kpi_card {
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.07) !important;
+    border-radius: 14px !important;
+    padding: 14px 18px !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.o_compras_pro .o_compras_kpi_card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #6366f1, #8b5cf6);
+    opacity: 0.85;
+}
+.o_compras_pro .col-6:nth-child(2) .o_compras_kpi_card::before {
+    background: linear-gradient(90deg, #f59e0b, #f97316);
+}
+.o_compras_pro .col-6:nth-child(3) .o_compras_kpi_card::before {
+    background: linear-gradient(90deg, #06b6d4, #3b82f6);
+}
+.o_compras_pro .col-6:nth-child(4) .o_compras_kpi_card::before {
+    background: linear-gradient(90deg, #10b981, #059669);
+}
+.o_compras_pro .o_compras_kpi_card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+.o_compras_pro .o_compras_kpi_card .small {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+    color: #64748b !important;
+    margin-bottom: 4px;
+}
+.o_compras_pro .o_compras_kpi_card .fs-4,
+.o_compras_pro .o_compras_kpi_card .fs-5 {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+}
+
+.o_compras_pro .o_gem_filter_card {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.07) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+.o_compras_pro .o_gem_card,
+.o_compras_pro .o_gem_pos_card,
+.o_compras_pro .o_gem_empty_card {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.o_compras_pro .o_gem_card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+    border-color: rgba(99, 102, 241, 0.35) !important;
+}
+.o_compras_pro .o_gem_table_card {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+}
+.o_compras_pro .o_gem_thead th {
+    background: #f8fafc !important;
+    color: #64748b !important;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+    padding: 10px 12px !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+.o_compras_pro table.table td {
+    padding: 9px 12px !important;
+    border-color: #f1f5f9 !important;
+}
+
+.o_compras_pro .o_gem_chip {
+    border-radius: 999px !important;
+    font-weight: 600;
+    font-size: 0.76rem;
+    padding: 5px 12px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    transition: all 0.15s ease;
+}
+.o_compras_pro .o_gem_chip:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+}
+.o_compras_pro .o_gem_chip.active {
+    background: #0f172a !important;
+    border-color: #0f172a !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+}
+.o_compras_pro .form-control,
+.o_compras_pro .form-select {
+    border-radius: 10px;
+    border-color: #e2e8f0;
+    font-size: 0.84rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.o_compras_pro .form-control:focus,
+.o_compras_pro .form-select:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+}
+
+.o_compras_pro .o_gem_backdrop {
+    backdrop-filter: blur(4px);
+    background: rgba(15, 23, 42, 0.42) !important;
+}
+.o_compras_pro .o_gem_modal {
+    border-radius: 16px !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22) !important;
+    overflow: hidden;
+}
+.o_compras_pro .o_gem_modal .card-header {
+    background: #ffffff;
+    border-bottom: 1px solid #f1f5f9;
+    padding: 12px 18px !important;
+}
+.o_compras_pro .o_gem_modal .card-footer {
+    background: #f8fafc;
+    border-top: 1px solid #f1f5f9;
+}
+.o_compras_pro .o_gem_hist_row {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #ffffff;
+    transition: all 0.14s ease;
+}
+.o_compras_pro .o_gem_hist_row:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+.o_compras_pro .o_gem_cart_item {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+    padding: 10px 12px !important;
+}

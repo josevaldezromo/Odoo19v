@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="workshop_mss" model="folio.workshop">
+        <field name="name">Mississippi</field>
+        <field name="code">MSS</field>
+        <field name="sequence">10</field>
+        <field name="color">4</field>
+        <field name="needs_transport" eval="False"/>
+    </record>
+    <record id="workshop_rfm" model="folio.workshop">
+        <field name="name">Reforma</field>
+        <field name="code">RFM</field>
+        <field name="sequence">20</field>
+        <field name="color">2</field>
+        <field name="needs_transport" eval="True"/>
+    </record>
+    <!-- Reforma imprime la resina y el joyero de Mississippi trabaja la pieza. -->
+    <record id="workshop_msr" model="folio.workshop">
+        <field name="name">Mississippi-Reforma</field>
+        <field name="code">MSR</field>
+        <field name="sequence">25</field>
+        <field name="color">5</field>
+        <field name="needs_transport" eval="True"/>
+    </record>
+    <record id="workshop_ext" model="folio.workshop">
+        <field name="name">Proveedor externo</field>
+        <field name="code">EXT</field>
+        <field name="sequence">30</field>
+        <field name="color">8</field>
+        <field name="needs_transport" eval="True"/>
+    </record>
+
+    <record id="seq_folio_transfer" model="ir.sequence">
+        <field name="name">Traslados de folios</field>
+        <field name="code">folio.transfer</field>
+        <field name="prefix">ENV-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

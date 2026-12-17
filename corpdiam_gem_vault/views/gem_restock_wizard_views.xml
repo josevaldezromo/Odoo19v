@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corpdiam_gem_restock_wizard_form" model="ir.ui.view">
+        <field name="name">corpdiam.gem.restock.wizard.form</field>
+        <field name="model">corpdiam.gem.restock.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Solicitar Resurtido vía Compras">
+                <div class="alert alert-info mb-3" role="alert">
+                    <strong>Resurtido 100% por Compras:</strong> Se creará una Solicitud de Compra ligada a esta pieza modelo.
+                    Al recibir la compra en oficina, el nuevo folio único heredará automáticamente su ficha técnica y media
+                    (sin duplicar certificados ni alterar piezas vendidas).
+                </div>
+                <group>
+                    <field name="source_lot_id" readonly="1"/>
+                    <field name="has_certificate" invisible="1"/>
+                    <field name="vendor_id" options="{'no_create': True}"/>
+                    <field name="qty"/>
+                    <field name="price_unit"/>
+                    <field name="note" placeholder="Ej. Pedir misma montadura talla 6 o diamante equivalente..."/>
+                </group>
+                <footer>
+                    <button name="action_create_restock_po" string="Enviar Solicitud a Compras" type="object" class="btn-primary"/>
+                    <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

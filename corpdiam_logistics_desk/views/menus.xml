@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Almacén y entregas: la mesa de Valeria (encargada del material de cada empresa). -->
+    <menuitem id="menu_logistics_root" name="Almacén y entregas" sequence="42"
+              web_icon="corpdiam_logistics_desk,static/description/icon.svg"
+              groups="corpdiam_workshop_quote.group_workshop_material,base.group_system"/>
+
+    <menuitem id="menu_logistics_handoff" name="Piezas de Taller" sequence="1" parent="menu_logistics_root"
+              action="workshop_quote_request_action_handoff"/>
+    <menuitem id="menu_logistics_material" name="Sobres para Taller" sequence="2" parent="menu_logistics_root"
+              action="corpdiam_workshop_quote.workshop_quote_request_action_material"/>
+
+    <menuitem id="menu_logistics_stock" name="Almacén" sequence="10" parent="menu_logistics_root"/>
+    <menuitem id="menu_logistics_receipts" name="Recepciones" sequence="1" parent="menu_logistics_stock"
+              action="stock_picking_action_logistics_receipts"/>
+    <menuitem id="menu_logistics_putaway" name="Pasar a Existencias" sequence="2" parent="menu_logistics_stock"
+              action="action_server_logistics_putaway"/>
+
+    <menuitem id="menu_logistics_melee" name="Melees" sequence="20" parent="menu_logistics_root"/>
+    <menuitem id="menu_logistics_melee_sizes" name="Cajones" sequence="1" parent="menu_logistics_melee"
+              action="logistics_melee_size_action"/>
+    <menuitem id="menu_logistics_melee_intakes" name="Melees recibidos" sequence="2" parent="menu_logistics_melee"
+              action="logistics_melee_intake_action"/>
+
+    <menuitem id="menu_logistics_restock" name="Vendidos y resurtidos" sequence="30" parent="menu_logistics_root"/>
+    <menuitem id="menu_logistics_sold" name="Vendidos" sequence="1" parent="menu_logistics_restock"
+              action="sale_report_action_logistics_sold"/>
+    <menuitem id="menu_logistics_restock_lists" name="Favoritos y resurtido" sequence="2" parent="menu_logistics_restock"
+              action="logistics_restock_list_action"/>
+</odoo>

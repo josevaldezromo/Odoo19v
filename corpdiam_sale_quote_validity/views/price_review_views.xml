@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lista «Precios por revisar»: todas las cotizaciones abiertas de todas las empresas,
+         las vencidas primero. Prioridad alta para no reemplazar las vistas normales de Ventas. -->
+    <record id="sale_order_view_list_price_review" model="ir.ui.view">
+        <field name="name">sale.order.list.price.review</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Precios por revisar" create="0" delete="0" default_order="price_valid_until asc"
+                  decoration-danger="price_expired" decoration-warning="price_expires_soon">
+                <field name="price_expired" column_invisible="1"/>
+                <field name="price_expires_soon" column_invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="price_valid_until" string="Vigencia" widget="remaining_days"/>
+                <field name="name" string="Cotización" class="fw-bold"/>
+                <field name="company_id" string="Empresa"/>
+                <field name="partner_id" string="Cliente"/>
+                <field name="user_id" string="Vendedor" widget="many2one_avatar_user"/>
+                <field name="amount_total" string="Total"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-primary="state == 'sent'"/>
+                <button name="action_open_price_review" type="object" string="Ajustar precios"
+                        icon="fa-diamond" class="btn-primary"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Pantalla sencilla para ajustar precios: solo lo necesario, botones grandes arriba. -->
+    <record id="sale_order_view_form_price_review" model="ir.ui.view">
+        <field name="name">sale.order.form.price.review</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form string="Ajustar precios" create="0" delete="0" duplicate="0">
+                <header>
+                    <field name="state" invisible="1"/>
+                    <field name="price_expired" invisible="1"/>
+                    <field name="price_validity_applies" invisible="1"/>
+                    <button name="action_save_reviewed_price" type="object" icon="fa-check"
+                            string="Guardar precios y dar nueva vigencia" class="btn-primary btn-lg"
+                            invisible="state not in ('draft', 'sent')"
+                            confirm="Se guardan los precios como están en la lista y empieza una vigencia nueva. ¿Continuar?"/>
+                    <button name="action_authorize_expired_price" type="object" icon="fa-unlock"
+                            string="Autorizar precio vencido" class="btn-warning btn-lg"
+                            invisible="not price_expired"
+                            confirm="El cliente compra con el precio vencido, sin cambiarlo. Quedará registrado a tu nombre. ¿Continuar?"/>
+                    <button name="action_renew_quote_price" type="object" icon="fa-refresh"
+                            string="Recalcular con lista de precios" class="btn-secondary"
+                            invisible="state not in ('draft', 'sent')"
+                            confirm="Atención: se reemplazan los precios escritos a mano por los de la lista de precios de Odoo y se quitan los descuentos. ¿Continuar?"/>
+                </header>
+                <div class="alert alert-danger fs-5 mb-0 rounded-0 text-center" role="alert" invisible="not price_expired">
+                    <i class="fa fa-exclamation-triangle me-2" title="Vencida"/>
+                    <strong>Precio vencido</strong> desde el <field name="price_valid_until" readonly="1" class="fw-bold"/>
+                </div>
+                <div class="alert alert-success fs-5 mb-0 rounded-0 text-center" role="status"
+                     invisible="price_expired or not price_validity_applies">
+                    <i class="fa fa-clock-o me-2" title="Vigente"/>
+                    Precio vigente hasta el <field name="price_valid_until" readonly="1" class="fw-bold"/>
+                </div>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" string="Cliente" readonly="1" options="{'no_open': True}"/>
+                            <field name="company_id" string="Empresa" readonly="1" options="{'no_open': True}"/>
+                        </group>
+                        <group>
+                            <field name="user_id" string="Vendedor" readonly="1" widget="many2one_avatar_user"/>
+                            <field name="amount_total" string="Total" readonly="1" class="fs-4 fw-bold"/>
+                        </group>
+                    </group>
+                    <div class="text-muted mb-2">Escribe el precio nuevo en la columna «Precio». Al terminar pulsa el botón verde de arriba.</div>
+                    <field name="order_line" readonly="state not in ('draft', 'sent')">
+                        <list editable="bottom" create="0" delete="0">
+                            <field name="display_type" column_invisible="1"/>
+                            <field name="technical_price_unit" column_invisible="1"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="product_uom_id" column_invisible="1"/>
+                            <field name="tax_ids" column_invisible="1"/>
+                            <field name="product_id" string="Pieza" readonly="1"/>
+                            <field name="name" string="Descripción" readonly="1" widget="text"/>
+                            <field name="product_uom_qty" string="Cant." readonly="1"/>
+                            <field name="price_unit" string="Precio" class="fw-bold fs-5" readonly="display_type"/>
+                            <field name="discount" string="Desc. %" readonly="display_type" optional="show"/>
+                            <field name="price_subtotal" string="Importe" readonly="1"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="sale_order_view_search_price_review" model="ir.ui.view">
+        <field name="name">sale.order.search.price.review</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Precios por revisar">
+                <field name="name" string="Cotización"/>
+                <field name="partner_id" string="Cliente"/>
+                <field name="user_id" string="Vendedor"/>
+                <field name="order_line" string="Pieza" filter_domain="[('order_line.product_id', 'ilike', self)]"/>
+                <filter name="expired" string="Vencidas" domain="[('price_expired', '=', True)]"/>
+                <filter name="soon" string="Vencen en 6 h" domain="[('price_expires_soon', '=', True)]"/>
+                <separator/>
+                <filter name="overridden" string="Precio vencido autorizado" domain="[('price_override_by', '!=', False)]"/>
+                <group>
+                    <filter name="group_company" string="Empresa" context="{'group_by': 'company_id'}"/>
+                    <filter name="group_user" string="Vendedor" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_price_review" model="ir.actions.act_window">
+        <field name="name">Precios por vencer</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('price_validity_applies', '=', True)]</field>
+        <field name="context">{'search_default_expired': 1, 'search_default_soon': 1}</field>
+        <field name="search_view_id" ref="sale_order_view_search_price_review"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('sale_order_view_list_price_review')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('sale_order_view_form_price_review')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hay precios por revisar</p>
+            <p>Aquí aparecen solas las cotizaciones vencidas y las que vencen en las próximas 6 horas.
+               Quita los filtros para ver todas las cotizaciones abiertas.</p>
+        </field>
+    </record>
+
+    <!-- Quién tiene acceso: los administradores agregan o quitan personas. -->
+    <record id="res_groups_view_form_price_people" model="ir.ui.view">
+        <field name="name">res.groups.form.price.people</field>
+        <field name="model">res.groups</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form string="Quién tiene acceso" create="0" delete="0" duplicate="0">
+                <sheet>
+                    <div class="alert alert-info" role="status">
+                        Estas personas (Taller y administradores) ven <strong>Cotizaciones y precios</strong>: las solicitudes de cotización de todas las empresas, ajustan los precios de las
+                        cotizaciones, les dan una vigencia nueva y pueden autorizar un precio vencido.
+                        Para agregar a alguien pulsa «Agregar una línea».
+                    </div>
+                    <h2><field name="name" readonly="1"/></h2>
+                    <field name="user_ids" domain="[('share', '=', False)]" options="{'no_create': True}">
+                        <list>
+                            <field name="name" string="Persona"/>
+                            <field name="login" string="Correo"/>
+                            <field name="company_id" string="Empresa"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_price_people" model="ir.actions.act_window">
+        <field name="name">Quién tiene acceso</field>
+        <field name="res_model">res.groups</field>
+        <field name="view_mode">form</field>
+        <field name="res_id" ref="group_quote_price"/>
+        <field name="view_id" ref="res_groups_view_form_price_people"/>
+    </record>
+
+    <menuitem id="menu_price_root" name="Cotizaciones y precios" sequence="46" groups="group_quote_price"
+              web_icon="corpdiam_sale_quote_validity,static/description/icon.svg"/>
+    <menuitem id="menu_price_review" name="Precios por vencer" parent="menu_price_root" sequence="10"
+              action="action_price_review"/>
+    <menuitem id="menu_price_people" name="Quién tiene acceso" parent="menu_price_root" sequence="20"
+              action="action_price_people" groups="base.group_system"/>
+</odoo>

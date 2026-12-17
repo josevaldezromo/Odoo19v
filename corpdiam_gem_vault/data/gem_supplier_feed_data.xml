@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="ir_cron_corpdiam_supplier_feed_sync" model="ir.cron">
+            <field name="name">CorpDiam: Sincronizar APIs de Proveedores (04:00 AM)</field>
+            <field name="model_id" ref="model_corpdiam_supplier_feed_source"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_sync_active_sources()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active">True</field>
+        </record>
+
+        <record id="feed_source_pldlive" model="corpdiam.supplier.feed.source">
+            <field name="name">PLD Live</field>
+            <field name="code">pldlive</field>
+            <field name="gem_kind">diamond_lab</field>
+            <field name="origin">India</field>
+            <field name="endpoint_url">http://api.pld.live/stockshare/QWEYTR-FGHDSA-BRILXZ-B6468</field>
+            <field name="max_items">500</field>
+            <field name="active">True</field>
+        </record>
+
+        <record id="feed_source_mthila" model="corpdiam.supplier.feed.source">
+            <field name="name">Mthila</field>
+            <field name="code">mthila</field>
+            <field name="gem_kind">diamond_lab</field>
+            <field name="origin">India</field>
+            <field name="endpoint_url">http://brahma.unicron.in:9936/api/v1/getstone/1MY3-H7T5-Q8UI-CORPD</field>
+            <field name="api_token">Corp Diam</field>
+            <field name="max_items">500</field>
+            <field name="active">True</field>
+        </record>
+
+        <record id="feed_source_greenstar" model="corpdiam.supplier.feed.source">
+            <field name="name">GreenStar</field>
+            <field name="code">greenstar</field>
+            <field name="gem_kind">diamond_nat</field>
+            <field name="origin">India</field>
+            <field name="endpoint_url">https://jnp.greenstardiam.com/API/StockSearch</field>
+            <field name="api_token">74cdae90-e1f6-4562-b461-1111f716b4b0</field>
+            <field name="max_items">500</field>
+            <field name="active">True</field>
+        </record>
+
+        <record id="feed_source_sheetal" model="corpdiam.supplier.feed.source">
+            <field name="name">Sheetal</field>
+            <field name="code">sheetal</field>
+            <field name="gem_kind">diamond_nat</field>
+            <field name="origin">India</field>
+            <field name="endpoint_url">https://stock.sheetal.co/api/Stock/FullStock</field>
+            <field name="api_token">5403B235-4E1E-4F22-9EBD-329D190DE872</field>
+            <field name="extra_config_json">{"PartyId": 6292}</field>
+            <field name="max_items">500</field>
+            <field name="active">True</field>
+        </record>
+
+        <record id="feed_source_labgrown" model="corpdiam.supplier.feed.source">
+            <field name="name">LabGrown (LGD USA)</field>
+            <field name="code">labgrown</field>
+            <field name="gem_kind">diamond_lab</field>
+            <field name="origin">USA</field>
+            <field name="endpoint_url">https://lgdusallc.com/developer-api/diamond?type=certified</field>
+            <field name="api_token">11067a58ca7e4ea52db33ddb9166fce7b651d47d12029</field>
+            <field name="extra_config_json">{"max_pages": 3}</field>
+            <field name="max_items">500</field>
+            <field name="active">True</field>
+        </record>
+
+        <record id="feed_source_gemorder" model="corpdiam.supplier.feed.source">
+            <field name="name">GemOrder (Gemas de Color)</field>
+            <field name="code">gemorder</field>
+            <field name="gem_kind">gem</field>
+            <field name="origin">Internacional</field>
+            <field name="endpoint_url">https://gemorder.com/lumen/public/api/feed_colorstone</field>
+            <field name="api_token">c26d02@!0226</field>
+            <field name="extra_config_json">{"username": "corpdiam"}</field>
+            <field name="max_items">500</field>
+            <field name="active">True</field>
+        </record>
+    </data>
+</odoo>

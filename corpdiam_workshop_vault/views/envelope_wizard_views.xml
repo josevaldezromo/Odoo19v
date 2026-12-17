@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_envelope_wizard_view_form_vault" model="ir.ui.view">
+        <field name="name">workshop.envelope.wizard.form.vault</field>
+        <field name="model">workshop.envelope.wizard</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_envelope_wizard_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='line_ids']" position="before">
+                <div class="alert alert-info py-2 mb-2" role="status" invisible="not vault_note">
+                    <i class="fa fa-diamond me-1" title="Catálogo"/><field name="vault_note" readonly="1" class="d-inline"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

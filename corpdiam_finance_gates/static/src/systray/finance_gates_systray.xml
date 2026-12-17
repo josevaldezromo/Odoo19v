@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_finance_gates.FinanceGatesSystray">
+        <div t-if="state.visible" class="o_corpdiam_fg_systray">
+            <Dropdown position="'bottom-end'" state="dropdown" beforeOpen.bind="onBeforeOpen" menuClass="'o_corpdiam_fg_menu'">
+                <button class="btn btn-link nav-link px-2 position-relative" title="Compuertas Financieras pendientes y documentos frenados">
+                    <i class="fa fa-lg fa-shield" role="img" aria-label="Compuertas Financieras"/>
+                    <span t-if="state.count &gt; 0"
+                          class="o_corpdiam_fg_counter badge rounded-pill text-bg-danger">
+                        <t t-esc="state.count"/>
+                    </span>
+                    <span t-elif="state.blockedCount &gt; 0"
+                          class="o_corpdiam_fg_counter badge rounded-pill text-bg-warning">
+                        <t t-esc="state.blockedCount"/>
+                    </span>
+                </button>
+                <t t-set-slot="content">
+                    <div class="o_corpdiam_fg_panel bg-view text-body">
+                        <!-- Flagship Header -->
+                        <div class="o_corpdiam_fg_header border-bottom">
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary" style="width:32px;height:32px;">
+                                        <i class="fa fa-shield"/>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold lh-1" style="font-size:15px;">Compuertas Financieras</div>
+                                        <div class="text-muted" style="font-size:11px;">Validaciones de pago y autorizaciones</div>
+                                    </div>
+                                </div>
+                                <button type="button"
+                                        class="btn btn-sm btn-light border rounded-circle d-flex align-items-center justify-content-center"
+                                        style="width:28px;height:28px;padding:0;"
+                                        title="Actualizar"
+                                        t-on-click.stop="loadData">
+                                    <i t-attf-class="fa fa-refresh text-muted #{state.loading ? 'fa-spin' : ''}" style="font-size:11px;"/>
+                                </button>
+                            </div>
+
+                            <!-- Segmented Tabs -->
+                            <div class="o_corpdiam_fg_segment">
+                                <button type="button"
+                                        t-att-class="state.activeTab === 'approvals' ? 'active' : ''"
+                                        t-on-click.stop="() => this.setTab('approvals')">
+                                    <span>Aprobaciones</span>
+                                    <span t-if="state.count &gt; 0" class="badge rounded-pill text-bg-danger" style="font-size:10px;" t-esc="state.count"/>
+                                </button>
+                                <button type="button"
+                                        t-att-class="state.activeTab === 'blocked' ? 'active' : ''"
+                                        t-on-click.stop="() => this.setTab('blocked')">
+                                    <span>Frenados</span>
+                                    <span t-if="state.blockedCount &gt; 0" class="badge rounded-pill text-bg-warning" style="font-size:10px;" t-esc="state.blockedCount"/>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tab 1: Aprobaciones formales pendientes -->
+                        <t t-if="state.activeTab === 'approvals'">
+                            <div t-if="state.items.length === 0" class="py-5 px-4 text-center text-muted">
+                                <div class="mb-2">
+                                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success" style="width:52px;height:52px;">
+                                        <i class="fa fa-check-circle fa-lg"/>
+                                    </span>
+                                </div>
+                                <div class="fw-bold text-body">Sin pendientes</div>
+                                <div class="small">Todas las aprobaciones financieras están al día.</div>
+                            </div>
+
+                            <div t-else="" class="o_corpdiam_fg_list">
+                                <t t-foreach="state.items" t-as="item" t-key="item.id">
+                                    <div t-attf-class="o_corpdiam_fg_card bg-body stripe-#{item.gate_type}">
+                                        <!-- Top Row: Folio + Gate Badge -->
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                            <a href="#"
+                                               class="badge rounded-pill text-bg-dark font-monospace px-3 py-1 text-decoration-none"
+                                               style="font-size:12px;"
+                                               t-on-click.prevent="() => this.openDocument(item)">
+                                                <t t-esc="item.doc_name"/>
+                                            </a>
+                                            <span t-attf-class="badge rounded-pill px-2 py-1 #{this.badgeClass(item.gate_type)}" style="font-size:11px;" t-esc="item.gate_label"/>
+                                        </div>
+
+                                        <!-- Client / Company / Requester -->
+                                        <div class="fw-bold small text-truncate" t-esc="item.partner_name"/>
+                                        <div class="text-muted mb-2 d-flex flex-wrap align-items-center gap-2" style="font-size:11px;">
+                                            <span><i class="fa fa-building-o me-1"/><t t-esc="item.company_name"/></span>
+                                            <span t-if="item.requester_name">· <i class="fa fa-user-o me-1"/><t t-esc="item.requester_name"/></span>
+                                            <span t-if="item.create_date">· <t t-esc="item.create_date"/></span>
+                                        </div>
+
+                                        <!-- Financial Highlight Pill -->
+                                        <div class="px-2 py-1 rounded-3 bg-body-tertiary small fw-semibold mb-2 d-flex flex-wrap align-items-center justify-content-between gap-1">
+                                            <span t-esc="item.summary_line"/>
+                                            <span t-if="item.journal_name" class="badge rounded-pill text-bg-light border text-dark" style="font-size:10px;" t-esc="item.journal_name"/>
+                                        </div>
+
+                                        <!-- Clean Text Reason (NO raw HTML tags!) -->
+                                        <div t-if="item.reason" class="o_fg_reason text-muted mb-2" t-esc="item.reason"/>
+
+                                        <!-- Comprobante Quick Link (if attached) -->
+                                        <div t-if="item.proof_url" class="mb-2">
+                                            <a t-att-href="item.proof_url" target="_blank" rel="noopener noreferrer"
+                                               class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 w-100 fw-semibold" style="font-size:11.5px;">
+                                                <i class="fa fa-paperclip me-1"/>Ver Comprobante Adjunto
+                                                <t t-if="item.payment_amount &gt; 0"> ($<t t-esc="item.payment_amount.toLocaleString('en-US')"/>)</t>
+                                            </a>
+                                        </div>
+
+                                        <!-- Action Buttons -->
+                                        <div class="d-flex gap-2">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-success rounded-pill flex-fill fw-bold shadow-sm"
+                                                    t-att-disabled="state.busyId === item.id"
+                                                    t-on-click.stop="() => this.onApprove(item)">
+                                                <i class="fa fa-check me-1"/>Aprobar
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger rounded-pill flex-fill fw-semibold"
+                                                    t-att-disabled="state.busyId === item.id"
+                                                    t-on-click.stop="() => this.onRefuse(item)">
+                                                <i class="fa fa-times me-1"/>Rechazar
+                                            </button>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+
+                        <!-- Tab 2: Documentos Frenados -->
+                        <t t-if="state.activeTab === 'blocked'">
+                            <div t-if="state.blockedItems.length === 0" class="py-5 px-4 text-center text-muted">
+                                <div class="mb-2">
+                                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success" style="width:52px;height:52px;">
+                                        <i class="fa fa-unlock fa-lg"/>
+                                    </span>
+                                </div>
+                                <div class="fw-bold text-body">Sin documentos frenados</div>
+                                <div class="small">No hay compras ni entregas bloqueadas actualmente.</div>
+                            </div>
+
+                            <div t-else="" class="o_corpdiam_fg_list">
+                                <t t-foreach="state.blockedItems" t-as="item" t-key="item.key">
+                                    <div class="o_corpdiam_fg_card bg-body stripe-delivery_exception">
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                            <a href="#"
+                                               class="badge rounded-pill text-bg-dark font-monospace px-3 py-1 text-decoration-none"
+                                               style="font-size:12px;"
+                                               t-on-click.prevent="() => this.openDocument(item)">
+                                                <t t-esc="item.doc_name"/>
+                                            </a>
+                                            <span class="badge rounded-pill text-bg-warning px-2 py-1" style="font-size:11px;" t-esc="item.badge"/>
+                                        </div>
+                                        <div class="fw-bold small text-truncate" t-esc="item.partner_name"/>
+                                        <div class="text-muted mb-2" style="font-size:11px;">
+                                            <i class="fa fa-building-o me-1"/><t t-esc="item.company_name"/>
+                                        </div>
+                                        <div class="px-2 py-1 rounded-3 bg-body-tertiary small fw-semibold mb-2" t-esc="item.summary_line"/>
+                                        <div class="d-flex gap-2">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-success rounded-pill flex-fill fw-bold shadow-sm"
+                                                    t-att-disabled="state.busyId === item.key"
+                                                    t-on-click.stop="() => this.onReleaseBlocked(item)">
+                                                <i class="fa fa-unlock me-1"/>
+                                                <t t-if="item.kind === 'delivery'">Liberar Entrega</t>
+                                                <t t-else="">Liberar Compra</t>
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                                                    t-on-click.stop="() => this.openDocument(item)">
+                                                Abrir
+                                            </button>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+
+                        <!-- Footer -->
+                        <div class="o_corpdiam_fg_footer text-center border-top">
+                            <a href="#"
+                               class="small fw-semibold text-decoration-none"
+                               t-on-click.prevent="openAllApprovals">
+                                Ver todas en Aprobaciones <i class="fa fa-arrow-right ms-1"/>
+                            </a>
+                        </div>
+                    </div>
+                </t>
+            </Dropdown>
+        </div>
+    </t>
+</templates>

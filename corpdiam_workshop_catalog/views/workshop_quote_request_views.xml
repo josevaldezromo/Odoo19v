@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_quote_request_form_catalog" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.catalog</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='specs']" position="before">
+                <field name="config_code" nolabel="1" colspan="2" invisible="not config_code"
+                       class="badge text-bg-light font-monospace mb-1"/>
+            </xpath>
+            <xpath expr="//notebook" position="before">
+                <div class="alert alert-warning" role="status" invisible="not rule_notes">
+                    <b><i class="fa fa-exclamation-triangle me-1" title="Revisar"/>Para revisar en Taller (reglas de fabricación)</b>
+                    <field name="rule_notes" nolabel="1" readonly="1"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>
