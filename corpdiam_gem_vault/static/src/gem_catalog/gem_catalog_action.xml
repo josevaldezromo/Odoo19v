@@ -31,9 +31,6 @@
                             Carrito (<t t-esc="selectedCount"/>)
                             <t t-if="selectedCount > 0"> · <t t-esc="fmtMoney(selectedTotal)"/></t>
                         </button>
-                        <button t-if="state.isManager" type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" t-on-click="openNewLot">
-                            <i class="fa fa-plus me-1"/>Nueva Pieza
-                        </button>
                     </div>
                 </div>
 
@@ -124,13 +121,13 @@
                         </div>
                     </div>
     
-                    <div class="col-12">
+                    <div t-if="state.canViewSupplierFeed" class="col-12">
                         <div class="o_gem_bento_tile o_tile_lab p-4 d-flex flex-wrap align-items-center justify-content-between gap-3 cursor-pointer" t-on-click="enterSupplierFeedCategory">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="o_gem_bento_art position-static"><i class="fa fa-globe fa-2x text-primary"/></div>
                                 <div>
-                                    <div class="fs-5 fw-bold lh-sm">Proveedores Externos (APIs en Vivo)</div>
-                                    <div class="small text-muted mt-1">Diamantes Lab, Naturales y Gemas de Color en tiempo real · PLD Live, GreenStar, Sheetal, VDB y GemOrder</div>
+                                    <div class="fs-5 fw-bold lh-sm" t-esc="state.supplierFeedAnonymized ? 'Catálogo Sobre Pedido (CORPDIAM)' : 'Proveedores Externos (APIs en Vivo)'"/>
+                                    <div class="small text-muted mt-1" t-esc="state.supplierFeedAnonymized ? 'Diamantes Lab, Naturales y Gemas de Color disponibles sobre pedido (5–10 días)' : 'Diamantes Lab, Naturales y Gemas de Color en tiempo real · PLD Live, GreenStar, Sheetal, VDB y GemOrder'"/>
                                 </div>
                             </div>
                             <div class="d-flex align-items-center gap-3 ms-auto">
@@ -191,7 +188,7 @@
 
                     <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
                         <div>
-                            <h3 class="m-0 fw-bold">Proveedores Externos</h3>
+                            <h3 class="m-0 fw-bold" t-esc="state.supplierFeedAnonymized ? 'Catálogo Sobre Pedido · CORPDIAM' : 'Proveedores Externos'"/>
                             <div class="small text-muted">Catálogo internacional en tiempo real · Selecciona piezas para solicitar Hold o Cotización a Compras</div>
                         </div>
                         <div class="text-end">
@@ -503,11 +500,6 @@
                             <t t-else="">Carrito (<t t-esc="selectedCount"/>)</t>
                             <t t-if="selectedCount > 0"> · <t t-esc="fmtMoney(selectedTotal)"/></t>
                         </button>
-                        <t t-if="state.isManager">
-                            <button type="button" class="btn btn-primary btn-sm" t-on-click="openNewLot">
-                                <i class="fa fa-plus me-1"/>Nueva Pieza
-                            </button>
-                        </t>
                         <div class="btn-group btn-group-sm">
                             <button type="button"
                                     t-attf-class="btn #{state.viewMode === 'cards' ? 'btn-primary' : 'btn-secondary'}"
@@ -1511,20 +1503,42 @@
                                     t-on-click="createQuotationFromCart">
                                 <i class="fa fa-file-text-o me-1"/>Confirmar Venta
                             </button>
+                            <!-- Extras para Cotización desde Catálogo de Proveedor + Flag Venta Grande -->
+                            <div t-if="!saleOrderId &amp;&amp; selectedCount &gt; 0 &amp;&amp; hasSupplierItemsInCart" class="p-2 rounded border bg-light-subtle small">
+                                <div class="fw-semibold mb-1" style="font-size:11px;">Extras a pedir a Compras (opcional):</div>
+                                <div class="d-flex flex-wrap gap-2 mb-1">
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="font-size:11.5px;cursor:pointer;">
+                                        <input type="checkbox" class="form-check-input mt-0" t-model="state.quoteExtras.video"/> Video
+                                    </label>
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="font-size:11.5px;cursor:pointer;">
+                                        <input type="checkbox" class="form-check-input mt-0" t-model="state.quoteExtras.medidas"/> Medidas
+                                    </label>
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="font-size:11.5px;cursor:pointer;">
+                                        <input type="checkbox" class="form-check-input mt-0" t-model="state.quoteExtras.certificado"/> Certificado / Lab
+                                    </label>
+                                </div>
+                                <label class="form-check-label d-flex align-items-center gap-1 text-warning-emphasis fw-semibold" style="font-size:11.5px;cursor:pointer;">
+                                    <input type="checkbox" class="form-check-input mt-0" t-model="state.cartIsBigSale"/> 💎 Venta Grande (≥ $100,000 MXN)
+                                </label>
+                            </div>
                             <div t-if="!saleOrderId &amp;&amp; selectedCount &gt; 0" class="d-flex gap-2">
                                 <button type="button"
                                         class="btn btn-sm btn-warning fw-semibold flex-fill"
                                         t-att-disabled="state.submitting"
                                         t-on-click="() => this.sendCartToPurchases('hold')">
-                                    <i class="fa fa-clock-o me-1"/>Solicitar Hold
+                                    <i class="fa fa-clock-o me-1"/>Disponibilidad / Hold
                                 </button>
-                                <button type="button"
+                                <button t-if="hasSupplierItemsInCart"
+                                        type="button"
                                         class="btn btn-sm btn-info fw-semibold flex-fill"
                                         t-att-disabled="state.submitting"
-                                        t-on-click="() => this.sendCartToPurchases('quote')">
+                                        t-on-click="() => this.requestQuoteWithConfirm()">
                                     <i class="fa fa-calculator me-1"/>Cotizar Compras
                                 </button>
                             </div>
+                            <button t-if="!saleOrderId" type="button" class="btn btn-sm btn-outline-primary fw-semibold" t-on-click="openManualQuoteModal">
+                                <i class="fa fa-pencil-square-o me-1"/>Cotización Manual (pieza fuera de catálogo)
+                            </button>
                             <button t-if="selectedCount &gt; 0" type="button" class="btn btn-sm btn-outline-secondary" t-on-click="clearCart">
                                 Vaciar paquete
                             </button>
@@ -1896,6 +1910,33 @@
                                         <div t-else="" class="h-100 bg-warning" t-attf-style="width: #{orderPaidPct(ord)}%;"/>
                                     </div>
 
+                                    <!-- Live Anonymized Order Tracking Stepper -->
+                                    <div t-if="ord.tracking" class="px-3 pt-2 pb-1">
+                                        <div class="p-2 px-3 rounded-3" style="border:1px solid rgba(113,75,103,.25);background:rgba(113,75,103,.05);">
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-1">
+                                                <span class="fw-bold text-uppercase" style="font-size:11px;letter-spacing:.05em;">
+                                                    <i class="fa fa-map-marker me-1" style="color:#714B67;"/>Seguimiento del Pedido · <t t-esc="ord.tracking.current_label"/>
+                                                </span>
+                                                <span t-if="ord.tracking.eta_info" class="small text-muted" style="font-size:11px;">
+                                                    <i class="fa fa-calendar me-1"/><t t-esc="ord.tracking.eta_info"/>
+                                                </span>
+                                            </div>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                <t t-foreach="ord.tracking.steps" t-as="stp" t-key="stp.key">
+                                                    <span t-if="stp.status === 'done'" class="badge rounded-pill" style="background:#198754;color:#fff;font-size:10.5px;font-weight:600;">
+                                                        <i class="fa fa-check me-1"/><t t-esc="stp.label"/>
+                                                    </span>
+                                                    <span t-elif="stp.status === 'current'" class="badge rounded-pill" style="background:#714B67;color:#fff;font-size:10.5px;font-weight:700;box-shadow:0 0 0 2px rgba(113,75,103,.25);">
+                                                        ● <t t-esc="stp.label"/>
+                                                    </span>
+                                                    <span t-else="" class="badge rounded-pill text-bg-light border text-muted" style="font-size:10.5px;font-weight:500;opacity:.72;">
+                                                        <t t-esc="stp.label"/>
+                                                    </span>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </div>
+
                                     <!-- Body: Lines + Financial Footer -->
                                     <div class="card-body p-3">
                                         <div class="o_sale_lines_wrap mb-3">
@@ -2062,21 +2103,21 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label small fw-semibold mb-1">Cuenta Bancaria / Caja</label>
-                            <select class="form-select form-select-sm" t-model="state.paymentModal.journal_id">
+                            <select class="form-select form-select-sm" t-model="state.paymentModal.journal_id" t-on-change="onPaymentJournalChange">
                                 <t t-foreach="state.paymentJournals" t-as="j" t-key="j.id">
                                     <option t-att-value="j.id">
                                         <t t-esc="j.name"/>
-                                        <t t-if="j.auto_iva"> (Aplica IVA 16%)</t>
-                                        <t t-else=""> (Sin IVA extra)</t>
+                                        <t t-if="j.auto_iva"> (IVA 16% incluido)</t>
+                                        <t t-else=""> (Sin IVA · descuenta 16%)</t>
                                     </option>
                                 </t>
                             </select>
                             <div t-if="selectedPaymentJournal" class="mt-1">
                                 <span t-if="selectedPaymentJournal.auto_iva" class="badge text-bg-info">
-                                    <i class="fa fa-percent me-1"/>Esta cuenta aplica IVA 16% automático
+                                    <i class="fa fa-percent me-1"/>IVA 16% ya incluido en el PDV final
                                 </span>
                                 <span t-else="" class="badge text-bg-secondary">
-                                    Sin IVA adicional (mantiene regla por origen)
+                                    Sin IVA · IVA 16% descontado (<t t-esc="fmtMoney(state.paymentModal.iva_discount)"/>)
                                 </span>
                             </div>
                         </div>
@@ -2101,7 +2142,7 @@
                             <label class="form-label small fw-semibold mb-1">
                                 <i class="fa fa-shield me-1 text-warning"/>Override Admin de IVA (16%)
                             </label>
-                            <select class="form-select form-select-sm" t-model="state.paymentModal.force_iva_mode">
+                            <select class="form-select form-select-sm" t-model="state.paymentModal.force_iva_mode" t-on-change="onPaymentIvaModeChange">
                                 <option value="auto">Automático (según cuenta / origen)</option>
                                 <option value="yes">Forzar CON IVA 16%</option>
                                 <option value="no">Forzar SIN IVA (0%)</option>
@@ -2109,7 +2150,7 @@
                         </div>
                         <div class="alert alert-info py-2 px-3 small mb-3">
                             <i class="fa fa-info-circle me-1"/>
-                            La factura se creará en <strong>Borrador</strong> (sin asiento contable) y se enviará a validación de Finanzas (Brenda). Al aprobar, se confirmará automáticamente.
+                            La factura se creará en <strong>Borrador</strong> (sin asiento contable) y se enviará a validación de Finanzas. Al aprobar, se confirmará automáticamente.
                         </div>
                         <div class="d-flex justify-content-end gap-2">
                             <button type="button" class="btn btn-sm btn-secondary" t-on-click="closePaymentModal">Cancelar</button>
@@ -2122,14 +2163,372 @@
                 </div>
             </div>
             
+            <!-- ==================== MODAL: COTIZACIÓN MANUAL MULTI-PIEZA (ETAPA 1 + CANDADO) ==================== -->
+            <div t-if="state.manualQuoteModal" class="o_gem_backdrop" t-on-click="closeManualQuoteModal" style="position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:1075;display:flex;align-items:center;justify-content:center;padding:16px;">
+                <div class="card shadow-lg bg-view text-body rounded-4 overflow-hidden" style="max-width:790px;width:96%;max-height:92vh;display:flex;flex-direction:column;" t-on-click.stop="">
+                    <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between flex-shrink-0">
+                        <div class="d-flex align-items-center gap-2">
+                            <strong><i class="fa fa-pencil-square-o text-primary me-2"/>Cotización Manual a Compras</strong>
+                            <span t-if="state.manualQuoteModal.items.length &gt; 0" class="badge text-bg-primary rounded-pill">
+                                <t t-esc="state.manualQuoteModal.items.length"/> pieza(s) agregada(s)
+                            </span>
+                        </div>
+                        <button type="button" class="btn-close" t-on-click="closeManualQuoteModal"/>
+                    </div>
+                    <div class="card-body overflow-auto" style="flex:1 1 auto;min-height:0;">
+                        <div class="p-3 rounded-3 border mb-3" style="background:rgba(139,115,85,.04);">
+                            <div class="small fw-bold text-uppercase text-muted mb-2" style="font-size:11px;letter-spacing:.05em;">
+                                Capturar Pieza (llena los campos y da clic en "Agregar pieza a lista")
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold mb-1">Categoría *</label>
+                                    <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.category">
+                                        <option value="diamond_lab">Diamante Laboratorio</option>
+                                        <option value="diamond_nat">Diamante Natural</option>
+                                        <option value="gem">Gema de Color</option>
+                                        <option value="jewelry">Joyería</option>
+                                        <option value="melee">Melee / Lote</option>
+                                    </select>
+                                </div>
+
+                                <!-- DIAMANTE LAB / NAT -->
+                                <t t-if="['diamond_lab', 'diamond_nat'].includes(state.manualQuoteModal.draft.category)">
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Forma *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.shape">
+                                            <option value="">— Seleccionar —</option>
+                                            <t t-foreach="manualShapeOptions" t-as="sh" t-key="sh">
+                                                <option t-att-value="sh" t-esc="sh"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Quilataje (ct) *</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. 2.50 o 2.00-2.50" t-model="state.manualQuoteModal.draft.carat"/>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-bold mb-1">Color *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.color">
+                                            <option value="">— Color —</option>
+                                            <option value="D">D</option>
+                                            <option value="E">E</option>
+                                            <option value="F">F</option>
+                                            <option value="D-F">D - F</option>
+                                            <option value="G">G</option>
+                                            <option value="H">H</option>
+                                            <option value="Fancy / Color">Fancy / Color</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-bold mb-1">Claridad *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.clarity">
+                                            <option value="">— Claridad —</option>
+                                            <option value="FL/IF">FL / IF</option>
+                                            <option value="VVS1">VVS1</option>
+                                            <option value="VVS2">VVS2</option>
+                                            <option value="VS1">VS1</option>
+                                            <option value="VS2">VS2</option>
+                                            <option value="SI1">SI1</option>
+                                            <option value="VVS-VS">VVS - VS</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-bold mb-1">Certificadora</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.lab">
+                                            <option value="">Sin preferencia</option>
+                                            <option value="IGI">IGI</option>
+                                            <option value="GIA">GIA</option>
+                                            <option value="HRD">HRD</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-bold mb-1"><t t-esc="'Ratio'"/></label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. 1.40" t-model="state.manualQuoteModal.draft.ratio"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Medidas (mm)</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. 10.5 x 7.5 mm" t-model="state.manualQuoteModal.draft.measurements"/>
+                                    </div>
+                                </t>
+
+                                <!-- GEMA DE COLOR -->
+                                <t t-elif="state.manualQuoteModal.draft.category === 'gem'">
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Tipo de Gema *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.gem_type">
+                                            <option value="">— Seleccionar gema —</option>
+                                            <t t-foreach="manualGemTypeOptions" t-as="gtype" t-key="gtype">
+                                                <option t-att-value="gtype" t-esc="gtype"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Naturaleza *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.stone_nature">
+                                            <option value="">— Lab / Natural —</option>
+                                            <option value="Laboratorio">Laboratorio</option>
+                                            <option value="Natural">Natural</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Forma *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.shape">
+                                            <option value="">— Seleccionar —</option>
+                                            <t t-foreach="manualShapeOptions" t-as="sh" t-key="sh">
+                                                <option t-att-value="sh" t-esc="sh"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Quilataje (ct) *</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. 2.50" t-model="state.manualQuoteModal.draft.carat"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Color / Tono</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. Pigeon Blood / Royal Blue" t-model="state.manualQuoteModal.draft.color"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Medidas (mm)</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. 9 x 7 mm" t-model="state.manualQuoteModal.draft.measurements"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1"><t t-esc="'Ratio'"/></label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. 1.35" t-model="state.manualQuoteModal.draft.ratio"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Certificadora</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.lab">
+                                            <option value="">Sin preferencia</option>
+                                            <option value="GIA">GIA</option>
+                                            <option value="IGI">IGI</option>
+                                            <option value="GRS">GRS</option>
+                                            <option value="SSEF">SSEF</option>
+                                        </select>
+                                    </div>
+                                </t>
+
+                                <!-- JOYERÍA -->
+                                <t t-elif="state.manualQuoteModal.draft.category === 'jewelry'">
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Tipo de Pieza *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.jewelry_type">
+                                            <option value="">— Seleccionar —</option>
+                                            <option value="Anillo">Anillo</option>
+                                            <option value="Churumbela">Churumbela</option>
+                                            <option value="Tennis Bracelet">Tennis Bracelet</option>
+                                            <option value="Collar / Cadena">Collar / Cadena</option>
+                                            <option value="Aretes / Studs">Aretes / Studs</option>
+                                            <option value="Dije">Dije</option>
+                                            <option value="Otro">Otro</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Metal *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.metal">
+                                            <option value="">— Metal —</option>
+                                            <option value="Oro Blanco 14k">Oro Blanco 14k</option>
+                                            <option value="Oro Amarillo 14k">Oro Amarillo 14k</option>
+                                            <option value="Oro Rosa 14k">Oro Rosa 14k</option>
+                                            <option value="Oro Blanco 18k">Oro Blanco 18k</option>
+                                            <option value="Oro Amarillo 18k">Oro Amarillo 18k</option>
+                                            <option value="Oro Rosa 18k">Oro Rosa 18k</option>
+                                            <option value="Platino">Platino</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Talla / Largo *</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. Talla 6 / 18 pulgadas" t-model="state.manualQuoteModal.draft.size"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Tipo de Gema</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.gem_type">
+                                            <option value="">— Sin piedra / Seleccionar —</option>
+                                            <t t-foreach="manualGemTypeOptions" t-as="gtype" t-key="gtype">
+                                                <option t-att-value="gtype" t-esc="gtype"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Naturaleza Piedra</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.stone_nature">
+                                            <option value="">— Lab / Natural —</option>
+                                            <option value="Laboratorio">Laboratorio</option>
+                                            <option value="Natural">Natural</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Forma</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.shape">
+                                            <option value="">— Seleccionar forma —</option>
+                                            <t t-foreach="manualShapeOptions" t-as="sh" t-key="sh">
+                                                <option t-att-value="sh" t-esc="sh"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Quilataje Total (ct)</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. 3.00" t-model="state.manualQuoteModal.draft.carat"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Color / Claridad</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. D-F VVS-VS" t-model="state.manualQuoteModal.draft.color"/>
+                                    </div>
+                                </t>
+
+                                <!-- MELEE / LOTE -->
+                                <t t-else="">
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Tipo de Melee *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.melee_kind">
+                                            <option value="Diamantes">Diamantes</option>
+                                            <option value="Gemas">Gemas</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Naturaleza *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.stone_nature">
+                                            <option value="">— Lab / Natural —</option>
+                                            <option value="Laboratorio">Laboratorio</option>
+                                            <option value="Natural">Natural</option>
+                                        </select>
+                                    </div>
+                                    <div t-if="state.manualQuoteModal.draft.melee_kind === 'Gemas'" class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Tipo de Gema *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.gem_type">
+                                            <option value="">— Seleccionar gema —</option>
+                                            <t t-foreach="manualGemTypeOptions" t-as="gtype" t-key="gtype">
+                                                <option t-att-value="gtype" t-esc="gtype"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Forma *</label>
+                                        <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.shape">
+                                            <option value="">— Seleccionar forma —</option>
+                                            <t t-foreach="manualShapeOptions" t-as="sh" t-key="sh">
+                                                <option t-att-value="sh" t-esc="sh"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Medida (mm) *</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. 1.5 mm" t-model="state.manualQuoteModal.draft.measurements"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Cantidad / Peso (ct) *</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. 50 pzas / 1.20ct" t-model="state.manualQuoteModal.draft.carat"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Color</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. D-F / Fancy" t-model="state.manualQuoteModal.draft.color"/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold mb-1">Claridad</label>
+                                        <input type="text" class="form-control form-control-sm" placeholder="Ej. VVS-VS" t-model="state.manualQuoteModal.draft.clarity"/>
+                                    </div>
+                                </t>
+
+                                <!-- COMMON FIELDS -->
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold mb-1">Origen</label>
+                                    <select class="form-select form-select-sm" t-model="state.manualQuoteModal.draft.origin">
+                                        <option value="">Sin preferencia</option>
+                                        <option value="USA">USA</option>
+                                        <option value="India">India</option>
+                                        <option value="Nacional">Nacional</option>
+                                        <option value="Internacional">Internacional</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold mb-1">Presupuesto (USD)</label>
+                                    <input type="number" step="50" class="form-control form-control-sm" placeholder="Ej. 5000" t-model="state.manualQuoteModal.draft.budget_usd"/>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold mb-1">
+                                        Fotografía <t t-if="isManualPhotoRequired"><span class="text-danger">* (Obligatoria)</span></t><t t-else=""><span class="text-muted fw-normal">(Opcional)</span></t>
+                                    </label>
+                                    <input type="file" accept="image/*" class="form-control form-control-sm" t-on-change="onManualQuotePhotoChange"/>
+                                    <div t-if="state.manualQuoteModal.draft.photo_name" class="text-success mt-1" style="font-size:10.5px;">
+                                        <i class="fa fa-check-circle me-1"/><t t-esc="state.manualQuoteModal.draft.photo_name"/>
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label small fw-bold mb-1">Detalle adicional de esta pieza (opcional)</label>
+                                    <input type="text" class="form-control form-control-sm" placeholder="Ej. Sin fluorescencia, broche oculto, urgente para viernes..." t-model="state.manualQuoteModal.draft.item_note"/>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button type="button" class="btn btn-sm btn-dark fw-bold w-100" t-on-click="addManualQuotePiece">
+                                        <i class="fa fa-plus-circle me-1"/>Agregar pieza a lista
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Added Pieces List -->
+                        <div t-if="state.manualQuoteModal.items.length &gt; 0" class="mb-3">
+                            <div class="small fw-bold text-uppercase text-muted mb-2" style="font-size:11px;letter-spacing:.05em;">
+                                Piezas listas para enviar (<t t-esc="state.manualQuoteModal.items.length"/>)
+                            </div>
+                            <div class="d-flex flex-column gap-2">
+                                <t t-foreach="state.manualQuoteModal.items" t-as="mqit" t-key="mqit_index">
+                                    <div class="p-2 rounded-3 border bg-white d-flex align-items-center justify-content-between gap-2">
+                                        <div class="d-flex align-items-center gap-2 overflow-hidden">
+                                            <img t-if="mqit.photo_b64" t-att-src="mqit.photo_b64" style="width:42px;height:42px;object-fit:cover;border-radius:8px;flex-shrink:0;" class="border"/>
+                                            <div class="overflow-hidden">
+                                                <div class="small fw-bold text-truncate" t-esc="mqit.preview_label"/>
+                                                <div class="text-muted" style="font-size:11px;">
+                                                    <t t-if="mqit.budget_usd &gt; 0">Presupuesto: <strong>$<t t-esc="mqit.budget_usd.toLocaleString('en-US')"/> USD</strong></t>
+                                                    <t t-else="">Sin presupuesto definido</t>
+                                                    <t t-if="mqit.item_note"> · <t t-esc="mqit.item_note"/></t>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 flex-shrink-0" title="Quitar pieza" t-on-click="() => this.removeManualQuotePiece(mqit_index)">
+                                            <i class="fa fa-trash"/>
+                                        </button>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Global Note & Big Sale Flag -->
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <label class="form-label small fw-bold mb-1">Nota general para Compras</label>
+                                <input type="text" class="form-control form-control-sm" placeholder="Fecha compromiso o contexto del cliente..." t-model="state.manualQuoteModal.note"/>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-check-label d-flex align-items-center gap-2 small fw-bold text-warning-emphasis" style="cursor:pointer;">
+                                    <input type="checkbox" class="form-check-input mt-0" t-model="state.manualQuoteModal.is_big_sale"/>
+                                    💎 Marcar como Venta Grande (≥ $100,000 MXN / $5,000 USD — prioridad Compras)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer py-2 px-3 d-flex justify-content-between align-items-center gap-2 flex-shrink-0">
+                        <span class="small text-muted">
+                            <t t-if="state.manualQuoteModal.items.length === 0">Agrega al menos 1 pieza arriba para enviar</t>
+                            <t t-else="">Total piezas: <strong t-esc="state.manualQuoteModal.items.length"/></t>
+                        </span>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="closeManualQuoteModal">Cancelar</button>
+                            <button type="button" class="btn btn-sm btn-primary fw-bold" t-att-disabled="state.submitting" t-on-click="submitManualQuoteWithConfirm">
+                                <i class="fa fa-paper-plane me-1"/>Verificar y Enviar a Compras
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- ==================== LIGHTBOX: FOTO HD / VIDEO 360° / CERTIFICADO ==================== -->
             <div t-if="state.feedMediaModal"
                  class="o_gem_backdrop"
                  t-on-click="closeFeedMediaModal"
                  style="position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:1070;display:flex;align-items:center;justify-content:center;padding:16px;">
-                <div class="card shadow-lg bg-view text-body rounded-4 overflow-hidden" style="max-width:960px;width:96%;max-height:92vh;display:flex;flex-direction:column;" t-on-click.stop="">
+                <div class="card shadow-lg bg-view text-body rounded-4 overflow-hidden" style="max-width:960px;width:96%;max-height:90vh;display:flex;flex-direction:column;" t-on-click.stop="">
                     <!-- Header -->
-                    <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2 flex-shrink-0">
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             <span t-attf-class="badge rounded-pill #{feedProviderBadge(state.feedMediaModal.item.source_code)}" t-esc="state.feedMediaModal.item.supplier_name"/>
                             <strong class="fs-6">
@@ -2163,7 +2562,7 @@
                     </div>
 
                     <!-- Media Stage -->
-                    <div class="card-body p-0 position-relative d-flex align-items-center justify-content-center overflow-auto" style="min-height: 440px; max-height: 68vh; background: #0f172a;">
+                    <div class="card-body p-0 position-relative d-flex align-items-center justify-content-center overflow-auto" style="flex: 1 1 auto; min-height: 220px; max-height: calc(90vh - 130px); background: #0f172a;">
                         <!-- Smooth Loading Overlay while external 360° server streams -->
                         <div t-if="state.feedMediaModal.mediaLoading"
                              class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white"
@@ -2178,7 +2577,7 @@
                             <img t-if="state.feedMediaModal.item.photo_url"
                                  t-att-src="state.feedMediaModal.item.photo_url"
                                  t-att-alt="state.feedMediaModal.item.shape"
-                                 style="max-width:100%;max-height:66vh;object-fit:contain;background:#ffffff;border-radius:8px;"/>
+                                 style="max-width:100%;max-height:calc(90vh - 150px);object-fit:contain;background:#ffffff;border-radius:8px;"/>
                             <div t-else="" class="text-center text-white-50 p-5">
                                 <i class="fa fa-diamond fa-4x mb-2 opacity-50"/>
                                 <div>Sin fotografía disponible para esta pieza.</div>
@@ -2194,12 +2593,12 @@
                                    t-on-canplay="onLightboxMediaLoaded"
                                    t-on-loadeddata="onLightboxMediaLoaded"
                                    t-on-error="onLightboxMediaLoaded"
-                                   style="width:100%;max-height:66vh;background:#000;"/>
+                                   style="width:100%;max-height:calc(90vh - 150px);background:#000;"/>
                             <iframe t-elif="state.feedMediaModal.item.video_url"
                                     t-att-src="state.feedMediaModal.item.video_url"
                                     allow="autoplay; fullscreen"
                                     t-on-load="onLightboxMediaLoaded"
-                                    style="width:100%;height:64vh;border:0;background:#ffffff;"/>
+                                    style="width:100%;height:calc(90vh - 150px);border:0;background:#ffffff;"/>
                             <div t-else="" class="text-center text-white-50 p-5">Sin video disponible.</div>
                         </t>
 
@@ -2209,7 +2608,7 @@
                                  t-att-src="state.feedMediaModal.item.cert_url"
                                  t-on-load="onLightboxMediaLoaded"
                                  t-on-error="onLightboxMediaLoaded"
-                                 style="max-width:100%;max-height:66vh;object-fit:contain;background:#ffffff;"/>
+                                 style="max-width:100%;max-height:calc(90vh - 150px);object-fit:contain;background:#ffffff;"/>
                             <div t-elif="isIframeBlockedCertUrl(state.feedMediaModal.item.cert_url)"
                                  class="text-center text-white p-5">
                                 <div class="mb-3">
@@ -2219,7 +2618,7 @@
                                 </div>
                                 <h5 class="fw-bold mb-1">Certificado Oficial <t t-esc="state.feedMediaModal.item.lab || 'Laboratorio'"/></h5>
                                 <div t-if="state.feedMediaModal.item.cert_number" class="font-monospace fs-5 text-info mb-2" t-esc="state.feedMediaModal.item.cert_number"/>
-                                <div class="small text-white-50 mb-4" style="max-width:420px;margin:0 auto;">
+                                <div class="small mb-4" style="max-width:420px;margin:0 auto;color:rgba(241,245,249,0.85);">
                                     Por política de seguridad del laboratorio (IGI / GIA), el certificado oficial se abre en su portal directo.
                                 </div>
                                 <a t-att-href="state.feedMediaModal.item.cert_url" target="_blank" rel="noopener noreferrer"
@@ -2230,13 +2629,13 @@
                             <iframe t-elif="state.feedMediaModal.item.cert_url"
                                     t-att-src="state.feedMediaModal.item.cert_url"
                                     t-on-load="onLightboxMediaLoaded"
-                                    style="width:100%;height:64vh;border:0;background:#ffffff;"/>
+                                    style="width:100%;height:calc(90vh - 150px);border:0;background:#ffffff;"/>
                             <div t-else="" class="text-center text-white-50 p-5">Sin certificado enlazado.</div>
                         </t>
                     </div>
 
                     <!-- Footer with Specs, External Link Fallback & Add to Cart -->
-                    <div class="card-footer py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="card-footer py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2 flex-shrink-0">
                         <div class="d-flex flex-wrap align-items-center gap-2 small">
                             <span t-if="state.feedMediaModal.isCatalogLot" class="fw-bold fs-6 text-primary" t-esc="fmtSalePrice(state.feedMediaModal.item.price_mxn_display)"/>
                             <span t-else="" class="fw-bold fs-6 text-primary" t-esc="fmtUsd(state.feedMediaModal.item.price_usd)"/>

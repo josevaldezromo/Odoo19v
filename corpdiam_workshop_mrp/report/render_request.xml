@@ -44,11 +44,13 @@
                         <p t-if="not v['stones'] and not v['company_material']">—</p>
                         <p t-if="v['stone_types']"><b>Tipo de piedras:</b> <t t-out="v['stone_types']"/></p>
                         <table t-if="v['measures']" class="table table-sm" style="width: 100%;">
-                            <thead><tr><th>Medidas</th><th>Forma</th><th>Q (mm)</th><th>F (mm)</th></tr></thead>
+                            <thead><tr><th>Piedra</th><th>Forma</th><th>Q (mm)</th><th>F (mm)</th><th>Medidas</th><th>Inclusiones</th></tr></thead>
                             <tbody>
                                 <tr t-foreach="v['measures']" t-as="m">
                                     <td t-out="m.name"/><td t-out="m.shape or ''"/>
                                     <td t-out="'%.2f' % m.q_mm if m.q_mm else ''"/><td t-out="'%.2f' % m.f_mm if m.f_mm else ''"/>
+                                    <td t-out="m.measurements or ''"/>
+                                    <td><a t-if="m.cert_url" t-att-href="m.cert_url">Ver certificado</a></td>
                                 </tr>
                             </tbody>
                         </table>

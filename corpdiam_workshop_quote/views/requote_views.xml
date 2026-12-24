@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- «↻ Recotizar» (minuta con la Dra., 18-dic): pedir otra vez a Taller una pieza ya cotizada. -->
+    <record id="workshop_requote_wizard_view_form" model="ir.ui.view">
+        <field name="name">workshop.requote.wizard.form</field>
+        <field name="model">workshop.requote.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Recotizar con Taller">
+                <field name="order_id" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <field name="base_currency_id" invisible="1"/>
+                <div class="text-muted mb-2">
+                    Elige una cotización anterior (se haya vendido o no). Se pide de nuevo a Taller con la misma
+                    pieza, opciones, descripción y fotos; el precio cambia con el oro de hoy.
+                </div>
+                <label for="base_request_id" class="fs-5 fw-bold"/>
+                <field name="base_request_id" class="fs-4" options="{'no_create': True, 'no_open': True}" context="{'requote_label': True}"
+                       placeholder="Número (DIDIAMANT-85), venta o pieza…"/>
+                <div class="d-flex gap-3 mt-3" invisible="not base_request_id">
+                    <field name="base_image" widget="image" options="{'size': [120, 120]}" invisible="not base_image"/>
+                    <div class="flex-grow-1">
+                        <div class="fs-5 fw-bold"><field name="base_product" readonly="1" options="{'no_open': True}"/></div>
+                        <div class="text-muted">
+                            <field name="base_status" widget="badge" readonly="1"/>
+                            <span invisible="not base_date"> · cotizada el <field name="base_date" readonly="1" widget="date"/></span>
+                            <span invisible="not base_price" groups="base.group_user,!corpdiam_workshop_quote.group_workshop_hide_costs"> · entonces <field name="base_price" readonly="1"
+                                  options="{'currency_field': 'base_currency_id'}"/></span>
+                        </div>
+                        <field name="base_specs" readonly="1" class="small d-block mt-1"/>
+                        <field name="base_notes" readonly="1" class="d-block mt-1"/>
+                    </div>
+                </div>
+                <div invisible="not base_request_id" class="mt-3">
+                    <label for="changes" class="fw-bold"/>
+                    <field name="changes" placeholder="Opcional. Por ejemplo: ahora en oro rosa, talla 6."/>
+                </div>
+                <footer>
+                    <button name="action_requote" type="object" string="Pedir recotización a Taller"
+                            class="btn-primary" icon="fa-refresh" invisible="not base_request_id"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Cotización (Ventas): junto a «+ Fabricación» -->
+    <record id="sale_order_view_form_requote" model="ir.ui.view">
+        <field name="name">sale.order.form.requote</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.view_order_form_workshop_quote"/>
+        <field name="arch" type="xml">
+            <button name="action_add_service" position="after">
+                <button name="action_open_requote" type="object" icon="fa-refresh"
+                        string="↻ Recotizar" class="btn btn-secondary"
+                        title="Pedir otra vez a Taller una pieza que ya se cotizó (aunque no se haya vendido)"/>
+            </button>
+        </field>
+    </record>
+
+    <!-- Mi pieza (vendedora) -->
+    <record id="workshop_quote_request_view_form_seller_requote" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.seller.requote</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_form_seller"/>
+        <field name="arch" type="xml">
+            <button name="action_open_sale_order" position="after">
+                <button name="action_open_requote" type="object" icon="fa-refresh" string="Recotizar"
+                        class="btn-secondary" invisible="state == 'draft'"/>
+            </button>
+        </field>
+    </record>
+
+    <!-- Solicitud (Taller): aviso de recotización y «Usar la cotización anterior» -->
+    <record id="workshop_quote_request_view_form_requote" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.requote</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <field name="base_request_id" invisible="1"/>
+                <div class="o_cd_notice alert alert-info mb-0 rounded-0 d-flex justify-content-center align-items-center gap-3 flex-wrap"
+                     role="status" invisible="not base_request_id">
+                    <span><i class="fa fa-refresh me-2" title="Recotización"/>Recotización de
+                        <field name="base_quote_label" readonly="1" class="fw-bold"/></span>
+                    <button name="action_open_base_request" type="object" string="Ver la anterior"
+                            class="btn btn-sm btn-secondary"/>
+                    <button name="action_copy_base_price" type="object" string="Usar la cotización anterior"
+                            class="btn btn-sm btn-primary" icon="fa-copy"
+                            invisible="not can_price or state not in ('requested', 'quoted')"
+                            confirm="Se copian los gramos, renglones y utilidad de la cotización anterior; el oro queda al precio de hoy. ¿Continuar?"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_workshop_requests" name="Solicitudes" sequence="5"
-              parent="corpdiam_sale_quote_validity.menu_price_root" action="workshop_quote_request_action"/>
+    <menuitem id="menu_workshop_quotes" name="Cotizaciones" sequence="1"
+              parent="corpdiam_sale_quote_validity.menu_price_root" action="workshop_quote_request_action_quotes"/>
+    <menuitem id="menu_workshop_requests" name="Piezas en Taller" sequence="5"
+              parent="corpdiam_sale_quote_validity.menu_price_root" action="workshop_quote_request_action_pieces"/>
     <menuitem id="menu_workshop_catalog" name="Catálogo de diseños" sequence="15"
               parent="corpdiam_sale_quote_validity.menu_price_root" action="corpdiam_folio.folio_folio_action_catalog"/>
     <menuitem id="menu_workshop_products" name="Fabricaciones y servicios" sequence="25"
               parent="corpdiam_sale_quote_validity.menu_price_root" action="product_template_action_workshop"
               groups="base.group_system"/>
+    <menuitem id="menu_workshop_engraving_fonts" name="Tipografías de grabado" sequence="30"
+              parent="corpdiam_sale_quote_validity.menu_price_root" action="workshop_engraving_font_action"/>
     <menuitem id="menu_seller_workshop_requests" name="Mis piezas" sequence="2"
               parent="sale.sale_order_menu" action="workshop_quote_request_action_my_pieces"/>
 </odoo>

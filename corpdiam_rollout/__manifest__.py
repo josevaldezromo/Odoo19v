@@ -1,6 +1,6 @@
 {
     'name': 'Corpdiam · Ajustes por empresa y usuaria',
-    'version': '19.0.1.5.0',
+    'version': '19.0.1.9.0',
     'category': 'Administration',
     'summary': 'Un solo lugar para encender cada función de Corpdiam por empresa: Apagado, Piloto (solo las '
                'personas elegidas) o Todas',

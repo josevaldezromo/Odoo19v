@@ -24,11 +24,15 @@ class TestSidePreview(TransactionCase):
         settings.execute()
         info = self.user.with_user(self.user)._side_preview_session_info()
         self.assertTrue(info['enabled'])
+        self.assertIn(self.user.company_id.id, info['company_ids'])
         self.assertEqual(info['action_ids'], self.action.ids)
         self.assertEqual(self.env['res.config.settings'].create({}).side_preview_action_ids, self.action)
         # Apagada en la empresa: nadie la ve, aunque la tenga encendida.
         self.user.company_id.side_preview_enabled = False
-        self.assertFalse(self.user.with_user(self.user)._side_preview_session_info()['enabled'])
+        info = self.user.with_user(self.user)._side_preview_session_info()
+        self.assertFalse(info['enabled'])
+        self.assertNotIn(self.user.company_id.id, info['company_ids'], 'el navegador ve la empresa apagada')
+        self.assertTrue(info['user_on'])
 
     def test_all_screens_with_exceptions_and_everyone(self):
         other = self.env['ir.actions.act_window'].create({'name': 'Otra prueba', 'res_model': 'res.partner'})

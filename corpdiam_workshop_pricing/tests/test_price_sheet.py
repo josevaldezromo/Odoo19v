@@ -1,4 +1,7 @@
 # Desarrollado por Carolina Ruiz (Corpdiam).
+from datetime import timedelta
+
+from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
@@ -105,8 +108,82 @@ class TestPriceSheet(TransactionCase):
         html = self.env['ir.actions.report']._render_qweb_html(
             'corpdiam_workshop_pricing.action_report_workshop_quote_sheet', request.ids)[0].decode()
         self.assertIn('Precio por pieza', html)
-        self.assertIn('POLÍTICAS DE COTIZACIÓN', html)
+        self.assertIn('Políticas de cotización', html)
         self.assertNotIn('UTILIDAD', html)
+        self.assertNotIn('Utilidad', html)
+        self.assertNotIn('Mano de obra', html)
+
+    def test_whatsapp_link(self):
+        request = self._request('Argolla de diseño oro blanco 14K')
+        request.with_user(self.pricer).write({'gold_weight': 4.1, 'profit_fixed': 1800})
+        action = request.with_user(self.pricer).action_send_whatsapp()
+        self.assertTrue(action['url'].startswith('https://api.whatsapp.com/send?text='))
+        self.assertTrue(request.share_token and len(request.share_token) >= 40)
+        self.assertIn(request.share_token, action['url'])
+        self.assertIn('/cotizacion-taller/%s/' % request.id, request._share_url())
+        token = request.share_token
+        request.with_user(self.pricer).action_send_whatsapp()
+        self.assertEqual(request.share_token, token, 'la liga no cambia al volver a enviarla')
+        with self.assertRaises(UserError):
+            request.with_user(self.seller).action_send_whatsapp()
+
+    def test_external_client_quote(self):
+        """Taller cotiza directo a Lorenza: sin fotos, su número de Taller, el precio es el precio al cliente."""
+        self.taller.write({'workshop_external_quote_enabled': True, 'workshop_quote_number_enabled': True,
+                           'workshop_quote_prefix': 'TALLER'})
+        self.pricer.company_ids |= self.taller
+        lorenza = self.env['res.partner'].create({'name': 'Lorenza mayorista'})
+        tmpl = self.env['product.template'].create({'name': 'Fabricación de Argolla externa', 'sale_ok': True,
+                                                    'workshop_kind': 'fabrication'})
+        start = self.env['workshop.external.quote'].with_user(self.pricer).create({'partner_id': lorenza.id})
+        action = start.action_next()
+        order = self.env['sale.order'].browse(action['context']['default_order_id'])
+        self.assertEqual((order.company_id, order.partner_id), (self.taller, lorenza))
+        wizard = self.env['workshop.fabrication.wizard'].with_user(self.pricer).with_context(
+            action['context']).create({'order_id': order.id, 'kind': 'fabrication', 'product_tmpl_id': tmpl.id,
+                                       'notes': 'Argolla 4 mm oro amarillo, como la foto del WhatsApp'})
+        self.assertEqual(wizard.photos_needed, 0, 'Taller no necesita 3 fotos para un cliente externo')
+        self.assertTrue(wizard.capture_ok, 'ni el mínimo de descripción')
+        opened = wizard.action_add()
+        request = self.env['workshop.quote.request'].browse(opened['res_id'])
+        self.assertEqual((request.entry_type, request.state), ('external', 'requested'))
+        self.assertTrue(request.quote_number.startswith('TALLER-'))
+        self.assertEqual(request.client_partner_id, lorenza)
+        request.with_user(self.pricer).write({'gold_weight': 4.1, 'profit_fixed': 1800})
+        request.with_user(self.pricer).action_send_price()
+        self.assertEqual(request.state, 'quoted')
+        self.assertAlmostEqual(request.sale_line_id.price_unit, request.workshop_price,
+                               msg='el precio de Taller es el precio al cliente')
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'corpdiam_workshop_pricing.action_report_workshop_quote_sheet', request.ids)[0].decode()
+        self.assertIn('Lorenza mayorista', html)
+        self.assertIn('Cotizó', html)
+        self.assertTrue(request.with_user(self.pricer).action_send_whatsapp()['url'])
+        # Lorenza aceptó: Taller confirma su venta y la pieza sigue el flujo normal, sin revisión de material.
+        self.taller.folio_prefix = self.taller.folio_prefix or 'TX'
+        with self.assertRaises(UserError):
+            request.with_user(self.seller).action_external_confirm()
+        request.with_user(self.pricer).action_external_confirm()
+        self.assertEqual((order.state, request.state), ('sale', 'won'))
+        folio = request.folio_id
+        self.assertEqual((folio.company_id, folio.entry_type), (self.taller, 'external'))
+        self.assertFalse(folio._get_capture_missing(), 'sin fotos ni descripción mínima')
+        today = fields.Date.context_today(request)
+        self.env['workshop.accept.wizard'].with_user(self.pricer).create({
+            'request_id': request.id, 'workshop_id': self.env.ref('corpdiam_folio.workshop_mss').id,
+            'commitment_date': today + timedelta(days=20), 'planned_date_start': today}).action_accept()
+        self.assertEqual(request.state, 'accepted')
+        self.assertFalse(request.workshop_order_id, 'la venta ya es de Taller: no hay venta entre empresas')
+        body = request._workshop_close_body_no_order(folio, '$ 1.00')
+        self.assertIn('Lorenza mayorista', body)
+        self.assertNotIn('compra', body)
+        # La vendedora no usa el cotizador; apagado en Ajustes, tampoco Taller.
+        with self.assertRaises(UserError):
+            self.env['workshop.external.quote'].with_user(self.seller).create(
+                {'partner_id': lorenza.id}).action_next()
+        self.taller.workshop_external_quote_enabled = False
+        with self.assertRaises(UserError):
+            start.action_next()
 
     def test_pdf_renders_for_workshop_user(self):
         """Taller imprime la cotización de una venta de otra empresa (a la que no pertenece)."""
@@ -115,4 +192,69 @@ class TestPriceSheet(TransactionCase):
         self.env.invalidate_all()
         html = self.env['ir.actions.report'].with_user(self.pricer)._render_qweb_html(
             'corpdiam_workshop_pricing.action_report_workshop_quote_sheet', request.ids)[0].decode()
-        self.assertIn('EMPRESA A COTIZAR Didi hoja', html)
+        self.assertIn('Didi hoja', html, 'el nombre y logo de la empresa de la venta')
+
+    def test_waste_is_locked_and_calculation_shown(self):
+        """Minuta con la Dra. (18-dic): merma 10 % con candado (solo ella), la cuenta a la vista y el oro
+        guardado en cada cotización (si cambia, las pasadas no se mueven)."""
+        request = self._request('Argolla oro amarillo 14K')
+        sheet = request.with_user(self.pricer)
+        self.assertFalse(sheet.can_edit_waste)
+        with self.assertRaisesRegex(UserError, 'merma'):
+            sheet.write({'gold_waste_percent': 5})
+        sheet.write({'gold_waste_percent': 10, 'gold_weight': 4.1})  # mismo valor: no estorba
+        self.assertIn('4.100 g + 10 % de merma (0.410 g) = 4.510 g ×', request.gold_calc_text)
+        self.assertIn('1,760.00', request.gold_calc_text)
+        self.assertIn('7,937.60', request.gold_calc_text)
+
+        self.pricer.group_ids |= self.env.ref('corpdiam_workshop_pricing.group_waste_edit')
+        self.assertTrue(request.with_user(self.pricer).can_edit_waste)
+        request.with_user(self.pricer).write({'gold_waste_percent': 8})
+        self.assertAlmostEqual(request.gold_waste_qty, 0.328, places=3)
+
+        # El oro de cada cotización se queda: otra cotización con otro precio no la cambia.
+        before = request.gold_amount
+        self._request('Otra argolla').with_user(self.pricer).gold_price = 2000
+        self.assertEqual(request.gold_price, 1760)
+        self.assertEqual(request.gold_amount, before)
+
+    def test_legends(self):
+        """Leyendas editables: incluye / no incluye montado, piedra, cadena y un renglón libre."""
+        request = self._request('Solitario oro amarillo')
+        self.assertEqual(request.legend_line_ids.mapped('name'), ['Montado', 'Piedra', 'Cadena'])
+        self.assertFalse(request.legend_text, 'sin marcar no se dice nada')
+        rows = {l.name: l for l in request.legend_line_ids}
+        with self.assertRaises(UserError):
+            rows['Montado'].with_user(self.seller).choice = 'no'
+        request.with_user(self.pricer).write({
+            'legend_line_ids': [(1, rows['Montado'].id, {'choice': 'no'}), (1, rows['Piedra'].id, {'choice': 'yes'}),
+                                (1, rows['Cadena'].id, {'choice': 'yes'})],
+            'legend_extra': 'Incluye estuche.'})
+        self.assertEqual(request.legend_text, 'Incluye piedra y cadena.\nNo incluye montado.\nIncluye estuche.')
+        self.assertIn('No incluye montado', request._price_notice_extra())
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'corpdiam_workshop_pricing.report_workshop_quote_sheet', request.ids)[0].decode()
+        self.assertIn('No incluye montado', html)
+        request.state = 'won'
+        with self.assertRaises(UserError):
+            request.with_user(self.pricer).legend_extra = 'otra cosa'
+
+    def test_requote_copies_the_sheet_with_todays_gold(self):
+        old = self._request('Argolla oro blanco 14K')
+        rows = {l.name: l for l in old.legend_line_ids}
+        old.with_user(self.pricer).write({
+            'gold_weight': 4.1, 'profit_fixed': 1800,
+            'price_line_ids': [(1, self._line(old, 'concept_labor').id, {'amount': 1500}),
+                               (1, self._line(old, 'concept_melee').id, {'quantity': 42})],
+            'legend_line_ids': [(1, rows['Montado'].id, {'choice': 'no'})]})
+        old.with_context(workshop_copy_base=True).sudo().gold_waste_percent = 12
+        new = self._request('Argolla oro blanco 14K')
+        new.sudo().base_request_id = old
+        new.with_user(self.pricer).gold_price = 1900  # el oro de hoy
+        new.with_user(self.pricer).action_copy_base_price()
+        self.assertEqual((new.gold_weight, new.gold_waste_percent, new.profit_fixed), (4.1, 12, 1800))
+        self.assertEqual(new.gold_price, 1900, 'el oro no se copia: queda el de hoy')
+        self.assertEqual(self._line(new, 'concept_labor').amount, 1500)
+        self.assertAlmostEqual(self._line(new, 'concept_melee').amount, 1260, places=2)
+        self.assertIn('No incluye montado', new.legend_text)
+        self.assertGreater(new.workshop_price, old.workshop_price)

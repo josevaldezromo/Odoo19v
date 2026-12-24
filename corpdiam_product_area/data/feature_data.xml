@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="feature_product_area" model="corpdiam.feature">
+        <field name="code">product_area</field>
+        <field name="name">Productos de Taller separados</field>
+        <field name="area">workshop</field>
+        <field name="sequence">20</field>
+        <field name="module">corpdiam_product_area</field>
+        <field name="company_field">product_area_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids" eval="False"/>
+        <field name="description">En las listas de Productos (Inventario, Ventas, Compras, Facturación) no salen los de Taller: materiales, costeo, fabricaciones y servicios. Siguen funcionando en «+ Fabricación», en la venta de Taller a la empresa y en todo lo de Taller. Taller la deja apagada.</field>
+    </record>
+</odoo>

@@ -24,6 +24,7 @@
         "report/gem_cart_request_report.xml",
         "views/stock_lot_views.xml",
         "views/sale_order_views.xml",
+        "views/stock_picking_views.xml",
         "views/gem_import_wizard_views.xml",
         "views/gem_replace_wizard_views.xml",
         "views/gem_restock_wizard_views.xml",

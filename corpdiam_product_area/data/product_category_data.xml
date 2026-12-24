@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="categ_taller" model="product.category">
+        <field name="name">Taller</field>
+        <field name="cd_taller_area" eval="True"/>
+    </record>
+    <record id="categ_taller_material" model="product.category">
+        <field name="name">Materiales</field>
+        <field name="parent_id" ref="categ_taller"/>
+    </record>
+    <record id="categ_taller_costing" model="product.category">
+        <field name="name">Costeo</field>
+        <field name="parent_id" ref="categ_taller"/>
+    </record>
+    <record id="categ_taller_fabrication" model="product.category">
+        <field name="name">Fabricaciones</field>
+        <field name="parent_id" ref="categ_taller"/>
+    </record>
+    <record id="categ_taller_service" model="product.category">
+        <field name="name">Servicios</field>
+        <field name="parent_id" ref="categ_taller"/>
+    </record>
+    <record id="categ_taller_line" model="product.category">
+        <field name="name">Línea</field>
+        <field name="parent_id" ref="categ_taller"/>
+    </record>
+</odoo>

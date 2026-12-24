@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Lista de entrada de tipografías para el grabado láser. Taller la cambia en
+         Cotizaciones y precios > Tipografías de grabado; las que agregan las vendedoras se suman aquí. -->
+    <record id="engraving_font_1" model="workshop.engraving.font">
+        <field name="name">Arial</field><field name="sequence">10</field>
+    </record>
+    <record id="engraving_font_2" model="workshop.engraving.font">
+        <field name="name">Times New Roman</field><field name="sequence">20</field>
+    </record>
+    <record id="engraving_font_3" model="workshop.engraving.font">
+        <field name="name">Century Gothic</field><field name="sequence">30</field>
+    </record>
+    <record id="engraving_font_4" model="workshop.engraving.font">
+        <field name="name">Monotype Corsiva</field><field name="sequence">40</field>
+    </record>
+    <record id="engraving_font_5" model="workshop.engraving.font">
+        <field name="name">Edwardian Script</field><field name="sequence">50</field>
+    </record>
+    <record id="engraving_font_6" model="workshop.engraving.font">
+        <field name="name">Lucida Handwriting</field><field name="sequence">60</field>
+    </record>
+    <record id="engraving_font_7" model="workshop.engraving.font">
+        <field name="name">Brush Script</field><field name="sequence">70</field>
+    </record>
+    <record id="engraving_font_8" model="workshop.engraving.font">
+        <field name="name">Great Vibes</field><field name="sequence">80</field>
+    </record>
+    <record id="engraving_font_9" model="workshop.engraving.font">
+        <field name="name">Old English Text</field><field name="sequence">90</field>
+    </record>
+    <record id="engraving_font_10" model="workshop.engraving.font">
+        <field name="name">Script MT Bold</field><field name="sequence">100</field>
+    </record>
+    <record id="engraving_font_11" model="workshop.engraving.font">
+        <field name="name">Pinyon Script</field><field name="sequence">110</field>
+    </record>
+    <record id="engraving_font_12" model="workshop.engraving.font">
+        <field name="name">Alex Brush</field><field name="sequence">120</field>
+    </record>
+</odoo>

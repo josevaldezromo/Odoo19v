@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- «+ Fabricación» sugiere las piezas de la pieza de interés de la venta (con opción de ver todas). -->
+    <record id="workshop_fabrication_wizard_view_form_desk" model="ir.ui.view">
+        <field name="name">workshop.fabrication.wizard.form.desk</field>
+        <field name="model">workshop.fabrication.wizard</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_fabrication_wizard_view_form"/>
+        <field name="arch" type="xml">
+            <field name="product_tmpl_id" position="attributes">
+                <attribute name="domain">[('id', 'in', desk_tmpl_ids)]</attribute>
+            </field>
+            <field name="product_tmpl_id" position="after">
+                <field name="desk_tmpl_ids" invisible="1"/>
+                <field name="desk_interest_active" invisible="1"/>
+                <div class="o_cd_quick_hint mt-1" invisible="not desk_interest_active">
+                    <field name="desk_interest_only" nolabel="1" class="d-inline-block me-1"/>
+                    <span>Solo piezas de su pieza de interés: <field name="desk_piece_id" readonly="1" nolabel="1"
+                        class="d-inline fw-semibold" options="{'no_open': True}"/>. Quítalo para ver todas.</span>
+                </div>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -26,7 +26,7 @@
             <form string="Entrega Transporte Laredo">
                 <header>
                     <button name="action_populate_and_calculate" type="object" string="Recalcular 1.5% / Mínimo" class="oe_highlight"/>
-                    <button name="action_notify_cash_responsibles" type="object" string="Avisar a Brenda y Erick" invisible="state != 'draft'"/>
+                    <button name="action_notify_cash_responsibles" type="object" string="Avisar a Finanzas" invisible="state != 'draft'"/>
                     <button name="action_mark_cash_paid" type="object" string="Marcar Pagado en Efectivo" class="oe_highlight" invisible="state == 'paid'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,notified,paid"/>
                 </header>

@@ -179,6 +179,10 @@
                                         invisible="desk_order_type != 'service' or state not in ('draft', 'sent')">
                                     <i class="fa fa-wrench" title="Servicio"/><span>Servicio</span>
                                 </button>
+                                <button name="action_open_requote" type="object" class="o_cd_action"
+                                        invisible="desk_order_type != 'fabrication' or state not in ('draft', 'sent')">
+                                    <i class="fa fa-refresh" title="Recotizar"/><span>Recotizar</span>
+                                </button>
                                 <button name="action_desk_schedule_activity" type="object" class="o_cd_action">
                                     <i class="fa fa-calendar-check-o" title="Tarea"/><span>Tarea</span>
                                 </button>
@@ -275,14 +279,20 @@
                                 <kanban can_open="0" class="o_cd_mini_kanban">
                                     <field name="currency_id"/>
                                     <field name="display_type"/>
+                                    <field name="workshop_request_state"/>
                                     <templates>
                                         <t t-name="card">
                                             <t t-if="!record.display_type.raw_value">
                                                 <field name="product_id" class="fw-semibold text-primary"/>
-                                                <div class="small text-muted">
+                                                <div class="small text-muted" t-if="record.price_unit.raw_value">
                                                     <field name="product_uom_qty"/> × <field name="price_unit" widget="monetary"/>
                                                     = <field name="price_total" widget="monetary"/>
                                                 </div>
+                                                <div class="small text-warning fw-semibold" t-elif="record.workshop_request_state.raw_value == 'draft'">Falta enviar a Taller</div>
+                                                <div class="small text-muted" t-elif="record.workshop_request_state.raw_value == 'requested'">Cotizando con Taller</div>
+                                                <div class="small text-success" t-elif="record.workshop_request_state.raw_value == 'quoted'">Taller ya cotizó: pon el precio</div>
+                                                <div class="small text-muted" t-elif="record.workshop_request_state.raw_value">Con Taller</div>
+                                                <div class="small text-muted" t-else="">Sin precio</div>
                                             </t>
                                             <t t-else=""><field name="name" class="small text-muted"/></t>
                                         </t>

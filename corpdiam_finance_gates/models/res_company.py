@@ -91,7 +91,7 @@ class ResCompany(models.Model):
     finance_block_unapproved_po = fields.Boolean(
         string="Bloqueo estricto de OC sin autorización",
         groups="base.group_system",
-        default=True,
+        default=False,
         help="Si está activo, impide confirmar/aprobar OC vinculadas a ventas sin autorización de compra de Finanzas.",
     )
     finance_block_unapproved_delivery = fields.Boolean(
@@ -109,7 +109,7 @@ class ResCompany(models.Model):
     finance_detect_po_cost_change = fields.Boolean(
         string="Detectar cambio de costo en OC confirmada",
         groups="base.group_system",
-        default=True,
+        default=False,
         help="Guarda el total/detalle aprobado de la OC y crea solicitud de re-aprobación si cambian líneas o costo.",
     )
     finance_realtime_notifications_enabled = fields.Boolean(

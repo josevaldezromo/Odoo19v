@@ -349,13 +349,30 @@ export class GemReceptionAction extends Component {
             this.notification.add(_t("La OC %s no tiene líneas pendientes por recibir.", po.name), { type: "warning" });
             return;
         }
+        const modalLocs = (res.locations && res.locations.length) ? res.locations : (this.state.locations || []);
+        const defLocId = res.default_location_id ? String(res.default_location_id) : (modalLocs.length ? String(modalLocs[0].id) : "");
         this.state.receivePoModal = {
             po_id: res.po_id,
             po_name: res.po_name,
             picking_name: res.picking_name,
             partner_name: po.partner_name,
-            lines: res.lines.map((l) => ({ ...l })),
+            locations: modalLocs,
+            bulk_location_id: defLocId,
+            lines: res.lines.map((l) => ({
+                ...l,
+                location_id: l.location_id ? String(l.location_id) : defLocId,
+            })),
         };
+    }
+
+    applyBulkLocationToReceiveModal(ev) {
+        const m = this.state.receivePoModal;
+        if (!m) return;
+        const val = ev.target.value;
+        m.bulk_location_id = val;
+        for (const l of m.lines) {
+            l.location_id = val;
+        }
     }
 
     closeReceivePoModal() {
@@ -367,10 +384,12 @@ export class GemReceptionAction extends Component {
         if (!m) return;
         this.state.saving = true;
         try {
+            const locMap = Object.fromEntries((m.locations || []).map((loc) => [String(loc.id), loc.short_name || loc.name]));
             const entries = m.lines.map((l) => ({
                 move_id: l.move_id,
-                cert_number: l.cert_number || "",
-                location_text: l.location_text || "Caja Fuerte",
+                cert_number: l.requires_cert ? (l.cert_number || "") : "",
+                location_id: l.location_id ? Number(l.location_id) : 0,
+                location_text: locMap[String(l.location_id)] || l.location_text || "Caja Fuerte",
                 shape: l.shape || "",
                 carat: Number(l.carat || 0),
                 color: l.color || "",

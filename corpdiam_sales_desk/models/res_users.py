@@ -59,6 +59,8 @@ class CrmTeam(models.Model):
     def action_desk_team_goals(self):
         self.ensure_one()
         action = self.env['ir.actions.act_window']._for_xml_id('corpdiam_sales_desk.sales_desk_goal_action')
-        action.update(name=_('Metas · %s', self.name), domain=[('user_id', 'in', self.member_ids.ids)],
-                      context={'search_default_this_month': 1})
+        action.update(name=_('Metas · %s', self.name),
+                      domain=['|', ('team_id', '=', self.id), ('user_id', 'in', self.member_ids.ids)],
+                      context={'search_default_this_month': 1, 'default_scope': 'team', 'default_team_id': self.id,
+                               'default_company_id': self.company_id.id or self.env.company.id})
         return action

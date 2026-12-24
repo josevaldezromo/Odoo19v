@@ -1,6 +1,6 @@
 {
     'name': 'Corpdiam · Vigencia de cotizaciones (precio del oro)',
-    'version': '19.0.1.3.1',
+    'version': '19.0.1.4.0',
     'category': 'Sales',
     'summary': 'Cotizaciones con vigencia en horas por la volatilidad del oro y del diamante, con leyenda',
     'description': """
@@ -10,7 +10,7 @@ y del diamante.
 - La vigencia empieza al crear la cotización y se reinicia al enviarla por primera vez y cuando
   quien ajusta precios la revisa.
 - Vencida, no se puede confirmar (ni desde el portal) hasta recotizar.
-- App «Cotizaciones y precios» (solo el permiso «Cotizaciones y precios (Taller)»; al instalar se da a los
+- App «Cotizaciones» (solo el permiso «Cotizaciones y precios (Taller)»; al instalar se da a los
   administradores): lista única de cotizaciones vencidas o por vencer de todas las empresas,
   pantalla sencilla para escribir los precios y darles vigencia nueva, recalcular con la lista
   de precios o autorizar el precio vencido. Los administradores agregan personas en

@@ -7,6 +7,7 @@ class PurchaseOrderComprasExt(models.Model):
     _inherit = "purchase.order"
 
     gem_commitment_date = fields.Date(string="Fecha Compromiso", index=True, tracking=True)
+    gem_is_resurtido = fields.Boolean(string="Orden de Resurtido", default=False, copy=False)
     gem_is_requisition = fields.Boolean(string="Requisición Urgente", default=False, index=True, tracking=True)
     gem_is_replacement = fields.Boolean(string="En Reemplazo", default=False, index=True, tracking=True)
     gem_replacement_reason = fields.Char(string="Motivo de Reemplazo")
@@ -41,6 +42,43 @@ class PurchaseOrderComprasExt(models.Model):
         data["is_intercompany"] = bool(sister) or bool(getattr(self, "auto_generated", False))
         data["intercompany_company_name"] = sister.name if sister else (mirror_so.company_id.name if mirror_so else "")
         data["intercompany_mirror_so"] = mirror_so.name if mirror_so else ""
+        # Detect if this CORPDIAM PO fulfills a sale from a sister company (DIDIAMANT / BORNMINE / etc.)
+        linked_other = self.env["sale.order.line"].sudo().search([
+            ("gem_purchase_order_id", "=", self.id),
+            ("order_id.company_id", "!=", self.company_id.id),
+        ])
+        ic_target_comp = linked_other[:1].order_id.company_id if linked_other else self.env["res.company"]
+        ic_origin_sos = sorted({l.order_id.name for l in linked_other if l.order_id})
+        ic_po = False
+        ic_so = False
+        if ic_target_comp:
+            ic_po = self.env["purchase.order"].sudo().search([
+                ("company_id", "=", ic_target_comp.id),
+                ("partner_id", "=", self.company_id.partner_id.id),
+                ("origin", "ilike", self.name),
+                ("state", "!=", "cancel"),
+            ], limit=1)
+            if ic_po and "auto_purchase_order_id" in self.env["sale.order"]._fields:
+                ic_so = self.env["sale.order"].sudo().search([
+                    ("company_id", "=", self.company_id.id),
+                    ("auto_purchase_order_id", "=", ic_po.id),
+                ], limit=1)
+        data["ic_target_company_id"] = ic_target_comp.id if ic_target_comp else False
+        data["ic_target_company_name"] = ic_target_comp.name if ic_target_comp else ""
+        data["ic_origin_sales"] = ic_origin_sos
+        data["ic_sale_po_name"] = ic_po.name if ic_po else ""
+        data["ic_sale_so_name"] = ic_so.name if ic_so else ""
+        has_cert_alert = False
+        for ln_d in (data.get("lines") or []):
+            cnum = (ln_d.get("cert_number") or "").strip()
+            conflict = self._find_physical_stock_cert_conflict(cnum) if cnum else False
+            ln_d["cert_in_stock"] = bool(conflict)
+            ln_d["cert_in_stock_folio"] = conflict["folio"] if conflict else ""
+            ln_d["cert_in_stock_location"] = conflict["location"] if conflict else ""
+            ln_d["cert_in_stock_company"] = conflict["company"] if conflict else ""
+            if conflict:
+                has_cert_alert = True
+        data["has_cert_in_stock_alert"] = has_cert_alert
         return data
 
     @api.model
@@ -116,7 +154,11 @@ class PurchaseOrderComprasExt(models.Model):
     @api.model
     def action_gem_purchase_sourcing_queue(self, only_finance_approved=True, vendor_filter=""):
         """Cola de Surtido: confirmed Sale Orders with gem/jewelry lines that need sourcing or PO, enriched with Supplier, Origin, Company, Nat/Lab, and Finance approval status."""
-        company_ids = self.env.companies.ids
+        # If Compras is operating in CORPDIAM, pull sales needing purchase from ALL group retail companies (CORPDIAM, DIDIAMANT, BORNMINE, etc.)
+        if "corpdiam" in (self.env.company.name or "").lower():
+            company_ids = self.env["res.company"].sudo().search([]).ids
+        else:
+            company_ids = self.env.companies.ids
         orders = self.env["sale.order"].sudo().search([
             ("company_id", "in", company_ids),
             ("state", "in", ("sale", "sent")),
@@ -155,7 +197,8 @@ class PurchaseOrderComprasExt(models.Model):
             cart_sup = so.gem_cart_request_id.supplier_id if getattr(so, "gem_cart_request_id", False) else False
             for line in so.order_line:
                 tmpl = line.product_id.product_tmpl_id
-                if not tmpl.is_gem_vault_master:
+                is_desk_order = getattr(so, "desk_order_type", False) == "order"
+                if not tmpl.is_gem_vault_master and not is_desk_order:
                     continue
                 if line.qty_delivered >= line.product_uom_qty and line.product_uom_qty > 0:
                     continue
@@ -212,7 +255,11 @@ class PurchaseOrderComprasExt(models.Model):
                     "intercompany_stock_company": ic_stock_company,
                     "intercompany_partner_id": ic_partner_id,
                     "sale_line_id": line.id,
-                    "cost_usd": hold_cost_usd,
+                    "cost_usd": hold_cost_usd or round(float(getattr(lot, "gem_cost_usd", 0.0) or 0.0), 2),
+                    "catalog_cost_mxn": round(float(getattr(lot, "standard_price", 0.0) or 0.0), 2),
+                    "kind": kind,
+                    "kind_label": {"diamond_nat": "Diamante Nat", "diamond_lab": "Diamante Lab", "gem": "Gema", "melee": "Melee", "jewelry": "Joyería"}.get(kind, kind),
+                    "sourcing_tag": getattr(line, "gem_sourcing_tag", "") or "",
                     "sale_order_id": so.id,
                     "sale_order_name": so.name,
                     "company_id": comp.id,
@@ -236,6 +283,8 @@ class PurchaseOrderComprasExt(models.Model):
                     "lot_name": lot.name if lot else "",
                     "lab": (lot.gem_lab or "").upper() if lot and lot.gem_lab else "",
                     "cert_number": (lot.gem_cert_number or "") if lot else "",
+                    "cert_in_stock": bool(self._find_physical_stock_cert_conflict(lot.gem_cert_number)) if (lot and lot.gem_cert_number) else False,
+                    "cert_in_stock_info": self._find_physical_stock_cert_conflict(lot.gem_cert_number) if (lot and lot.gem_cert_number) else False,
                     "specs": " · ".join(filter(None, [
                         str(lot.gem_shape) if lot and lot.gem_shape else "",
                         f"{lot.gem_carat:.2f}ct" if lot and lot.gem_carat else "",
@@ -260,7 +309,11 @@ class PurchaseOrderComprasExt(models.Model):
         if not sale_lines:
             raise UserError(_("No se encontraron líneas de venta válidas."))
 
-        company = sale_lines[0].order_id.company_id
+        # Central purchasing: when Compras is in CORPDIAM, PO to external vendor is always created in CORPDIAM even for DIDIAMANT/BORNMINE sales
+        if "corpdiam" in (self.env.company.name or "").lower():
+            company = self.env.company
+        else:
+            company = sale_lines[0].order_id.company_id
         origins = sorted({sl.order_id.name for sl in sale_lines if sl.order_id})
         po_lines = []
         for sl in sale_lines:
@@ -275,7 +328,7 @@ class PurchaseOrderComprasExt(models.Model):
                 cost = lot.standard_price or 0.0
             po_lines.append((0, 0, {
                 "product_id": sl.product_id.id,
-                "name": f"[{sl.order_id.name}] {(sl.name or sl.product_id.display_name)[:140]}",
+                "name": f"[{sl.order_id.company_id.name} · {sl.order_id.name}] {(sl.name or sl.product_id.display_name)[:130]}",
                 "product_qty": sl.product_uom_qty or 1.0,
                 "product_uom_id": sl.product_uom_id.id,
                 "price_unit": cost,
@@ -333,6 +386,7 @@ class PurchaseOrderComprasExt(models.Model):
                 "amount_total": round(b.amount_total, 2),
                 "amount_residual": round(b.amount_residual, 2),
                 "payment_state": b.payment_state,
+                "is_combinado": bool(getattr(b, "gem_is_combinado", False)),
                 "payment_label": pay_labels.get(b.payment_state, b.payment_state or ""),
                 "state": b.state,
             }
@@ -548,7 +602,7 @@ class PurchaseOrderComprasExt(models.Model):
         items = []
 
         # 1) Live API Feed Items
-        if "corpdiam.supplier.feed.item" in self.env:
+        if "corpdiam.supplier.feed.item" in self.env and "corpdiam" in (self.env.company.name or "").lower():
             Feed = self.env["corpdiam.supplier.feed.item"].sudo()
             f_dom = [("available", "=", True)]
             if same_vendor_only and v_key:
@@ -754,3 +808,510 @@ class PurchaseOrderComprasExt(models.Model):
             "order": po._serialize_cockpit_po(),
             "message": f"Pieza agregada a {po.name}.",
         }
+
+
+    @api.model
+    def _compute_intercompany_price(self, cost_total, target_company_name, gem_kind="diamond_lab"):
+        """Apply CORPDIAM inter-company pricing table:
+        - DIDIAMANT CDMX (ALL): Costo Total / 0.95
+        - DIDIAMANT / BORNMINE (Diamantes Lab): Costo Total / 0.95
+        - DIDIAMANT / BORNMINE (Joyería Lab/Nat, Diamantes Nat, Gemas, Melees Nat/Lab): Costo Total / 0.975
+        """
+        c = float(cost_total or 0.0)
+        cname = (target_company_name or "").strip().lower()
+        gk = (gem_kind or "diamond_lab").strip().lower()
+        if "cdmx" in cname:
+            return round(c / 0.95, 2), "÷ 0.95 (CDMX)"
+        if gk == "diamond_lab":
+            return round(c / 0.95, 2), "÷ 0.95 (Diam. Lab)"
+        return round(c / 0.975, 2), "÷ 0.975 (Nat/Joyería/Melee)"
+
+    @api.model
+    def action_gem_purchase_ic_sale_preview(self, po_id):
+        """Return preview of inter-company sale (CORPDIAM -> DIDIAMANT/BORNMINE/CDMX) with table formulas."""
+        po = self.sudo().browse(int(po_id or 0))
+        if not po.exists():
+            raise UserError(_("Orden de compra no encontrada."))
+        linked_other = self.env["sale.order.line"].sudo().search([
+            ("gem_purchase_order_id", "=", po.id),
+            ("order_id.company_id", "!=", po.company_id.id),
+        ])
+        if not linked_other:
+            raise UserError(_("Esta OC no está vinculada a ninguna venta de otra empresa del grupo."))
+        target_comp = linked_other[0].order_id.company_id
+        origin_sales = sorted({l.order_id.name for l in linked_other if l.order_id})
+
+        # Compute prorated indirect charges (Shipping / Wire Transfer) from vendor bills on this PO
+        indirect_total = 0.0
+        for inv in po.invoice_ids.filtered(lambda m: m.state != "cancel"):
+            for il in inv.invoice_line_ids:
+                nm = (il.name or "").lower()
+                if any(k in nm for k in ("shipping", "wire transfer", "flete", "aduana", "indirecto")):
+                    indirect_total += abs(float(il.price_subtotal or 0.0))
+
+        po_lines = po.order_line.filtered(lambda l: not l.display_type)
+        base_sum = sum(float(l.price_subtotal or 0.0) for l in po_lines) or 1.0
+        n_lines = len(po_lines) or 1
+
+        preview_lines = []
+        for ln in po_lines:
+            lot = ln.gem_restock_source_lot_id.sudo() if getattr(ln, "gem_restock_source_lot_id", False) else False
+            gkind = (lot.gem_kind if lot and lot.gem_kind else None) or getattr(ln.product_id.product_tmpl_id, "gem_master_kind", False) or "diamond_lab"
+            base_cost = float(ln.price_subtotal or 0.0)
+            share = (indirect_total * (base_cost / base_sum)) if base_cost > 0 else (indirect_total / n_lines)
+            cost_total = round(base_cost + share, 2)
+            ic_price, formula_lbl = self._compute_intercompany_price(cost_total, target_comp.name, gkind)
+            preview_lines.append({
+                "line_id": ln.id,
+                "product_id": ln.product_id.id,
+                "lot_id": lot.id if lot else False,
+                "lot_name": lot.name if lot else "",
+                "description": (ln.name or ln.product_id.display_name).split("\n")[0][:120],
+                "gem_kind": gkind,
+                "qty": float(ln.product_qty or 1.0),
+                "base_cost": round(base_cost, 2),
+                "indirect_share": round(share, 2),
+                "cost_total": cost_total,
+                "formula_label": formula_lbl,
+                "ic_price": ic_price,
+            })
+
+        return {
+            "po_id": po.id,
+            "po_name": po.name,
+            "target_company_id": target_comp.id,
+            "target_company_name": target_comp.name,
+            "origin_sales": origin_sales,
+            "currency_name": po.currency_id.name if po.currency_id else "USD",
+            "indirect_total": round(indirect_total, 2),
+            "lines": preview_lines,
+        }
+
+    @api.model
+    def action_gem_purchase_execute_ic_sale(self, po_id, lines_payload=None):
+        """Create & confirm inter-company PO in target_company (Vendor = CORPDIAM) -> auto-creates mirror SO in CORPDIAM,
+        syncs clean anonymized lot metadata, updates Carolina's Mis Ventas stage, and notifies origin salesperson."""
+        po = self.sudo().browse(int(po_id or 0))
+        if not po.exists():
+            raise UserError(_("Orden de compra no encontrada."))
+        linked_other = self.env["sale.order.line"].sudo().search([
+            ("gem_purchase_order_id", "=", po.id),
+            ("order_id.company_id", "!=", po.company_id.id),
+        ])
+        if not linked_other:
+            raise UserError(_("Esta OC no tiene ventas vinculadas de otra empresa del grupo."))
+        target_comp = linked_other[0].order_id.company_id
+        origin_sos = linked_other.mapped("order_id")
+        origin_names = sorted({s.name for s in origin_sos})
+
+        # Prevent duplicate inter-company PO
+        existing_ic = self.env["purchase.order"].sudo().search([
+            ("company_id", "=", target_comp.id),
+            ("partner_id", "=", po.company_id.partner_id.id),
+            ("origin", "ilike", po.name),
+            ("state", "!=", "cancel"),
+        ], limit=1)
+        if existing_ic:
+            raise UserError(_("Ya existe la orden intercompañía %s en %s para %s.") % (existing_ic.name, target_comp.name, po.name))
+
+        price_overrides = {int(x["line_id"]): float(x.get("ic_price") or 0.0) for x in (lines_payload or []) if x.get("line_id")}
+        preview = self.action_gem_purchase_ic_sale_preview(po.id)
+
+        ic_lines = []
+        Lot = self.env["stock.lot"].sudo()
+        for pl in preview["lines"]:
+            unit_p = price_overrides.get(pl["line_id"], pl["ic_price"])
+            qty = max(0.01, float(pl["qty"] or 1.0))
+            clean_desc = pl["description"]
+            ic_lines.append((0, 0, {
+                "product_id": pl["product_id"],
+                "name": clean_desc,
+                "product_qty": qty,
+                "price_unit": round(unit_p / qty, 2) if qty else unit_p,
+                "tax_ids": [(5, 0, 0)],
+            }))
+            # Sync clean anonymized lot metadata into target_company (ZERO external supplier names)
+            if pl.get("lot_id"):
+                src_lot = Lot.browse(pl["lot_id"])
+                if src_lot.exists():
+                    dst_lot = Lot.search([
+                        ("name", "=", src_lot.name),
+                        ("product_id", "=", src_lot.product_id.id),
+                        ("company_id", "=", target_comp.id),
+                    ], limit=1)
+                    if not dst_lot:
+                        copy_vals = {
+                            "name": src_lot.name,
+                            "product_id": src_lot.product_id.id,
+                            "company_id": target_comp.id,
+                        }
+                        for fname in (
+                            "gem_kind", "gem_shape", "gem_carat", "gem_color", "gem_clarity",
+                            "gem_cut", "gem_polish", "gem_symmetry", "gem_fluorescence",
+                            "gem_lab", "gem_cert_number", "gem_length_mm", "gem_width_mm",
+                            "gem_depth_mm", "gem_table_pct", "gem_depth_pct", "gem_photo",
+                        ):
+                            if fname in Lot._fields and src_lot[fname]:
+                                copy_vals[fname] = src_lot[fname]
+                        if "gem_supplier_name" in Lot._fields:
+                            copy_vals["gem_supplier_name"] = po.company_id.name
+                        Lot.with_company(target_comp).create(copy_vals)
+
+        ic_po = self.env["purchase.order"].with_company(target_comp).sudo().create({
+            "partner_id": po.company_id.partner_id.id,
+            "company_id": target_comp.id,
+            "currency_id": po.currency_id.id,
+            "origin": f"{po.name} ({', '.join(origin_names)})",
+            "order_line": ic_lines,
+        })
+        ic_po.with_company(target_comp).sudo().button_confirm()
+
+        mirror_so = self.env["sale.order"].sudo().search([
+            ("company_id", "=", po.company_id.id),
+            ("auto_purchase_order_id", "=", ic_po.id),
+        ], limit=1)
+
+        # Full compatibility with Carolina's "Mis ventas" (corpdiam_sales_desk)
+        for so in origin_sos:
+            if "desk_purchase_order_id" in so._fields and not so.desk_purchase_order_id:
+                so.sudo().write({"desk_purchase_order_id": ic_po.id})
+            if hasattr(so, "_desk_sync_stage"):
+                try:
+                    so.sudo()._desk_sync_stage()
+                except Exception:
+                    pass
+
+        # Notify origin salespersons
+        if "corpdiam.notification" in self.env:
+            Notif = self.env["corpdiam.notification"]
+            for so in origin_sos:
+                Notif.notify_users(
+                    so.user_id,
+                    title=f"Pieza lista para {target_comp.name} ({so.name})",
+                    body=f"CORPDIAM generó la venta intercompañía ({mirror_so.name if mirror_so else ic_po.name}) para tu venta {so.name}. Recepción lista en {target_comp.name}.",
+                    category="logistics",
+                    level="success",
+                    icon="fa-exchange",
+                    res_model="sale.order",
+                    res_id=so.id,
+                    company=so.company_id,
+                )
+
+        return {
+            "ok": True,
+            "ic_po_id": ic_po.id,
+            "ic_po_name": ic_po.name,
+            "mirror_so_name": mirror_so.name if mirror_so else "",
+            "message": f"Compra-venta intercompañía creada: OC {ic_po.name} ({target_comp.name}) ↔ Venta {mirror_so.name if mirror_so else 'espejo'} ({po.company_id.name}).",
+        }
+
+    @api.model
+    def action_gem_set_sourcing_tag(self, sale_line_id, tag=""):
+        """Set or clear internal Sourcing tag on a Buzón de Compra sale order line."""
+        sol = self.env["sale.order.line"].sudo().browse(int(sale_line_id or 0))
+        if not sol.exists():
+            return {"ok": False}
+        valid = {"", "production", "loan", "urgent", "show", "waiting_vendor"}
+        val = tag if tag in valid else ""
+        sol.write({"gem_sourcing_tag": val or False})
+        return {"ok": True, "sale_line_id": sol.id, "sourcing_tag": val}
+
+    def _notify_salespeople_po_change(self, po, title, body):
+        """Notify all salespeople linked to a Purchase Order about edits/splits/deletions."""
+        if "corpdiam.notification" not in self.env or not po:
+            return
+        sols = self.env["sale.order.line"].sudo().search([("gem_purchase_order_id", "=", po.id)])
+        users = sols.mapped("order_id.user_id").filtered(lambda u: u.active and not u.share)
+        if users:
+            self.env["corpdiam.notification"].sudo().notify_users(
+                users,
+                title=title,
+                body=body,
+                category="sales",
+                level="info",
+                action_tag="corpdiam_gem_vault.gem_catalog_action",
+                res_model="purchase.order",
+                res_id=po.id,
+            )
+
+    @api.model
+    def action_gem_purchase_revert_to_draft(self, po_id):
+        """Revert a PO from ordered / in_production back to Requisición (draft) keeping the exact folio.
+        Strictly blocked if the PO already has any non-cancelled vendor bill or is in invoiced+ stage.
+        """
+        po = self.sudo().browse(int(po_id or 0))
+        if not po.exists():
+            raise UserError(_("Orden de compra no encontrada."))
+        active_bills = po.invoice_ids.filtered(lambda m: m.state != "cancel")
+        if active_bills or (po.gem_purchase_stage or "") in ("invoiced", "shipped", "in_transit", "customs", "lpe", "received"):
+            raise UserError(_("No se puede modificar esta OC porque ya se encuentra en estado de Facturación o superior."))
+        # Cancel open pickings if any, cancel PO and reset to draft conserving name
+        for pk in po.picking_ids.filtered(lambda p: p.state not in ("done", "cancel")):
+            pk.sudo().action_cancel()
+        if po.state not in ("draft", "cancel"):
+            po.sudo().button_cancel()
+        if po.state == "cancel":
+            po.sudo().button_draft()
+        po.sudo().write({"gem_purchase_stage": "requested"})
+        po.sudo().message_post(body=_("↩️ Orden revertida a Requisición (borrador) para modificación desde Pipeline."))
+        self._notify_salespeople_po_change(
+            po,
+            title=f"Orden en revisión · {po.name}",
+            body=f"Compras regresó la orden {po.name} a Requisición para ajustar piezas o proveedor.",
+        )
+        return {"ok": True, "po": po._serialize_cockpit_po()}
+
+    @api.model
+    def action_gem_purchase_delete_line(self, po_id, line_id):
+        """Delete a product line from a PO while in Requisición/draft and notify linked salesperson."""
+        po = self.sudo().browse(int(po_id or 0))
+        if not po.exists():
+            raise UserError(_("Orden de compra no encontrada."))
+        if (po.gem_purchase_stage or "pending") not in ("pending", "requested") or po.state not in ("draft", "sent"):
+            raise UserError(_("Solo se pueden eliminar productos cuando la OC está en Requisición (borrador). Usa 'Modificar Orden de Compra' primero."))
+        line = po.order_line.filtered(lambda l: l.id == int(line_id or 0))[:1]
+        if not line:
+            raise UserError(_("Línea de producto no encontrada en esta OC."))
+        if len(po.order_line) <= 1:
+            raise UserError(_("La OC debe conservar al menos 1 producto (si ya no procede, cancela la OC)."))
+        desc = (line.name or line.product_id.display_name or "").split("\n")[0][:90]
+        # Unlink any sale.order.line pointing to this lot on this PO and notify its salesperson
+        import re as _re
+        lot_rec = (line.gem_lot_id if hasattr(line, "gem_lot_id") and line.gem_lot_id else False) or (line.gem_restock_source_lot_id if hasattr(line, "gem_restock_source_lot_id") and line.gem_restock_source_lot_id else False)
+        if not lot_rec and line.name:
+            _mf = _re.search(r"Folio[:\s]+([A-Za-z0-9_\-]+)", line.name or "")
+            if _mf:
+                lot_rec = self.env["stock.lot"].sudo().search([("name", "=", _mf.group(1))], limit=1)
+        lot_id = lot_rec.id if lot_rec else False
+        sol_dom = [("gem_purchase_order_id", "=", po.id)]
+        if lot_id:
+            sol_dom.append(("gem_lot_id", "=", lot_id))
+        sols = self.env["sale.order.line"].sudo().search(sol_dom)
+        users = sols.mapped("order_id.user_id").filtered(lambda u: u.active and not u.share)
+        if sols:
+            sols.write({"gem_purchase_order_id": False})
+        line.sudo().unlink()
+        po.sudo().message_post(body=_("🗑️ Producto eliminado en Requisición: %s") % desc)
+        if users and "corpdiam.notification" in self.env:
+            self.env["corpdiam.notification"].sudo().notify_users(
+                users,
+                title=f"Cambio en tu solicitud · {po.name}",
+                body=f"Compras eliminó de la requisición {po.name} la pieza: {desc}.",
+                category="sales",
+                level="warning",
+                action_tag="corpdiam_gem_vault.gem_catalog_action",
+                res_model="purchase.order",
+                res_id=po.id,
+            )
+        return {"ok": True, "po": po._serialize_cockpit_po()}
+
+
+    @api.model
+    def action_gem_purchase_move_targets(self, po_id):
+        """Return all other draft/requisition POs in active companies that can receive moved lines."""
+        cids = self.env.companies.ids or [self.env.company.id]
+        pos = self.sudo().search([
+            ("id", "!=", int(po_id or 0)),
+            ("company_id", "in", cids),
+            ("state", "in", ("draft", "sent")),
+            ("gem_purchase_stage", "in", ("pending", "requested")),
+        ], order="id desc", limit=60)
+        return [
+            {
+                "id": p.id,
+                "name": p.name,
+                "vendor_name": p.partner_id.name if p.partner_id else "Sin proveedor",
+                "stage_label": "Requisición" if p.gem_purchase_stage == "requested" else "Pendiente",
+            }
+            for p in pos
+        ]
+
+    @api.model
+    def action_gem_purchase_move_lines(self, po_id, line_ids, mode="new", target_po_id=False):
+        """Move selected PO lines directly inside the Pipeline either to a new PO ('new') or an existing draft/requisition PO ('existing')."""
+        po = self.sudo().browse(int(po_id or 0))
+        if not po.exists():
+            raise UserError(_("Orden de compra origen no encontrada."))
+        if (po.gem_purchase_stage or "pending") not in ("pending", "requested") or po.state not in ("draft", "sent"):
+            raise UserError(_("Para separar o mover piezas, la OC debe estar en Requisición (borrador). Usa 'Modificar Orden de Compra' primero."))
+        lids = [int(x) for x in (line_ids or [])]
+        lines = po.order_line.filtered(lambda l: l.id in lids)
+        if not lines:
+            raise UserError(_("Selecciona al menos una pieza para mover."))
+        if len(lines) >= len(po.order_line):
+            raise UserError(_("No puedes mover todas las piezas; deja al menos 1 en la OC actual."))
+
+        if mode == "existing":
+            target_po = self.sudo().browse(int(target_po_id or 0))
+            if not target_po.exists() or target_po.id == po.id:
+                raise UserError(_("Selecciona una orden de compra destino válida."))
+            if (target_po.gem_purchase_stage or "pending") not in ("pending", "requested") or target_po.state not in ("draft", "sent"):
+                raise UserError(_("La OC destino debe estar en Requisición (borrador)."))
+        else:
+            target_po = self.sudo().create({
+                "partner_id": po.partner_id.id,
+                "company_id": po.company_id.id,
+                "currency_id": po.currency_id.id,
+                "origin": po.origin or po.name,
+                "gem_purchase_stage": "requested",
+                "gem_is_requisition": True,
+                "note": f"Separada desde {po.name}",
+            })
+
+        moved_descs = []
+        notified_users = self.env["res.users"]
+        import re as _re
+        for ln in lines:
+            lot = (ln.gem_lot_id if hasattr(ln, "gem_lot_id") and ln.gem_lot_id else False) or (ln.gem_restock_source_lot_id if hasattr(ln, "gem_restock_source_lot_id") and ln.gem_restock_source_lot_id else False)
+            if not lot and ln.name:
+                _mf = _re.search(r"Folio[:\s]+([A-Za-z0-9_\-]+)", ln.name or "")
+                if _mf:
+                    lot = self.env["stock.lot"].sudo().search([("name", "=", _mf.group(1))], limit=1)
+            vals = {
+                "order_id": target_po.id,
+                "product_id": ln.product_id.id,
+                "name": ln.name,
+                "product_qty": ln.product_qty,
+                "product_uom_id": ln.product_uom_id.id,
+                "price_unit": ln.price_unit,
+                "date_planned": ln.date_planned or fields.Datetime.now(),
+                "tax_ids": [(5, 0, 0)],
+            }
+            if lot and "gem_lot_id" in self.env["purchase.order.line"]._fields:
+                vals["gem_lot_id"] = lot.id
+            if hasattr(ln, "gem_restock_source_lot_id") and ln.gem_restock_source_lot_id:
+                vals["gem_restock_source_lot_id"] = ln.gem_restock_source_lot_id.id
+            self.env["purchase.order.line"].sudo().create(vals)
+            moved_descs.append((ln.name or ln.product_id.display_name or "").split("\n")[0][:70])
+            if lot:
+                sols = self.env["sale.order.line"].sudo().search([
+                    ("gem_purchase_order_id", "=", po.id),
+                    ("gem_lot_id", "=", lot.id),
+                ])
+                if sols:
+                    sols.write({"gem_purchase_order_id": target_po.id})
+                    notified_users |= sols.mapped("order_id.user_id").filtered(lambda u: u.active and not u.share)
+            ln.sudo().unlink()
+
+        summary = "; ".join(moved_descs[:5])
+        po.sudo().message_post(body=_("✂️ %s pieza(s) movida(s) a %s: %s") % (len(moved_descs), target_po.name, summary))
+        target_po.sudo().message_post(body=_("📥 %s pieza(s) recibida(s) desde %s: %s") % (len(moved_descs), po.name, summary))
+        if not notified_users:
+            fallback_sols = self.env["sale.order.line"].sudo().search([("gem_purchase_order_id", "=", po.id)])
+            notified_users |= fallback_sols.mapped("order_id.user_id").filtered(lambda u: u.active and not u.share)
+        if notified_users and "corpdiam.notification" in self.env:
+            self.env["corpdiam.notification"].sudo().notify_users(
+                notified_users,
+                title=f"Tu pedido se separó en {target_po.name}",
+                body=f"Compras movió {len(moved_descs)} pieza(s) de {po.name} hacia {target_po.name} para su seguimiento independiente: {summary}.",
+                category="sales",
+                level="info",
+                action_tag="corpdiam_gem_vault.gem_catalog_action",
+                res_model="purchase.order",
+                res_id=target_po.id,
+            )
+        return {"ok": True, "source_po": po._serialize_cockpit_po(), "target_po_id": target_po.id, "target_po_name": target_po.name}
+
+    @api.model
+    def action_gem_purchase_resurtido_list(self):
+        """Return Resurtido Purchase Orders (for sold product restock)."""
+        cids = self.env.companies.ids or [self.env.company.id]
+        pos = self.sudo().search(
+            [("company_id", "in", cids), ("gem_is_resurtido", "=", True), ("state", "!=", "cancel")],
+            order="id desc",
+            limit=60,
+        )
+        return [p._serialize_cockpit_po() for p in pos]
+
+    @api.model
+    def action_gem_purchase_create_resurtido(self, vendor_id, items_text="", currency_code="USD"):
+        """Create a new Resurtido PO tagged 'Resurtido' (for sold products)."""
+        vendor = self.env["res.partner"].sudo().browse(int(vendor_id or 0))
+        if not vendor.exists():
+            raise UserError(_("Selecciona un proveedor para la orden de Resurtido."))
+        cur = self.env["res.currency"].sudo().search([("name", "=", (currency_code or "USD").upper())], limit=1) or self.env.company.currency_id
+        prod = self.env["product.product"].sudo().search([("default_code", "=", "VAULT-DIAM-LAB")], limit=1) or self.env["product.product"].sudo().search([("type", "=", "consu")], limit=1)
+        raw_lines = [ln.strip() for ln in (items_text or "").splitlines() if ln.strip()]
+        if not raw_lines:
+            raw_lines = ["Pieza de resurtido (actualizar en Excel)"]
+        po = self.sudo().create({
+            "partner_id": vendor.id,
+            "company_id": self.env.company.id,
+            "currency_id": cur.id,
+            "gem_is_resurtido": True,
+            "gem_is_requisition": True,
+            "gem_purchase_stage": "requested",
+            "origin": "RESURTIDO",
+            "note": "Orden de Resurtido (producto ya vendido)",
+        })
+        for desc in raw_lines:
+            self.env["purchase.order.line"].sudo().create({
+                "order_id": po.id,
+                "product_id": prod.id,
+                "name": desc,
+                "product_qty": 1.0,
+                "product_uom_id": prod.uom_id.id,
+                "price_unit": 0.0,
+                "date_planned": fields.Datetime.now(),
+                "tax_ids": [(5, 0, 0)],
+            })
+        return {"ok": True, "po_id": po.id, "po_name": po.name}
+
+    @api.model
+    def action_gem_purchase_resurtido_export_csv(self, po_id):
+        """Export a Resurtido PO in Odoo-ready CSV/Excel format so Compras can fill certs & costs massively."""
+        import csv, io
+        po = self.sudo().browse(int(po_id or 0))
+        if not po.exists():
+            raise UserError(_("Orden de resurtido no encontrada."))
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["line_id", "po_folio", "descripcion", "certificado", "costo_unitario", "cantidad"])
+        for ln in po.order_line:
+            lot = ln.gem_lot_id if hasattr(ln, "gem_lot_id") else False
+            cert = (lot.gem_cert_number or "") if lot else ""
+            writer.writerow([ln.id, po.name, (ln.name or "").replace("\n", " "), cert, ln.price_unit or 0.0, ln.product_qty or 1.0])
+        return {"ok": True, "filename": f"Resurtido_{po.name}.csv", "csv_text": buf.getvalue()}
+
+    @api.model
+    def action_gem_purchase_resurtido_import_csv(self, po_id, csv_text):
+        """Re-import updated Resurtido CSV onto the SAME PO folio, updating costs & certificates massively."""
+        import csv, io
+        po = self.sudo().browse(int(po_id or 0))
+        if not po.exists():
+            raise UserError(_("Orden de resurtido no encontrada."))
+        if not (csv_text or "").strip():
+            raise UserError(_("El archivo CSV está vacío."))
+        reader = csv.DictReader(io.StringIO(csv_text.lstrip("\ufeff")))
+        updated = 0
+        for row in reader:
+            lid = int(row.get("line_id") or 0)
+            ln = po.order_line.filtered(lambda l: l.id == lid)[:1]
+            if not ln:
+                continue
+            vals = {}
+            if row.get("costo_unitario") not in (None, ""):
+                vals["price_unit"] = float(str(row["costo_unitario"]).replace(",", "").strip() or 0.0)
+            if row.get("cantidad") not in (None, ""):
+                q = float(str(row["cantidad"]).replace(",", "").strip() or 1.0)
+                if q > 0:
+                    vals["product_qty"] = q
+            cert = (row.get("certificado") or "").strip()
+            desc = (row.get("descripcion") or "").strip()
+            if cert and cert not in (desc or ln.name or ""):
+                vals["name"] = f"{desc or ln.name} · Cert: {cert}"
+            elif desc:
+                vals["name"] = desc
+            if vals:
+                ln.sudo().write(vals)
+            if cert and hasattr(ln, "gem_lot_id") and ln.gem_lot_id:
+                ln.gem_lot_id.sudo().write({"gem_cert_number": cert})
+            updated += 1
+        po.sudo().message_post(body=_("📥 Excel/CSV de Resurtido importado sobre %s: %s línea(s) actualizadas.") % (po.name, updated))
+        return {"ok": True, "updated": updated, "po": po._serialize_cockpit_po()}
+
+
+class AccountMoveCombinado(models.Model):
+    _inherit = "account.move"
+
+    gem_is_combinado = fields.Boolean(string="Factura Combinada (Vault + Odoo)", default=False, copy=False)

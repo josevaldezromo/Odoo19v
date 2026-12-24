@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Merma con candado (minuta con la Dra., 18-dic): sale en 10 % y solo la cambia quien tenga este nivel. -->
+    <record id="group_waste_edit" model="res.groups">
+        <field name="name">Cotiza y cambia la merma</field>
+        <field name="privilege_id" ref="corpdiam_sale_quote_validity.res_groups_privilege_quote_price"/>
+        <field name="implied_ids" eval="[(4, ref('corpdiam_sale_quote_validity.group_quote_price'))]"/>
+        <field name="comment">Todo lo de «Cotizaciones y precios (Taller)» y además puede cambiar la merma de la hoja de cotización (sale en 10 %).</field>
+    </record>
+</odoo>

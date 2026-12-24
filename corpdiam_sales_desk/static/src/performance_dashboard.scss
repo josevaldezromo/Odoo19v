@@ -1,0 +1,471 @@
+// Desarrollado por Carolina Ruiz (Corpdiam).
+// Tablero de desempeño: tarjetas blancas sobre gris claro, números grandes y pasteles con colores de joyería.
+// Este archivo se compila para modo claro y para oscuro: cada color tiene sus dos versiones.
+$sdd-dark: $o-webclient-color-scheme == dark;
+$sdd-page: if($sdd-dark, $o-webclient-background-color, #f5f5f7);
+$sdd-card: $o-view-background-color;
+$sdd-line: if($sdd-dark, $o-gray-300, #e5e5ea);
+$sdd-track: if($sdd-dark, $o-gray-300, #eeeef1);
+$sdd-ink: if($sdd-dark, $o-gray-900, #1d1d1f);
+$sdd-muted: if($sdd-dark, $o-gray-700, #6e6e73);
+$sdd-hover: if($sdd-dark, rgba(255, 255, 255, .05), #f7f7f9);
+$sdd-done: if($sdd-dark, #5fc48a, #1f8a4c);
+$sdd-near: if($sdd-dark, #e0b55c, #b7791f);
+$sdd-far: if($sdd-dark, #e8807a, #c2453d);
+$sdd-accent: if($sdd-dark, #d4b483, #9a7b4f);
+
+// Paleta de rebanadas: champán, azul noche, salvia, rosa viejo, pizarra, terracota, lavanda; «Otras» en gris.
+$sdd-slices: if($sdd-dark,
+    (#d4b483, #7f9cc9, #8fb59a, #d39aa6, #9aa7b4, #d48f6a, #ab9ad1),
+    (#b8935a, #2f4b7c, #5f8a6e, #b46a7a, #5d6b78, #c0704a, #7c68a8));
+$sdd-other: if($sdd-dark, $o-gray-500, #c7c7cc);
+
+.o_action_manager > .o_action.o_sdd, .o_sdd {
+    background: $sdd-page;
+    color: $sdd-ink;
+}
+.o_sdd {
+    .o_sdd_scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+    .o_sdd_page {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 24px 48px;
+    }
+    .o_sdd_muted { color: $sdd-muted; }
+
+    // ---------------------------------------------------------------- encabezado
+    .o_sdd_header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+    .o_sdd_eyebrow {
+        font-size: 11px;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        font-weight: 600;
+        color: $sdd-accent;
+    }
+    .o_sdd_title {
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: -.02em;
+        margin: 2px 0 0;
+    }
+    .o_sdd_filters, .o_sdd_period {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .o_sdd_period { gap: 4px; flex-wrap: nowrap; }
+    .o_sdd_filters select {
+        width: auto;
+        max-width: 220px;
+        flex: 0 0 auto;
+        appearance: auto;
+        border: 1px solid $sdd-line;
+        background: $sdd-card;
+        color: $sdd-ink;
+        border-radius: 10px;
+        padding: 6px 10px;
+        font-size: 13px;
+    }
+    .o_sdd_icon_btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        border: 0;
+        background: transparent;
+        color: $sdd-muted;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        &:hover { background: $sdd-hover; color: $sdd-ink; }
+    }
+
+    // ---------------------------------------------------------------- tarjetas
+    .o_sdd_kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 14px;
+        margin-bottom: 14px;
+        transition: opacity .2s;
+        &.o_sdd_loading { opacity: .5; }
+    }
+    .o_sdd_kpi, .o_sdd_card {
+        background: $sdd-card;
+        border: 1px solid $sdd-line;
+        border-radius: 18px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+    }
+    .o_sdd_kpi {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: left;
+        padding: 18px 20px;
+        color: inherit;
+    }
+    button.o_sdd_kpi:hover { background: $sdd-hover; }
+    .o_sdd_kpi_label {
+        font-size: 12px;
+        color: $sdd-muted;
+        font-weight: 500;
+    }
+    .o_sdd_kpi_value {
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -.02em;
+        line-height: 1.25;
+        margin-top: 4px;
+        font-variant-numeric: tabular-nums;
+    }
+    .o_sdd_kpi_sub {
+        font-size: 12px;
+        color: $sdd-muted;
+    }
+    .o_sdd_grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+        gap: 14px;
+        margin-bottom: 14px;
+    }
+    .o_sdd_grid3 {
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        .o_sdd_donut_wrap {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .o_sdd_donut { align-self: center; }
+        .o_sdd_legend { flex: 1 1 auto; }
+    }
+    .o_sdd_card {
+        padding: 20px 22px;
+        min-width: 0;
+    }
+    .o_sdd_card_wide { margin-bottom: 14px; }
+    .o_sdd_card_head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 14px;
+        h2 { font-size: 16px; font-weight: 600; margin: 0; }
+        p { font-size: 12px; color: $sdd-muted; margin: 2px 0 0; }
+    }
+    .o_sdd_switch {
+        display: inline-flex;
+        background: $sdd-track;
+        border-radius: 9px;
+        padding: 2px;
+        button {
+            border: 0;
+            background: transparent;
+            color: $sdd-muted;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 4px 12px;
+            border-radius: 7px;
+            &.active { background: $sdd-card; color: $sdd-ink; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+        }
+    }
+    .o_sdd_empty {
+        color: $sdd-muted;
+        font-size: 13px;
+        padding: 18px 0;
+    }
+
+    // ---------------------------------------------------------------- pastel
+    .o_sdd_donut_wrap {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        flex-wrap: wrap;
+    }
+    .o_sdd_donut {
+        width: 190px;
+        height: 190px;
+        flex: 0 0 auto;
+    }
+    .o_sdd_donut_track { stroke: $sdd-track; }
+    .o_sdd_slice {
+        cursor: pointer;
+        transition: stroke-width .15s;
+        &:hover { stroke-width: 6.2; }
+    }
+    .o_sdd_donut_value {
+        font-size: 4.4px;
+        font-weight: 600;
+        fill: $sdd-ink;
+    }
+    .o_sdd_donut_caption {
+        font-size: 2.6px;
+        fill: $sdd-muted;
+    }
+    .o_sdd_legend {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        flex: 1 1 200px;
+        min-width: 0;
+        li {
+            display: grid;
+            grid-template-columns: 10px minmax(0, 1fr) auto 44px;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            &:hover { background: $sdd-hover; }
+        }
+    }
+    .o_sdd_dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+    .o_sdd_legend_label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .o_sdd_legend_value { font-variant-numeric: tabular-nums; }
+    .o_sdd_legend_pct {
+        color: $sdd-muted;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+    @for $i from 1 through length($sdd-slices) {
+        .o_sdd_c#{$i - 1} { stroke: nth($sdd-slices, $i); }
+        .o_sdd_dot.o_sdd_c#{$i - 1} { background: nth($sdd-slices, $i); }
+    }
+    .o_sdd_cx { stroke: $sdd-other; }
+    .o_sdd_dot.o_sdd_cx { background: $sdd-other; }
+
+    // ---------------------------------------------------------------- metas y barras
+    .o_sdd_goals {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 8px 28px;
+        h3 {
+            font-size: 11px;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: $sdd-muted;
+            font-weight: 600;
+            margin: 0 0 6px;
+        }
+    }
+    .o_sdd_goal, .o_sdd_region {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        padding: 10px 8px;
+        border-radius: 10px;
+        &:hover { background: $sdd-hover; }
+    }
+    .o_sdd_goal_head, .o_sdd_region_head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 6px;
+    }
+    .o_sdd_region_head { justify-content: space-between; }
+    .o_sdd_avatar {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+    .o_sdd_avatar_team {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: $sdd-track;
+        color: $sdd-muted;
+        font-size: 11px;
+    }
+    .o_sdd_goal_name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .o_sdd_goal_pct {
+        font-size: 15px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    .o_sdd_goal_text {
+        display: block;
+        font-size: 12px;
+        color: $sdd-muted;
+        margin-top: 4px;
+    }
+    .o_sdd_bar {
+        display: block;
+        height: 8px;
+        border-radius: 8px;
+        background: $sdd-track;
+        overflow: hidden;
+        > span {
+            display: block;
+            height: 100%;
+            border-radius: 8px;
+            transition: width .4s ease;
+        }
+    }
+    .o_sdd_bar_small {
+        flex: 1;
+        height: 6px;
+    }
+    span.o_sdd_tone_done, .o_sdd_bar > .o_sdd_tone_done { background: $sdd-done; }
+    span.o_sdd_tone_near, .o_sdd_bar > .o_sdd_tone_near { background: $sdd-near; }
+    span.o_sdd_tone_far, .o_sdd_bar > .o_sdd_tone_far { background: $sdd-far; }
+    .o_sdd_goal_pct, .o_sdd_kpi_value {
+        &.o_sdd_tone_done { background: none; color: $sdd-done; }
+        &.o_sdd_tone_near { background: none; color: $sdd-near; }
+        &.o_sdd_tone_far { background: none; color: $sdd-far; }
+    }
+    .o_sdd_tone_rate { background: nth($sdd-slices, 2); }
+    .o_sdd_tone_region { background: nth($sdd-slices, 1); }
+
+    // ---------------------------------------------------------------- año mes por mes
+    .o_sdd_month_legend {
+        display: flex;
+        gap: 14px;
+        font-size: 12px;
+        color: $sdd-muted;
+        span { display: inline-flex; align-items: center; gap: 6px; }
+    }
+    .o_sdd_key_bar {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: $sdd-accent;
+    }
+    .o_sdd_key_goal {
+        width: 14px;
+        height: 0;
+        border-top: 2px dashed $sdd-ink;
+    }
+    .o_sdd_months {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 6px;
+    }
+    .o_sdd_month {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        padding: 6px 2px;
+        border-radius: 10px;
+        min-width: 0;
+        &:hover { background: $sdd-hover; }
+    }
+    .o_sdd_month_future { opacity: .45; }
+    .o_sdd_month_value {
+        font-size: 11px;
+        font-weight: 600;
+        height: 16px;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    .o_sdd_month_plot {
+        position: relative;
+        width: 100%;
+        height: 170px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        border-bottom: 1px solid $sdd-line;
+    }
+    .o_sdd_month_bar {
+        width: 70%;
+        max-width: 34px;
+        border-radius: 7px 7px 2px 2px;
+        transition: height .4s ease;
+    }
+    span.o_sdd_tone_plain { background: $sdd-accent; }
+    .o_sdd_month_goal {
+        position: absolute;
+        left: 8%;
+        right: 8%;
+        border-top: 2px dashed $sdd-ink;
+    }
+    .o_sdd_month_label {
+        font-size: 12px;
+        color: $sdd-muted;
+        text-transform: capitalize;
+    }
+    .o_sdd_month_pct {
+        font-size: 11px;
+        font-weight: 600;
+        height: 14px;
+        &.o_sdd_tone_done { background: none; color: $sdd-done; }
+        &.o_sdd_tone_near { background: none; color: $sdd-near; }
+        &.o_sdd_tone_far { background: none; color: $sdd-far; }
+        &.o_sdd_tone_plain { background: none; }
+    }
+
+    // ---------------------------------------------------------------- tabla de conversión
+    .o_sdd_table {
+        width: 100%;
+        font-size: 13px;
+        th {
+            font-size: 11px;
+            font-weight: 600;
+            color: $sdd-muted;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            padding: 6px 8px;
+            border-bottom: 1px solid $sdd-line;
+        }
+        td {
+            padding: 9px 8px;
+            border-bottom: 1px solid $sdd-line;
+            font-variant-numeric: tabular-nums;
+        }
+        tbody tr {
+            cursor: pointer;
+            &:hover td { background: $sdd-hover; }
+            &:last-child td { border-bottom: 0; }
+        }
+    }
+    .o_sdd_rate {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 140px;
+        b { min-width: 40px; text-align: right; }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .o_sdd {
+        .o_sdd_months { overflow-x: auto; grid-template-columns: repeat(12, 52px); }
+        .o_sdd_grid { grid-template-columns: 1fr; }
+        .o_sdd_page { padding: 18px 12px 32px; }
+    }
+}

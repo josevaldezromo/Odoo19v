@@ -811,7 +811,7 @@
                                 <input class="form-check-input" type="checkbox" id="chkFinApproved"
                                        t-model="state.sourcingOnlyApproved"
                                        t-on-change="loadSourcingQueue"/>
-                                <label class="form-check-label fw-semibold" for="chkFinApproved">Solo aprobadas por Finanzas (Brenda)</label>
+                                <label class="form-check-label fw-semibold" for="chkFinApproved">Solo aprobadas por Finanzas (Finanzas)</label>
                             </div>
                         </div>
                         <div class="col-auto ms-auto d-flex gap-2">
@@ -1381,7 +1381,7 @@
                         <div class="small fw-bold mb-2">Primera Pieza en Consignación</div>
                         <div class="row g-2">
                             <div class="col-4"><label class="form-label small text-muted mb-1">Folio Proveedor *</label><input type="text" class="form-control form-control-sm font-monospace" t-model="state.newMemo.first_vendor_folio"/></div>
-                            <div class="col-4"><label class="form-label small text-muted mb-1">Folio Stock (Valeria)</label><input type="text" class="form-control form-control-sm font-monospace" t-model="state.newMemo.first_stock_folio"/></div>
+                            <div class="col-4"><label class="form-label small text-muted mb-1">Folio Stock (Logística)</label><input type="text" class="form-control form-control-sm font-monospace" t-model="state.newMemo.first_stock_folio"/></div>
                             <div class="col-4"><label class="form-label small text-muted mb-1">Costo Proveedor</label><input type="number" class="form-control form-control-sm" t-model="state.newMemo.first_vendor_cost"/></div>
                             <div class="col-8"><label class="form-label small text-muted mb-1">Descripción Pieza *</label><input type="text" class="form-control form-control-sm" placeholder="Ej. Oval 1.50ct E VVS1 GIA" t-model="state.newMemo.first_description"/></div>
                             <div class="col-4"><label class="form-label small text-muted mb-1">Categoría</label><select class="form-select form-select-sm" t-model="state.newMemo.first_kind"><option value="diamond_nat">Diamante Nat.</option><option value="diamond_lab">Diamante Lab</option><option value="gem">Gema</option><option value="jewelry">Joyería</option><option value="melee">Melee</option></select></div>

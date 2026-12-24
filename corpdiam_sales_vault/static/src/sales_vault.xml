@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="corpdiam_gem_vault.GemCatalogAction" t-inherit-mode="extension">
+        <!-- Con «Nueva venta», la clienta se elige ahí (por teléfono o nueva): no hace falta antes. -->
+        <xpath expr="//button[@t-on-click='createQuotationFromCart']" position="attributes">
+            <attribute name="t-att-disabled">selectedCount === 0 || state.submitting || (!cdSalesVault &amp;&amp; !state.selectedPartner)</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_cd_hint')][contains(., 'Elige el cliente')]" position="attributes">
+            <attribute name="t-if">cdUi &amp;&amp; !cdSalesVault &amp;&amp; !saleOrderId &amp;&amp; selectedCount &amp;&amp; !state.selectedPartner</attribute>
+        </xpath>
+    </t>
+</templates>

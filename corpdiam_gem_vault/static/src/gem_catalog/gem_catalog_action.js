@@ -165,6 +165,9 @@ export class GemCatalogAction extends Component {
             selectedPartner: null,
             checkoutCompanyId: false,
             checkoutNote: "",
+            quoteExtras: { video: false, medidas: false, certificado: false },
+            cartIsBigSale: false,
+            manualQuoteModal: null,
             showMyCartsDrawer: false,
             myCartRequests: [],
             loadingMyCarts: false,
@@ -177,6 +180,8 @@ export class GemCatalogAction extends Component {
             loadingSupplierFeed: false,
             supplierFeedItems: [],
             supplierFeedSources: [],
+            canViewSupplierFeed: false,
+            supplierFeedAnonymized: false,
             supplierFeedTotal: 0,
             supplierFeedHasMore: false,
             supplierFeedOffset: 0,
@@ -252,7 +257,7 @@ export class GemCatalogAction extends Component {
         this._partnerTimer = null;
 
         onWillStart(async () => {
-            await Promise.all([this.loadCatalog(), this.loadMyCartRequests()]);
+            await Promise.all([this.loadCatalog(), this.loadMyCartRequests(), this.loadSupplierFeedSummary()]);
         });
     }
 
@@ -848,6 +853,9 @@ export class GemCatalogAction extends Component {
                     this.state.selectedPartner ? this.state.selectedPartner.id : false,
                     this.state.checkoutCompanyId || false,
                     this.state.checkoutNote || "",
+                    Boolean(this.state.cartIsBigSale || this.selectedTotal >= 100000),
+                    "catalog",
+                    this.selectedQuoteExtrasText,
                 ]
             );
             this.notification.add(
@@ -856,9 +864,224 @@ export class GemCatalogAction extends Component {
             );
             this.state.selected = {};
             this.state.checkoutNote = "";
+            this.state.cartIsBigSale = false;
+            this.state.quoteExtras = { video: false, medidas: false, certificado: false };
             this.state.showCartDrawer = false;
             await this.loadMyCartRequests();
             this.loadSupplierFeedSummary();
+            this.state.showMyCartsDrawer = true;
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+    get hasSupplierItemsInCart() {
+        const items = Object.values(this.state.selected || {});
+        if (!items.length) return false;
+        return items.some((it) => {
+            const name = String(it.name || "").toUpperCase();
+            return (
+                it.delivery_tier !== "immediate" ||
+                name.startsWith("F-ALTR-") ||
+                name.startsWith("API-") ||
+                name.startsWith("SUP-") ||
+                Boolean(it.is_supplier_feed)
+            );
+        });
+    }
+
+    get selectedQuoteExtrasText() {
+        const ex = this.state.quoteExtras || {};
+        const arr = [];
+        if (ex.video) arr.push("Video");
+        if (ex.medidas) arr.push("Medidas");
+        if (ex.certificado) arr.push("Certificado / Certificadora");
+        return arr.join(" · ");
+    }
+
+    async requestQuoteWithConfirm() {
+        const extras = this.selectedQuoteExtrasText || "Ninguno";
+        const isBig = Boolean(this.state.cartIsBigSale || this.selectedTotal >= 100000);
+        const ok = window.confirm(
+            `⚠️ VERIFICACIÓN ANTES DE ENVIAR A COMPRAS:\n\n` +
+            `• Piezas: ${this.selectedCount}\n` +
+            `• Extras solicitados: ${extras}\n` +
+            `• Venta Grande: ${isBig ? "SÍ (💎 Prioridad)" : "No"}\n\n` +
+            `¿Confirmas que todos los datos están correctamente verificados?`
+        );
+        if (!ok) return;
+        await this.sendCartToPurchases("quote");
+    }
+
+    get manualShapeOptions() {
+        return [
+            "Round", "Oval", "Pear", "Cush Mod", "Cush Brill", "Emerald", "Radiant",
+            "Princess", "Asscher", "Square", "Marquise", "Heart", "Trilliant", "Euro Cut",
+            "Old Miner", "Briolette", "Rose Cut", "Lozenge", "Baguette", "Tap Bag",
+            "Half Moon", "Flanders", "Trapezoid", "Bullets", "Kite", "Shield", "Star",
+            "Pentagonal", "Hexagonal", "Octagonal", "Portuguese", "Moval Cut", "Lily",
+            "Oval Step", "Pear Step", "Calf Head", "Capsule", "Dutch Marquise",
+            "Criss Cut", "Cadillac", "Other",
+        ];
+    }
+
+    get manualGemTypeOptions() {
+        return [
+            "Diamante", "Rubí", "Zafiro", "Esmeralda", "Aguamarina", "Citrino", "Spinel",
+            "Peridoto", "Turmalina", "Amatista", "Zirconia", "Alejandrita", "Topacio (Topaz)",
+            "Turquesa", "Tanzanita", "Granate (Garnet)", "Morganita", "Calcedonia",
+            "Lapislázuli", "Cornalina", "Jade", "Ópalo (Opal)", "Otra",
+        ];
+    }
+
+    get isManualPhotoRequired() {
+        const d = this.state.manualQuoteModal && this.state.manualQuoteModal.draft;
+        if (!d) return false;
+        if (d.category === "jewelry" || d.category === "gem") return true;
+        if (d.category === "diamond_lab" || d.category === "diamond_nat") {
+            return String(d.color || "").toLowerCase().includes("fancy");
+        }
+        return false;
+    }
+
+    _emptyManualDraft() {
+        return {
+            category: "diamond_lab",
+            gem_type: "",
+            stone_nature: "",
+            melee_kind: "Diamantes",
+            shape: "",
+            carat: "",
+            color: "",
+            clarity: "",
+            lab: "",
+            ratio: "",
+            measurements: "",
+            jewelry_type: "",
+            metal: "",
+            size: "",
+            origin: "",
+            budget_usd: "",
+            item_note: "",
+            photo_b64: "",
+            photo_name: "",
+        };
+    }
+
+    openManualQuoteModal() {
+        this.state.manualQuoteModal = {
+            draft: this._emptyManualDraft(),
+            items: [],
+            note: "",
+            is_big_sale: false,
+        };
+    }
+
+    closeManualQuoteModal() {
+        this.state.manualQuoteModal = null;
+    }
+
+    onManualQuotePhotoChange(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file || !this.state.manualQuoteModal) return;
+        const fname = file.name;
+        const reader = new FileReader();
+        reader.onload = () => {
+            if (this.state.manualQuoteModal && this.state.manualQuoteModal.draft) {
+                this.state.manualQuoteModal.draft.photo_b64 = reader.result || "";
+                this.state.manualQuoteModal.draft.photo_name = fname;
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    addManualQuotePiece() {
+        const m = this.state.manualQuoteModal;
+        if (!m) return;
+        const d = m.draft;
+        if (d.category === "jewelry") {
+            if (!d.jewelry_type || !d.metal || !(d.size || "").trim()) {
+                this.notification.add(_t("Completa Tipo de Pieza, Metal y Talla/Largo."), { type: "warning" });
+                return;
+            }
+        } else if (d.category === "melee") {
+            if (!d.melee_kind || !d.stone_nature || !d.shape || !(d.measurements || "").trim() || !(d.carat || "").trim()) {
+                this.notification.add(_t("Completa Tipo de Melee, Laboratorio/Natural, Forma, Medida y Cantidad/Peso."), { type: "warning" });
+                return;
+            }
+        } else if (d.category === "gem") {
+            if (!d.gem_type || !d.stone_nature || !d.shape || !(d.carat || "").trim()) {
+                this.notification.add(_t("Completa Tipo de Gema, Laboratorio/Natural, Forma y Quilataje."), { type: "warning" });
+                return;
+            }
+        } else {
+            if (!d.shape || !(d.carat || "").trim() || !d.color || !d.clarity) {
+                this.notification.add(_t("Completa Forma, Quilataje, Color y Claridad."), { type: "warning" });
+                return;
+            }
+        }
+        if (this.isManualPhotoRequired && !d.photo_b64) {
+            this.notification.add(_t("La fotografía de referencia es obligatoria para esta selección."), { type: "warning" });
+            return;
+        }
+        const catNames = { diamond_lab: "Diamante Lab", diamond_nat: "Diamante Nat", gem: "Gema", jewelry: "Joyería", melee: "Melee" };
+        const parts = d.category === "jewelry"
+            ? [catNames[d.category], d.jewelry_type, d.metal, d.size, d.gem_type, d.stone_nature, d.shape, d.carat ? `${d.carat}ct` : "", d.color]
+            : d.category === "melee"
+            ? [catNames[d.category], d.melee_kind, d.melee_kind === "Gemas" ? d.gem_type : "", d.stone_nature, d.shape, d.measurements, d.carat, d.color, d.clarity]
+            : d.category === "gem"
+            ? [catNames[d.category], d.gem_type, d.stone_nature, d.shape, `${d.carat}ct`, d.color, d.clarity, d.lab, d.ratio ? `Ratio ${d.ratio}` : "", d.measurements]
+            : [catNames[d.category], d.shape, `${d.carat}ct`, d.color, d.clarity, d.lab, d.ratio ? `Ratio ${d.ratio}` : "", d.measurements];
+        if (d.origin) parts.push(`Origen: ${d.origin}`);
+        const budget = Number(d.budget_usd || 0);
+        m.items.push({
+            ...d,
+            budget_usd: budget,
+            preview_label: parts.filter(Boolean).join(" · "),
+        });
+        const totalBudget = m.items.reduce((acc, x) => acc + Number(x.budget_usd || 0), 0);
+        if (totalBudget >= 5000) {
+            m.is_big_sale = true;
+        }
+        m.draft = this._emptyManualDraft();
+        this.notification.add(_t("Pieza agregada (%s en lista). Puedes agregar otra o enviar a Compras.", m.items.length), { type: "success" });
+    }
+
+    removeManualQuotePiece(idx) {
+        if (!this.state.manualQuoteModal) return;
+        this.state.manualQuoteModal.items.splice(idx, 1);
+    }
+
+    async submitManualQuoteWithConfirm() {
+        const m = this.state.manualQuoteModal;
+        if (!m || this.state.submitting) return;
+        if (!m.items.length) {
+            this.notification.add(_t("Primero da clic en 'Agregar pieza a lista' para agregar al menos 1 producto."), { type: "warning" });
+            return;
+        }
+        const totalBudget = m.items.reduce((acc, x) => acc + Number(x.budget_usd || 0), 0);
+        const isBig = Boolean(m.is_big_sale || totalBudget >= 5000);
+        const linesPreview = m.items.map((x, i) => `${i + 1}. ${x.preview_label}`).join("\n");
+        const ok = window.confirm(
+            `⚠️ CANDADO DE VERIFICACIÓN — COTIZACIÓN MANUAL (${m.items.length} pieza/s):\n\n${linesPreview}\n\n` +
+            `• Presupuesto total: ${totalBudget > 0 ? "$" + totalBudget.toLocaleString("en-US") + " USD" : "Sin especificar"}\n` +
+            `• Venta Grande: ${isBig ? "SÍ (💎 Prioridad)" : "No"}\n\n` +
+            `Verifica que todos los campos estén correctos antes de enviar a Compras. ¿Enviar ahora?`
+        );
+        if (!ok) return;
+        this.state.submitting = true;
+        try {
+            const res = await this.orm.call("corpdiam.gem.cart.request", "create_manual_quote_request", [{
+                items: m.items,
+                note: m.note || "",
+                is_big_sale: isBig,
+                partner_id: this.state.selectedPartner ? this.state.selectedPartner.id : false,
+                company_id: this.state.checkoutCompanyId || false,
+            }]);
+            this.notification.add(_t("Cotización Manual %s enviada a Compras (%s pieza/s).", res.name, m.items.length), { type: "success" });
+            this.state.manualQuoteModal = null;
+            this.state.showCartDrawer = false;
+            await this.loadMyCartRequests();
             this.state.showMyCartsDrawer = true;
         } finally {
             this.state.submitting = false;
@@ -996,10 +1219,16 @@ export class GemCatalogAction extends Component {
         this.state.paymentJournals = journals;
         this.state.isAdminIva = Boolean(res.is_admin_iva);
         const firstJ = journals[0] || null;
+        const pdvFinal = Number(ord.pdv_final || ord.amount_total || 0);
         this.state.paymentModal = {
             order_id: ord.id,
             order_name: ord.name,
             partner_name: ord.partner_name,
+            pdv_final: pdvFinal,
+            iva_discount: 0,
+            amount_untaxed: Number(ord.amount_untaxed || ord.amount_total || 0),
+            amount_paid: Number(ord.amount_paid || 0),
+            has_posted_inv: Boolean(ord.has_posted_inv),
             amount_total: ord.amount_total,
             amount_due: ord.amount_due,
             journal_id: firstJ ? String(firstJ.id) : "",
@@ -1009,6 +1238,36 @@ export class GemCatalogAction extends Component {
             file_b64: "",
             force_iva_mode: "auto", // "auto" | "yes" | "no" (admin only)
         };
+        this._recomputePaymentModalTotals();
+    }
+
+    _recomputePaymentModalTotals() {
+        const m = this.state.paymentModal;
+        if (!m || m.has_posted_inv || !m.pdv_final) return;
+        const j = (this.state.paymentJournals || []).find((x) => String(x.id) === String(m.journal_id)) || null;
+        let appliesIva = Boolean(j && j.auto_iva);
+        if (m.force_iva_mode === "yes") appliesIva = true;
+        else if (m.force_iva_mode === "no") appliesIva = false;
+        const effTotal = appliesIva
+            ? Math.round(m.pdv_final * 100) / 100
+            : Math.round((m.pdv_final / 1.16) * 100) / 100;
+        m.iva_discount = appliesIva ? 0 : Math.max(0, Math.round((m.pdv_final - effTotal) * 100) / 100);
+        const effDue = Math.max(0, Math.round((effTotal - (m.amount_paid || 0)) * 100) / 100);
+        m.amount_total = effTotal;
+        m.amount_due = effDue;
+        m.amount = effDue > 0 ? effDue : effTotal;
+    }
+
+    onPaymentJournalChange(ev) {
+        if (!this.state.paymentModal) return;
+        this.state.paymentModal.journal_id = ev.target.value;
+        this._recomputePaymentModalTotals();
+    }
+
+    onPaymentIvaModeChange(ev) {
+        if (!this.state.paymentModal) return;
+        this.state.paymentModal.force_iva_mode = ev.target.value;
+        this._recomputePaymentModalTotals();
     }
 
     closePaymentModal() {
@@ -1065,7 +1324,7 @@ export class GemCatalogAction extends Component {
                 ]
             );
             this.notification.add(
-                _t("Comprobante cargado para %s. Factura en borrador creada y enviada a validación de Finanzas (Brenda).", res.order_name),
+                _t("Comprobante cargado para %s. Factura en borrador creada y enviada a validación de Finanzas (Finanzas).", res.order_name),
                 { type: "success" }
             );
             this.state.paymentModal = null;
@@ -1165,14 +1424,21 @@ export class GemCatalogAction extends Component {
     async loadSupplierFeedSummary() {
         try {
             const res = await this.orm.call("corpdiam.supplier.feed.item", "action_search_feed_items", [{ limit: 1 }]);
-            this.state.supplierFeedTotal = (res && res.total) || 0;
-            this.state.supplierFeedSources = (res && res.sources) || [];
+            const allowed = Boolean(res && res.allowed !== false);
+            this.state.canViewSupplierFeed = allowed;
+            this.state.supplierFeedAnonymized = Boolean(res && res.is_anonymized);
+            this.state.supplierFeedTotal = allowed ? ((res && res.total) || 0) : 0;
+            this.state.supplierFeedSources = allowed ? ((res && res.sources) || []) : [];
+            if (!allowed && this.state.screen === "supplier_feed") {
+                this.state.screen = "home";
+            }
         } catch {
-            // ignore
+            this.state.canViewSupplierFeed = false;
         }
     }
 
     async enterSupplierFeedCategory() {
+        if (!this.state.canViewSupplierFeed) return;
         this.state.screen = "supplier_feed";
         this.state.showSupplierFeed = false;
         await this.loadSupplierFeed(false);

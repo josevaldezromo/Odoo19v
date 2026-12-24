@@ -1,6 +1,6 @@
 {
     'name': 'Corpdiam · Reglas de fabricación',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Sales',
     'summary': 'Catálogo de Taller (familias, códigos y reglas R-xx) revisado en vivo en «+ Fabricación»',
     'description': """

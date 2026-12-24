@@ -167,4 +167,4 @@ class FolioHistoryPrintWizard(models.TransientModel):
             raise UserError(_('La impresión del histórico está apagada en Ajustes > Taller.'))
         if not self.folio_ids:
             raise UserError(_('Elige los folios en la lista y luego «Imprimir histórico».'))
-        return self.env.ref('corpdiam_workshop_pricing.action_report_folio_history_workshop').report_action(self)
+        return self.env.ref('corpdiam_workshop_pricing.action_report_folio_history_workshop').report_action(self, config=False)

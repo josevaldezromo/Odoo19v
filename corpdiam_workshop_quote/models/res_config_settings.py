@@ -18,3 +18,7 @@ class ResConfigSettings(models.TransientModel):
                                                       readonly=False)
     workshop_sibling_folio_enabled = fields.Boolean(related='company_id.workshop_sibling_folio_enabled',
                                                     readonly=False)
+    workshop_quote_number_enabled = fields.Boolean(related='company_id.workshop_quote_number_enabled',
+                                                   readonly=False)
+    workshop_quote_prefix = fields.Char(related='company_id.workshop_quote_prefix', readonly=False)
+    workshop_quote_next_number = fields.Integer(related='company_id.workshop_quote_next_number', readonly=False)

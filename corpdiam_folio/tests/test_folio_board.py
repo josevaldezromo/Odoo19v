@@ -43,7 +43,7 @@ class TestFolioBoard(FolioCase):
         seller_menus = Menu.with_user(self.viewer_b)._visible_menu_ids()
         taller_menus = Menu.with_user(self.taller)._visible_menu_ids()
         stage = self.env.ref('corpdiam_folio.folio_menu_board_stage').id
-        for xmlid in ('folio_menu_board', 'folio_menu_catalog', 'folio_menu_taller', 'folio_menu_folios'):
+        for xmlid in ('folio_menu_catalog', 'folio_menu_taller', 'folio_menu_folios'):
             menu = self.env.ref('corpdiam_folio.' + xmlid).id
             self.assertNotIn(menu, seller_menus, xmlid)
             self.assertIn(menu, taller_menus, xmlid)
@@ -67,3 +67,19 @@ class TestFolioBoard(FolioCase):
         self.assertNotIn(folio, mine.search([('catalog_visible', '=', True)]))
         self.company_a.folio_catalog_curated = False
         self.assertIn(folio, mine.search([('catalog_visible', '=', True)]), 'apagado: salen todos, como antes')
+
+    def test_stage_board_company_buttons(self):
+        """Tablero por etapa: un botón (solo filtro) por empresa con nombre corto a la que entra la persona."""
+        self.company_a.folio_board_label = 'DIDI'
+        hidden = self.env['res.company'].create({'name': 'Test Sin Botón', 'folio_prefix': 'TSB'})
+        self.taller.company_ids |= hidden
+        Board = self.Folio.with_user(self.taller).with_company(self.company_a)
+        buttons = Board.get_board_companies()
+        self.assertIn({'id': self.company_a.id, 'label': 'DIDI', 'name': self.company_a.name}, buttons)
+        self.assertNotIn(hidden.id, [b['id'] for b in buttons], 'sin nombre corto no hay botón')
+        self.company_a.folio_board_buttons_enabled = False
+        self.assertEqual(Board.get_board_companies(), [], 'apagado en la empresa: sin botones')
+        stage = self.env.ref('corpdiam_folio.folio_folio_view_kanban_stage')
+        arch = self.Folio.get_views([(stage.id, 'kanban')])['views']['kanban']['arch']
+        self.assertEqual(etree.fromstring(arch).get('js_class'), 'folio_stage_board')
+        self.assertFalse(self.env.ref('corpdiam_folio.folio_menu_board').active, '«Tablero por empresa» se quitó')

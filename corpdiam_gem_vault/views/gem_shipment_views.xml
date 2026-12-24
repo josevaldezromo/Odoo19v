@@ -69,7 +69,7 @@
                     <button name="action_mark_customs" string="Pasar a Aduana" type="object"
                             class="btn-primary" invisible="state != 'in_transit'"
                             groups="corpdiam_gem_vault.group_gem_vault_manager"/>
-                    <button name="action_mark_lpe" string="Marcar LPE (Listo)" type="object"
+                    <button name="action_mark_lpe" string="En Camino a Oficina" type="object"
                             class="btn-primary" invisible="state not in ('in_transit', 'customs')"
                             groups="corpdiam_gem_vault.group_gem_vault_manager"/>
                     <button name="action_mark_received" string="Confirmar Recibido en Oficina" type="object"

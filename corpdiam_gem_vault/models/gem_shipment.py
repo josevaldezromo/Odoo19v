@@ -5,7 +5,7 @@ SHIPMENT_STATE_SELECTION = [
     ("draft", "Armando Guía"),
     ("in_transit", "En Tránsito"),
     ("customs", "En Aduana"),
-    ("lpe", "LPE (Listo p/ Entrega)"),
+    ("lpe", "En Camino a Oficina"),
     ("received", "Recibido en Oficina"),
     ("cancel", "Cancelado"),
 ]
@@ -232,6 +232,15 @@ class CorpdiamGemShipment(models.Model):
                     body=_("Tráfico Guía %s (%s): etapa → <b>%s</b>%s.")
                     % (rec.name, rec.tracking_number or "s/n", label, eta_txt)
                 )
+            if new_state in ("in_transit", "customs", "lpe", "received") and rec.purchase_order_ids:
+                hub_lbl = "ETA Apodaca" if getattr(rec, "eta_hub", "laredo") == "apodaca" else "ETA Laredo"
+                parts = []
+                if rec.eta_laredo:
+                    parts.append(f"{hub_lbl}: {rec.eta_laredo}")
+                if rec.eta_monterrey:
+                    parts.append(f"ETA Oficina MTY: {rec.eta_monterrey}")
+                extra = " · ".join(parts)
+                rec.purchase_order_ids.sudo()._notify_linked_salespeople(new_state, extra_note=extra)
 
     def action_mark_in_transit(self):
         self._transition_state("in_transit", "date_shipped")
@@ -250,6 +259,110 @@ class CorpdiamGemShipment(models.Model):
 
     def action_reset_draft(self):
         self._transition_state("draft")
+
+    def _create_native_landed_cost(self):
+        """Create and validate native Odoo stock.landed.cost record(s) covering ALL done incoming pickings
+        across ALL purchase orders of this shipment (grouped by company, idempotent per picking)."""
+        self.ensure_one()
+        if "stock.landed.cost" not in self.env:
+            return self.env["stock.landed.cost"] if "stock.landed.cost" in self.env else False
+
+        all_pickings = self.purchase_order_ids.sudo().mapped("picking_ids").filtered(
+            lambda pk: pk.picking_type_code == "incoming" and pk.state == "done"
+        )
+        if not all_pickings:
+            return self.env["stock.landed.cost"]
+
+        # Idempotency: exclude pickings that already have a posted landed cost for this shipment
+        LC = self.env["stock.landed.cost"].sudo()
+        existing_lcs = LC.search([
+            ("picking_ids", "in", all_pickings.ids),
+            ("state", "=", "done"),
+            ("cost_lines.name", "ilike", f"({self.name})"),
+        ])
+        already_costed_ids = set(existing_lcs.mapped("picking_ids").ids)
+        pickings = all_pickings.filtered(lambda pk: pk.id not in already_costed_ids)
+        if not pickings:
+            return existing_lcs
+
+        fx = self.exchange_rate or 20.0
+        cost_specs = []
+        if getattr(self, "cost_shipping_usd", 0.0) > 0:
+            cost_specs.append(("VAULT-LC-SHIPPING", "Shipping / Envío Proveedor", round(self.cost_shipping_usd * fx, 2)))
+        if getattr(self, "cost_wire_usd", 0.0) > 0:
+            cost_specs.append(("VAULT-LC-WIRE", "Wire Transfer / Comisión", round(self.cost_wire_usd * fx, 2)))
+        if getattr(self, "cost_pobox_usd", 0.0) > 0:
+            cost_specs.append(("VAULT-LC-POBOX", "PO Box Laredo", round(self.cost_pobox_usd * fx, 2)))
+        if getattr(self, "cost_transport_usd", 0.0) > 0:
+            cost_specs.append(("VAULT-LC-LAREDO", "Transporte Laredo (1.5%)", round(self.cost_transport_usd * fx, 2)))
+        if getattr(self, "cost_broker_mxn", 0.0) > 0:
+            cost_specs.append(("VAULT-LC-AGENTE", "Agente Aduanal", round(self.cost_broker_mxn, 2)))
+        customs_trans = (getattr(self, "cost_freight_mxn", 0.0) or 0.0) + (getattr(self, "cost_customs_transport_mxn", 0.0) or 0.0)
+        if customs_trans > 0:
+            cost_specs.append(("VAULT-LC-TRANSPORTE", "Transporte Apodaca / Local", round(customs_trans, 2)))
+        if getattr(self, "cost_other_mxn", 0.0) > 0:
+            cost_specs.append(("VAULT-LC-ADUANA", "Aduana / Otros Gastos Destino", round(self.cost_other_mxn, 2)))
+
+        if not cost_specs and self.total_indirect_mxn > 0:
+            cost_specs.append(("VAULT-LC-ADUANA", f"Costos Destino {self.name}", round(self.total_indirect_mxn, 2)))
+        if not cost_specs:
+            return self.env["stock.landed.cost"]
+
+        # Group done pickings by company so multi-PO / multi-company shipments each get their own valid LC
+        by_comp = {}
+        total_qty = 0.0
+        for pk in pickings:
+            q = sum(pk.move_ids.filtered(lambda m: m.state == "done").mapped("quantity")) or 1.0
+            by_comp.setdefault(pk.company_id, {"pickings": self.env["stock.picking"], "qty": 0.0})
+            by_comp[pk.company_id]["pickings"] |= pk
+            by_comp[pk.company_id]["qty"] += q
+            total_qty += q
+
+        split_map = {"equal": "equal", "by_value": "by_current_cost_price", "by_carat": "equal"}
+        lc_split = split_map.get(self.split_method or "equal", "equal")
+
+        created_lcs = self.env["stock.landed.cost"]
+        for comp, info in by_comp.items():
+            share = (info["qty"] / total_qty) if total_qty > 0 else (1.0 / len(by_comp))
+            Prod = self.env["product.product"].with_company(comp).sudo()
+            stj = self.env["account.journal"].sudo().search([("company_id", "=", comp.id), ("code", "=", "STJ")], limit=1)
+            if not stj:
+                stj = self.env["account.journal"].sudo().search([("company_id", "=", comp.id), ("type", "=", "general")], limit=1)
+
+            line_cmds = []
+            for code, label, amount_mxn in cost_specs:
+                comp_amt = round(amount_mxn * share, 2)
+                if comp_amt <= 0:
+                    continue
+                prod = Prod.search([("default_code", "=", code)], limit=1) or Prod.search([("landed_cost_ok", "=", True)], limit=1)
+                if not prod:
+                    continue
+                exp_acc = prod.property_account_expense_id or prod.categ_id.property_account_expense_categ_id
+                lvals = {
+                    "product_id": prod.id,
+                    "name": f"{label} ({self.name})",
+                    "split_method": lc_split,
+                    "price_unit": comp_amt,
+                }
+                if exp_acc:
+                    lvals["account_id"] = exp_acc.id
+                line_cmds.append((0, 0, lvals))
+
+            if not line_cmds:
+                continue
+
+            lc = self.env["stock.landed.cost"].with_company(comp).sudo().create({
+                "date": fields.Date.context_today(self),
+                "target_model": "picking",
+                "picking_ids": [(6, 0, info["pickings"].ids)],
+                "account_journal_id": stj.id if stj else False,
+                "cost_lines": line_cmds,
+            })
+            lc.compute_landed_cost()
+            if lc.valuation_adjustment_lines:
+                lc.button_validate()
+            created_lcs |= lc
+        return created_lcs
 
     def action_apply_indirect_costs(self):
         """Prorate total_indirect_mxn across linked gem lots and update each lot's individual standard_price."""
@@ -309,7 +422,15 @@ class CorpdiamGemShipment(models.Model):
                 % (self.name, alloc_mxn, base_cost, final_cost)
             )
 
+        lc_rec = False
+        try:
+            lc_rec = self._create_native_landed_cost()
+        except Exception as exc:
+            _logger.warning("Native stock.landed.cost creation skipped for %s: %s", self.name, exc)
         self.write({"indirect_applied": True})
+        if lc_rec:
+            lc_summary = ", ".join(f"{r.name} ({r.state})" for r in lc_rec)
+            self.message_post(body=_("📒 Costo(s) en Destino nativo(s) generado(s) en Odoo: <b>%s</b>.") % lc_summary)
         self.message_post(
             body=_("Costos indirectos (<b>%.2f MXN</b>) prorrateados en <b>%d</b> pieza(s) con método «%s».")
             % (total_mxn, len(lots), dict(SPLIT_METHOD_SELECTION).get(self.split_method, self.split_method))

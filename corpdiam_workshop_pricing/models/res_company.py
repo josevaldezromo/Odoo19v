@@ -23,6 +23,10 @@ class ResCompany(models.Model):
     workshop_quote_delivery_time = fields.Char(string='Tiempo de entrega (de entrada)', default='3-4 semanas')
     workshop_quote_policy = fields.Text(string='Políticas de cotización', default=DEFAULT_POLICY)
     workshop_quote_validity = fields.Text(string='Vigencia y precio del oro', default=DEFAULT_VALIDITY)
+    workshop_external_quote_enabled = fields.Boolean(
+        string='Cotizador para clientes externos', default=False,
+        help='Empresa Taller: Taller cotiza directo a clientes externos (mayoristas como Lorenza) con el mismo '
+             '«+ Fabricación», la hoja de precio, el PDF y WhatsApp.')
     workshop_history_print_enabled = fields.Boolean(
         string='Histórico de Taller (como el Excel)', default=True,
         help='Folios > Taller > Histórico: lista con las columnas del Excel de Taller e impresión de los '

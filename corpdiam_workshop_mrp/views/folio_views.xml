@@ -23,6 +23,10 @@
                 <button name="action_render_request" type="object" icon="fa-paint-brush" class="btn-secondary"
                         string="Solicitud de render" groups="corpdiam_folio.group_folio_taller,corpdiam_sale_quote_validity.group_quote_price"
                         invisible="not id or approved_render_id or (not needs_render and not is_design_piece and fabrication_method != 'render')"/>
+                <field name="render_whatsapp_enabled" invisible="1"/>
+                <button name="action_render_whatsapp" type="object" icon="fa-whatsapp" class="btn-secondary"
+                        string="Mandar al diseñador por WhatsApp" groups="corpdiam_folio.group_folio_taller,corpdiam_sale_quote_validity.group_quote_price"
+                        invisible="not id or not render_whatsapp_enabled or approved_render_id or (not needs_render and not is_design_piece and fabrication_method != 'render')"/>
                 <field name="is_design_piece" invisible="1"/>
                 <button name="action_create_production" type="object" icon="fa-cogs" class="btn-secondary"
                         string="Crear orden de fabricación" groups="corpdiam_folio.group_folio_taller,corpdiam_sale_quote_validity.group_quote_price"
@@ -99,12 +103,13 @@
                     </group>
                     <button name="action_new_render" type="object" string="Nueva versión de render" icon="fa-plus"
                             class="btn-primary mb-2"/>
-                    <field name="render_whatsapp_enabled" invisible="1"/>
                     <div invisible="not render_whatsapp_enabled" class="mb-3">
                         <separator string="Para el grupo «Renders» de WhatsApp"/>
                         <group>
                             <field name="render_stone_types" placeholder="Diamante natural centro, laterales LG round .50"/>
                         </group>
+                        <button name="action_render_fill_stones" type="object" icon="fa-magic" class="btn-link px-0"
+                                string="Tomar las medidas de la venta y del Catálogo" invisible="render_stone_ids"/>
                         <field name="render_stone_ids" nolabel="1">
                             <list editable="bottom">
                                 <field name="sequence" widget="handle"/>
@@ -112,9 +117,11 @@
                                 <field name="shape" placeholder="Round"/>
                                 <field name="q_mm"/>
                                 <field name="f_mm"/>
+                                <field name="measurements" placeholder="6.41 - 6.43 × 3.97 mm" optional="show"/>
+                                <field name="cert_url" widget="url" optional="show"/>
                             </list>
                         </field>
-                        <div class="text-muted small mt-2">Cópialo y pégalo en el grupo con las fotos de referencia:</div>
+                        <div class="text-muted small mt-2">Con «Mandar al diseñador por WhatsApp» se abre con la liga a las fotos; o cópialo y pégalo:</div>
                         <field name="render_whatsapp_text" widget="CopyClipboardText" nolabel="1"/>
                     </div>
                     <field name="render_ids" nolabel="1" readonly="1">

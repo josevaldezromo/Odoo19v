@@ -1,6 +1,6 @@
 {
     'name': 'Corpdiam · Cotizaciones a Taller',
-    'version': '19.0.1.21.4',
+    'version': '19.0.1.30.1',
     'category': 'Sales',
     'summary': 'Fabricaciones desde la cotización, solicitud de precio a Taller y trabajos similares',
     'description': """
@@ -61,23 +61,31 @@ Cotización de piezas a Taller desde Ventas, sin pasar por Compras.
 - Al autorizar, el taller viene sugerido (18k → Reforma; línea → Mississippi; diseño → Reforma) y la
   meta interna no cae en domingo (se adelanta al sábado). La vendedora se ve junto al folio.
 - Opciones numéricas con rango y pasos (la talla va de .25 en .25, de 3 a 13).
+- Ayuda en cada opción de «+ Fabricación»: «Qué significa» de cada valor (cintillo, canasta, gavilán…) al
+  pasar el mouse y debajo de la elección; se edita en Atributos.
+- Grabado láser: al elegirlo se pide el texto, la tipografía (lista de Taller; la vendedora puede agregar
+  una y queda para las siguientes), el archivo con el mensaje y una imagen de referencia, todo obligatorio.
+  Pasa a la solicitud, al folio (con los archivos) y a la recotización.
 """,
     'author': 'Carolina Ruiz · Corpdiam',
     'maintainer': 'Carolina Ruiz',
     'license': 'LGPL-3',
-    'depends': ['sale_management', 'sale_project', 'stock', 'purchase', 'corpdiam_folio',
+    'depends': ['sale_management', 'sale_margin', 'sale_project', 'stock', 'purchase', 'corpdiam_folio',
                 'corpdiam_sale_quote_validity'],
     'data': [
         'security/security.xml',
         'security/ir.model.access.csv',
         'data/ir_sequence_data.xml',
         'data/workshop_rules_data.xml',
+        'data/engraving_font_data.xml',
         'views/fabrication_wizard_views.xml',
         'views/accept_wizard_views.xml',
         'views/stock_material_views.xml',
         'views/folio_views.xml',
         'views/res_company_views.xml',
         'views/workshop_quote_request_views.xml',
+        'views/quote_board_views.xml',
+        'views/requote_views.xml',
         'views/sale_order_views.xml',
         'views/material_review_views.xml',
         'views/client_price_views.xml',
@@ -92,6 +100,8 @@ Cotización de piezas a Taller desde Ventas, sin pasar por Compras.
             'corpdiam_workshop_quote/static/src/workshop_quote.scss',
             'corpdiam_workshop_quote/static/src/fabrication_options.js',
             'corpdiam_workshop_quote/static/src/fabrication_options.xml',
+            'corpdiam_workshop_quote/static/src/quote_countdown.js',
+            'corpdiam_workshop_quote/static/src/quote_countdown.xml',
         ],
     },
     'post_init_hook': 'post_init_hook',

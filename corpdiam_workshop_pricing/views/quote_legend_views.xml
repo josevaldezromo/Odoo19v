@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workshop_quote_legend_view_list" model="ir.ui.view">
+        <field name="name">workshop.quote.legend.list</field>
+        <field name="model">workshop.quote.legend</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="workshop_quote_legend_action" model="ir.actions.act_window">
+        <field name="name">Leyendas de la cotización</field>
+        <field name="res_model">workshop.quote.legend</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Agrega las leyendas de la cotización</p>
+            <p>En cada cotización Taller marca si incluye o no incluye cada una (montado, piedra, cadena…).</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_workshop_quote_legends" name="Leyendas de la cotización" sequence="45"
+              parent="corpdiam_sale_quote_validity.menu_price_root" action="workshop_quote_legend_action"
+              groups="corpdiam_sale_quote_validity.group_quote_price"/>
+
+    <!-- Lo que incluye la cotización, a la vista de quien abre la solicitud (también la vendedora). -->
+    <record id="workshop_quote_request_view_form_legend" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.legend</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="after">
+                <div class="o_cd_notice alert alert-light border mb-3" role="status" invisible="not legend_text">
+                    <i class="fa fa-info-circle me-1" title="Incluye"/>
+                    <field name="legend_text" readonly="1" class="d-inline"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+    <record id="workshop_quote_request_view_form_seller_legend" model="ir.ui.view">
+        <field name="name">workshop.quote.request.form.seller.legend</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_quote_request_view_form_seller"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="after">
+                <div class="o_cd_notice alert alert-light border mb-3" role="status" invisible="not legend_text">
+                    <i class="fa fa-info-circle me-1" title="Incluye"/>
+                    <field name="legend_text" readonly="1" class="d-inline"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

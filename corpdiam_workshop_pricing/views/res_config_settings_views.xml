@@ -24,6 +24,10 @@
                                 icon="oi-arrow-right" string="Renglones de la hoja y sus precios" class="btn-link"/>
                     </div>
                 </setting>
+                <setting id="workshop_external_quote_enabled" company_dependent="1"
+                         help="Empresa Taller: Taller cotiza directo a clientes externos (mayoristas) y les manda el PDF por WhatsApp.">
+                    <field name="workshop_external_quote_enabled"/>
+                </setting>
                 <setting id="workshop_history_print_enabled" company_dependent="1"
                          help="Folios > Taller > Histórico: las columnas del Excel de Taller, para ver, exportar e imprimir.">
                     <field name="workshop_history_print_enabled"/>

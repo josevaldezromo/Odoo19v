@@ -9,11 +9,13 @@
                 <page name="corpdiam_home" string="Inicio" invisible="share">
                     <div class="text-muted mb-3">
                         Qué apps ve esta persona en su pantalla de inicio. Solo acomoda su inicio: no le quita
-                        permisos ni cambia lo que ven las demás. Ella puede reordenarlas arrastrándolas.
+                        permisos ni cambia lo que ven las demás. Van en el orden en que las eligas (la primera arriba a la
+                        izquierda); para cambiar el orden, quítalas y vuelve a elegirlas. Ella también puede arrastrarlas.
                     </div>
                     <group>
                         <field name="home_app_ids" widget="many2many_tags" options="{'no_create': True}"
                                placeholder="Vacío = todas las que le dan sus permisos"/>
+                        <field name="home_app_order_text" invisible="not home_app_ids"/>
                         <field name="home_hide_others" invisible="not home_app_ids"/>
                     </group>
                 </page>

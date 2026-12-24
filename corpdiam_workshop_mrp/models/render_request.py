@@ -82,6 +82,7 @@ class FolioFolio(models.Model):
             raise UserError(_('La solicitud de render la manda Taller.'))
         if not self.photo_ids:
             raise UserError(_('El folio %s no tiene fotos: el diseñador las necesita.', self.code))
+        self.action_render_fill_stones()
         pdf, _type = self.env['ir.actions.report'].sudo()._render_qweb_pdf(REPORT, self.ids)
         attachment = self.env['ir.attachment'].sudo().create({
             'name': _('Solicitud de render %s.pdf', self.code), 'raw': pdf, 'mimetype': 'application/pdf',

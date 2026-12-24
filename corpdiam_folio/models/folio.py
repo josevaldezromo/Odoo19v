@@ -508,6 +508,27 @@ class FolioFolio(models.Model):
                     missing='\n'.join('• ' + item for item in missing),
                 ))
 
+    # ------------------------------------------------------------------ tablero por etapa
+    @api.model
+    def get_board_companies(self):
+        """Botones del tablero por etapa: las empresas (con nombre corto) a las que entra la persona. Solo
+        filtran; el de Taller trae también a sus clientes externos (sus folios son de la empresa Taller)."""
+        company = self.env.company
+        Feature = self.env.get('corpdiam.feature')
+        if Feature is not None:
+            on = Feature._is_on('folio_board_company_buttons', company, self.env.user)
+        else:
+            on = company.sudo().folio_board_buttons_enabled
+        if not on:
+            return []
+        companies = self.env.user.company_ids.sudo().filtered('folio_board_label')
+        def title(c):
+            if 'is_workshop_company' in c._fields and c.is_workshop_company:
+                return _('%s y sus clientes externos', c.name)
+            return c.name
+        return [{'id': c.id, 'label': c.folio_board_label.strip(), 'name': title(c)}
+                for c in companies.sorted(lambda c: c.folio_board_label.strip().lower())]
+
     # ------------------------------------------------------------------ código
     @api.model
     def _next_code(self, company):

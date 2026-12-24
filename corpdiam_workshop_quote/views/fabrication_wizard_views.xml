@@ -27,8 +27,27 @@
                         <field name="is_custom"/>
                         <field name="custom_value"/>
                         <field name="options_json"/>
+                        <field name="stone_hidden"/>
                     </list>
                 </field>
+                <field name="engraving_needed" invisible="1"/>
+                <div class="o_fab_engraving" invisible="not engraving_needed">
+                    <div class="o_fab_engraving_title"><i class="fa fa-pencil me-2" title="Grabado"/>Grabado láser</div>
+                    <div class="text-muted small mb-2">Todo es obligatorio: Taller graba exactamente lo que va aquí.</div>
+                    <group>
+                        <group>
+                            <field name="engraving_text" placeholder="Por ejemplo: Siempre juntos · 14.02.2027"/>
+                            <field name="engraving_font_id" options="{'no_open': True, 'no_create_edit': True}"
+                                   placeholder="Elige o escribe una nueva…"/>
+                        </group>
+                        <group>
+                            <field name="engraving_file_ids" widget="many2many_binary"
+                                   options="{'accepted_file_extensions': 'image/*,.pdf'}"/>
+                            <field name="engraving_reference_ids" widget="many2many_binary"
+                                   options="{'accepted_file_extensions': 'image/*'}"/>
+                        </group>
+                    </group>
+                </div>
                 <div invisible="not product_tmpl_id or kind != 'fabrication'" class="mt-2">
                     <label for="entry_type" class="fs-5 fw-bold" string="¿Taller tiene que cotizar?"/>
                     <field name="entry_type" widget="radio" class="o_workshop_entry_type"/>

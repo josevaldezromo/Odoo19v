@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_workshop_quote.QuoteCountdown">
+        <span t-if="info" t-attf-class="o_cd_countdown o_cd_countdown_{{ info.tone }}">
+            <i class="fa fa-clock-o me-1"/><t t-esc="info.text"/>
+        </span>
+    </t>
+</templates>

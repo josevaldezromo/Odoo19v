@@ -3,7 +3,7 @@ import json
 import logging
 import requests
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 _logger = logging.getLogger(__name__)
 
@@ -27,6 +27,18 @@ def _to_float(val, default=0.0):
 
 class CorpdiamSupplierFeedSource(models.Model):
     _name = "corpdiam.supplier.feed.source"
+
+    @api.model
+    def _is_supplier_api_allowed(self):
+        """Strict CORPDIAM-only access for raw API Provider Hub & management."""
+        cname = (self.env.company.name or "").strip().lower()
+        return "corpdiam" in cname
+
+    @api.model
+    def _is_catalog_feed_allowed(self):
+        """Retail companies (CORPDIAM, DIDIAMANT, BORNMINE) can browse Sobre Pedido catalog (anonymized outside CORPDIAM)."""
+        cname = (self.env.company.name or "").strip().lower()
+        return "taller" not in cname
     _description = "Fuente API de Proveedor Externo"
     _order = "sequence asc, name asc"
 
@@ -353,7 +365,18 @@ class CorpdiamSupplierFeedItem(models.Model):
     synced_at = fields.Datetime(string="Sincronizado")
 
     @api.model
+    def _is_supplier_api_allowed(self):
+        return self.env["corpdiam.supplier.feed.source"]._is_supplier_api_allowed()
+
+    @api.model
     def action_search_feed_items(self, filters=None):
+        src_model = self.env["corpdiam.supplier.feed.source"]
+        if not src_model._is_catalog_feed_allowed():
+            return {"allowed": False, "is_anonymized": True, "items": [], "total": 0, "sources": [], "offset": 0, "limit": 0}
+        is_corpdiam = src_model._is_supplier_api_allowed()
+        is_anonymized = not is_corpdiam
+        cname_l = (self.env.company.name or "").strip().lower()
+        is_cdmx = "cdmx" in cname_l
         """Paginated search of external supplier API items for the Catálogo Visual."""
         f = filters or {}
         domain = [("available", "=", True), ("source_id.active", "=", True)]
@@ -411,14 +434,23 @@ class CorpdiamSupplierFeedItem(models.Model):
         kind_labels = {"diamond_lab": "Lab", "diamond_nat": "Natural", "gem": "Gema"}
         items = []
         for r in recs:
+            gkind = r.gem_kind or "diamond_lab"
+            raw_usd = float(r.price_usd or 0.0)
+            if is_anonymized:
+                div = 0.95 if (is_cdmx or gkind == "diamond_lab") else 0.975
+                disp_usd = round(raw_usd / div, 2) if raw_usd > 0 else 0.0
+                disp_per_ct = round(disp_usd / r.carat, 2) if (disp_usd > 0 and r.carat) else 0.0
+            else:
+                disp_usd = round(raw_usd, 2)
+                disp_per_ct = round(r.price_per_ct or 0.0, 2)
             items.append({
                 "id": r.id,
-                "source_code": r.source_code or "",
-                "supplier_name": r.supplier_name or "",
-                "supplier_sku": r.supplier_sku or "",
-                "gem_kind": r.gem_kind or "diamond_lab",
-                "kind_label": kind_labels.get(r.gem_kind, r.gem_kind or ""),
-                "origin": r.origin or "India",
+                "source_code": "" if is_anonymized else (r.source_code or ""),
+                "supplier_name": "CORPDIAM · Sobre Pedido" if is_anonymized else (r.supplier_name or ""),
+                "supplier_sku": f"CP-{r.id}" if is_anonymized else (r.supplier_sku or ""),
+                "gem_kind": gkind,
+                "kind_label": kind_labels.get(gkind, gkind),
+                "origin": "Sobre Pedido" if is_anonymized else (r.origin or "India"),
                 "shape": r.shape or "",
                 "carat": round(r.carat or 0.0, 2),
                 "color": r.color or "",
@@ -429,13 +461,17 @@ class CorpdiamSupplierFeedItem(models.Model):
                 "lab": r.lab or "",
                 "cert_number": r.cert_number or "",
                 "measurements": r.measurements or "",
-                "price_usd": round(r.price_usd or 0.0, 2),
-                "price_per_ct": round(r.price_per_ct or 0.0, 2),
+                "price_usd": disp_usd,
+                "price_per_ct": disp_per_ct,
                 "photo_url": r.photo_url or "",
                 "video_url": r.video_url or "",
                 "cert_url": r.cert_url or "",
             })
+        if is_anonymized:
+            src_list = []
         return {
+            "allowed": True,
+            "is_anonymized": is_anonymized,
             "items": items,
             "total": total,
             "offset": offset,
@@ -446,6 +482,8 @@ class CorpdiamSupplierFeedItem(models.Model):
 
     @api.model
     def action_materialize_to_lot(self, feed_item_id):
+        if not self.env["corpdiam.supplier.feed.source"]._is_catalog_feed_allowed():
+            raise AccessError(_("Catálogo Sobre Pedido no está habilitado para esta empresa."))
         """Materialize an external supplier API item into a real stock.lot ONLY when requested for Hold/Quote."""
         item = self.sudo().browse(int(feed_item_id or 0))
         if not item.exists():

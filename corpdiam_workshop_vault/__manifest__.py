@@ -1,6 +1,6 @@
 {
     'name': 'Corpdiam · Piedras del Catálogo (Vault) en Taller',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'category': 'Manufacturing',
     'summary': 'Puente entre el Catálogo de Gemas (Vault) y Taller: el sobre se llena con las piedras del pedido, '
                'el corte sale de la forma del Catálogo y las piedras se nombran con los datos del lote',
@@ -18,7 +18,11 @@ hace que Taller los use sin capturar nada dos veces:
   entrega, se liberan para que entren al sobre.
 - Para meterlas al sobre se pide número de serie y corte en diamantes y gemas; melees y joyas no piden corte.
 
-No cambia el Catálogo ni el estado de la piedra («En Taller» queda pendiente de acordar con Raymundo).
+- Al entrar al sobre, la piedra ya no se entrega suelta a la clienta: se cancela esa salida y el renglón queda
+  «montado en la pieza». Al entregar la pieza (salida de la pieza o folio en «Entregado») el renglón cuenta como
+  entregado y la piedra queda vendida en el Catálogo.
+- En el Catálogo: la piedra en el sobre desaparece para las vendedoras (quien administra la ve como «En sobre de
+  Taller»); apartada por una venta con pieza de Taller dice «Reservado para Taller». No cambia el código del Catálogo.
 Se enciende por empresa en Ajustes > Taller (o en Funciones Corpdiam). Apagado, la empresa trabaja como antes.
 """,
     'author': 'Carolina Ruiz · Corpdiam',

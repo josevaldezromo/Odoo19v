@@ -1,12 +1,13 @@
 # Desarrollado por Carolina Ruiz (Corpdiam).
 import base64
 import re
+from datetime import timedelta
 
 from markupsafe import Markup
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.fields import Command
+from odoo.fields import Command, Domain
 from odoo.tools.mimetypes import guess_mimetype
 from odoo.tools.misc import format_amount
 
@@ -21,13 +22,20 @@ from odoo.addons.corpdiam_folio.models.image_tools import (
 GROUP_PRICE = 'corpdiam_sale_quote_validity.group_quote_price'
 GROUP_MATERIAL = 'corpdiam_workshop_quote.group_workshop_material'
 GROUP_FOLIO_TALLER = 'corpdiam_folio.group_folio_taller'
-SELLER_FIELDS = {'notes', 'photo_ids', 'is_express', 'commitment_date'}
+# Precios y costos de Taller: todos los usuarios internos menos «No ve precios ni costos de Taller» (Valeria).
+SEE_COSTS = 'base.group_user,!corpdiam_workshop_quote.group_workshop_hide_costs'
+SELLER_FIELDS = {'notes', 'photo_ids', 'is_express', 'commitment_date', 'engraving_text', 'engraving_font_id',
+                 'engraving_file_ids', 'engraving_reference_ids'}
 PRICE_FIELDS = {'cost_line_ids', 'labor_cost', 'profit_percent', 'price_note'}
 FINAL_FIELDS = {'final_cost_line_ids', 'final_labor_cost', 'final_profit_percent', 'final_note'}
 SIMILAR_LIMIT = 8
 SIMILAR_CANDIDATES = 400
 # Cómo entra la pieza a Taller (la minuta del 3-dic separa cotización, venta directa y render).
 ENTRY_TYPES = [('quote', 'Cotización'), ('direct', 'Venta directa')]
+# Cómo va la cotización de Taller (tablero «Cotizaciones» por empresa, minuta con la Dra. del 18-dic).
+QUOTE_STATUS = [('waiting', 'Por cotizar'), ('valid', 'Vigente'), ('expired', 'Vencida'),
+                ('sold', 'Vendida'), ('lost', 'No se vendió')]
+SOLD_STATES = ('material', 'won', 'accepted', 'closed')
 
 # Merma estándar del metal: lo que se pierde al fundir, limar, lijar y pulir. Se puede
 # cambiar en cada renglón; pendiente de validar con Taller.
@@ -65,8 +73,19 @@ class WorkshopQuoteRequest(models.Model):
     _description = 'Solicitud de cotización a Taller'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'is_express desc, requested_date asc, id desc'
+    _rec_names_search = ['name', 'quote_number', 'sale_order_name']
 
     name = fields.Char(string='Solicitud', required=True, readonly=True, copy=False, default='/')
+    quote_number = fields.Char(
+        string='Nº de cotización', readonly=True, copy=False, index=True, tracking=True,
+        help='Número de la empresa que cotiza (DIDIAMANT-89), se asigna al pedir precio a Taller. No es el '
+             'folio: el folio se asigna solo si la pieza se vende.')
+    company_color = fields.Integer(related='company_id.color', string='Color de la empresa')
+    quote_valid_until = fields.Datetime(
+        string='Precio vigente hasta', compute='_compute_quote_valid_until', store=True, copy=False,
+        help='El precio de Taller vale unas horas por el precio del oro (24 h de entrada, Ajustes > Ventas).')
+    quote_status = fields.Selection(QUOTE_STATUS, string='Cotización', compute='_compute_quote_status',
+                                    search='_search_quote_status')
     sale_line_id = fields.Many2one('sale.order.line', string='Línea de la cotización', required=True,
                                    ondelete='cascade', index=True, readonly=True)
     sale_order_id = fields.Many2one(related='sale_line_id.order_id', store=True, index=True)
@@ -85,6 +104,13 @@ class WorkshopQuoteRequest(models.Model):
     capture_missing = fields.Text(string='Falta', compute='_compute_capture_status')
     photo_ids = fields.Many2many('ir.attachment', 'workshop_quote_request_photo_rel', 'request_id',
                                  'attachment_id', string='Fotos', copy=False)
+    engraving_text = fields.Char(string='Texto a grabar', tracking=True)
+    engraving_font_id = fields.Many2one('workshop.engraving.font', string='Tipografía del grabado', tracking=True)
+    engraving_file_ids = fields.Many2many('ir.attachment', 'workshop_quote_request_engraving_file_rel', 'request_id',
+                                          'attachment_id', string='Archivo con el mensaje', copy=False)
+    engraving_reference_ids = fields.Many2many('ir.attachment', 'workshop_quote_request_engraving_ref_rel',
+                                               'request_id', 'attachment_id', string='Imagen de referencia del grabado',
+                                               copy=False)
     photo_count = fields.Integer(string='Nº de fotos distintas', compute='_compute_photo_count')
     photo_repeated = fields.Char(string='Fotos repetidas', compute='_compute_photo_count')
     cover_image = fields.Image(string='Foto', compute='_compute_cover_image', max_width=512, max_height=512)
@@ -114,33 +140,33 @@ class WorkshopQuoteRequest(models.Model):
     # Precio de Taller: su oro (con merma) + mano de obra + utilidad. Las piedras de la empresa
     # se anotan (para saber qué debe entregar) pero no se cobran.
     cost_line_ids = fields.One2many('workshop.quote.cost.line', 'request_id', string='Detalle de materiales',
-                                    domain=[('phase', '=', 'quote')], copy=True)
-    materials_total = fields.Monetary(string='Materiales de Taller', compute='_compute_prices', store=True)
-    labor_cost = fields.Monetary(string='Fabricación (mano de obra)')
+                                    domain=[('phase', '=', 'quote')], copy=True, groups=SEE_COSTS)
+    materials_total = fields.Monetary(string='Materiales de Taller', compute='_compute_prices', store=True, groups=SEE_COSTS)
+    labor_cost = fields.Monetary(string='Fabricación (mano de obra)', groups=SEE_COSTS)
     profit_percent = fields.Float(string='Utilidad %', digits=(5, 2),
-                                  help='Se calcula sobre materiales de Taller + mano de obra.')
-    profit_amount = fields.Monetary(string='Utilidad', compute='_compute_prices', store=True)
+                                  help='Se calcula sobre materiales de Taller + mano de obra.', groups=SEE_COSTS)
+    profit_amount = fields.Monetary(string='Utilidad', compute='_compute_prices', store=True, groups=SEE_COSTS)
     workshop_price = fields.Monetary(string='Precio de Taller', compute='_compute_prices', store=True,
-                                     tracking=True)
+                                     tracking=True, groups=SEE_COSTS)
     company_material = fields.Text(string='Material que entrega la empresa', compute='_compute_prices',
                                    store=True)
 
     # Costo real: se cierra al entregar la pieza (después de Calidad); con él se confirma la
     # venta de Taller y la compra de la empresa pasa a Administración.
     final_cost_line_ids = fields.One2many('workshop.quote.cost.line', 'request_id', string='Materiales reales',
-                                          domain=[('phase', '=', 'final')])
-    final_materials_total = fields.Monetary(string='Materiales de Taller (real)', compute='_compute_prices', store=True)
-    final_labor_cost = fields.Monetary(string='Mano de obra (real)')
-    final_profit_percent = fields.Float(string='Utilidad % (real)', digits=(5, 2))
-    final_profit_amount = fields.Monetary(string='Utilidad (real)', compute='_compute_prices', store=True)
-    final_price = fields.Monetary(string='Costo final de Taller', compute='_compute_prices', store=True, tracking=True)
-    final_difference = fields.Monetary(string='Diferencia contra lo cotizado', compute='_compute_prices', store=True)
-    final_note = fields.Text(string='Nota del cierre')
+                                          domain=[('phase', '=', 'final')], groups=SEE_COSTS)
+    final_materials_total = fields.Monetary(string='Materiales de Taller (real)', compute='_compute_prices', store=True, groups=SEE_COSTS)
+    final_labor_cost = fields.Monetary(string='Mano de obra (real)', groups=SEE_COSTS)
+    final_profit_percent = fields.Float(string='Utilidad % (real)', digits=(5, 2), groups=SEE_COSTS)
+    final_profit_amount = fields.Monetary(string='Utilidad (real)', compute='_compute_prices', store=True, groups=SEE_COSTS)
+    final_price = fields.Monetary(string='Costo final de Taller', compute='_compute_prices', store=True, tracking=True, groups=SEE_COSTS)
+    final_difference = fields.Monetary(string='Diferencia contra lo cotizado', compute='_compute_prices', store=True, groups=SEE_COSTS)
+    final_note = fields.Text(string='Nota del cierre', groups=SEE_COSTS)
     closed_date = fields.Datetime(string='Costo cerrado el', readonly=True, copy=False)
     closed_by = fields.Many2one('res.users', string='Cerró el costo', readonly=True, copy=False)
     folio_is_final = fields.Boolean(related='folio_id.is_final_stage')
     price_note = fields.Text(string='Nota de Taller',
-                             help='Por ejemplo: precio del oro y del diamante con que se cotizó.')
+                             help='Por ejemplo: precio del oro y del diamante con que se cotizó.', groups=SEE_COSTS)
     similar_ids = fields.One2many('workshop.similar.work', 'request_id', string='Trabajos similares')
     can_price = fields.Boolean(compute='_compute_can_price')
     can_authorize_entry = fields.Boolean(compute='_compute_can_price')
@@ -165,7 +191,59 @@ class WorkshopQuoteRequest(models.Model):
 
     # ------------------------------------------------------------------ cálculos
     def _read_group_states(self, states, domain):
+        if self.env.context.get('workshop_pieces_board'):
+            # «Piezas en Taller»: lo que ya entró con su sobre (la revisión de material es de Valeria).
+            return ['won', 'accepted']
         return ['requested', 'quoted', 'material', 'won', 'accepted']
+
+    @api.depends('quote_number', 'name')
+    @api.depends_context('requote_label')
+    def _compute_display_name(self):
+        long_label = self.env.context.get('requote_label')
+        for request in self:
+            label = request.quote_number or request.name
+            if long_label:
+                # En «Recotizar»: número · pieza · venta, para reconocerla sin abrirla.
+                label = ' · '.join(filter(None, [label, request.sudo().product_tmpl_id.name, request.sale_order_name]))
+            request.display_name = label
+
+    @api.depends('quoted_date', 'company_id.quote_validity_hours')
+    def _compute_quote_valid_until(self):
+        for request in self:
+            hours = request.company_id.quote_validity_hours
+            request.quote_valid_until = (request.quoted_date + timedelta(hours=hours)
+                                         if request.quoted_date and hours > 0 else False)
+
+    @api.depends('state', 'quote_valid_until')
+    def _compute_quote_status(self):
+        now = fields.Datetime.now()
+        for request in self:
+            if request.state == 'requested':
+                status = 'waiting'
+            elif request.state == 'quoted':
+                status = 'expired' if request.quote_valid_until and request.quote_valid_until < now else 'valid'
+            elif request.state in SOLD_STATES:
+                status = 'sold'
+            elif request.state in ('lost', 'cancel'):
+                status = 'lost'
+            else:
+                status = False
+            request.quote_status = status
+
+    def _search_quote_status(self, operator, value):
+        if operator not in ('in', 'not in'):
+            return NotImplemented
+        now = fields.Datetime.now()
+        expired = Domain('quote_valid_until', '!=', False) & Domain('quote_valid_until', '<', now)
+        by_status = {
+            'waiting': Domain('state', '=', 'requested'),
+            'valid': Domain('state', '=', 'quoted') & ~expired,
+            'expired': Domain('state', '=', 'quoted') & expired,
+            'sold': Domain('state', 'in', SOLD_STATES),
+            'lost': Domain('state', 'in', ('lost', 'cancel')),
+        }
+        domain = Domain.OR([by_status[v] for v in value if v in by_status]) if value else Domain.FALSE
+        return domain if operator == 'in' else ~domain
 
     @api.depends_context('uid')
     def _compute_can_review_material(self):
@@ -237,6 +315,11 @@ class WorkshopQuoteRequest(models.Model):
         if length < minimum:
             missing.append(_('Descripción: tiene %(have)s caracteres y se necesitan al menos %(need)s '
                              '(faltan %(left)s).', have=length, need=minimum, left=minimum - length))
+        if self.engraving_text or self.engraving_font_id or self.engraving_file_ids or self.engraving_reference_ids:
+            if not (self.engraving_text and self.engraving_font_id and self.engraving_file_ids
+                    and self.engraving_reference_ids):
+                missing.append(_('Grabado: faltan el texto, la tipografía, el archivo con el mensaje o la imagen '
+                                 'de referencia.'))
         need = self._required_photos()
         if not need:
             return missing
@@ -310,7 +393,7 @@ class WorkshopQuoteRequest(models.Model):
             if self.filtered(lambda r: r.state != 'accepted'):
                 raise UserError(_('El costo real se captura mientras la pieza está en Taller.'))
         res = super().write(vals)
-        if 'photo_ids' in vals:
+        if {'photo_ids', 'engraving_file_ids', 'engraving_reference_ids'} & set(vals):
             self._link_photos()
         if 'commitment_date' in vals:
             self._apply_express_by_date()
@@ -319,7 +402,8 @@ class WorkshopQuoteRequest(models.Model):
     def _link_photos(self):
         """Las fotos recién subidas llegan sin documento; se le asignan a la solicitud."""
         for request in self:
-            orphans = request.photo_ids.sudo().filtered(
+            files = request.photo_ids | request.engraving_file_ids | request.engraving_reference_ids
+            orphans = files.sudo().filtered(
                 lambda a: not a.res_field and (a.res_model == 'workshop.fabrication.wizard'
                                                or (not a.res_id and a.res_model in (False, self._name))))
             if orphans:
@@ -408,16 +492,24 @@ class WorkshopQuoteRequest(models.Model):
                 raise UserError(_('Es venta directa: no se cotiza. Pasa a Taller sola al confirmar la venta.'))
             raise UserError(_('No hay piezas por enviar a Taller.'))
         to_send.write({'state': 'requested', 'requested_date': fields.Datetime.now()})
+        to_send._assign_quote_number()
         to_send._find_similar()
         partners = self._workshop_partners()
         for request in to_send:
-            request._post_notice(_('%(company)s pide precio para %(piece)s (venta %(order)s).',
+            request._post_notice(_('%(company)s pide precio para %(piece)s (venta %(order)s, cotización %(number)s).',
                                    company=request.sudo().company_id.name, order=request.sale_order_name,
-                                   piece=request.product_tmpl_id.sudo().name), partners)
+                                   piece=request.product_tmpl_id.sudo().name, number=request.display_name), partners)
             request.sale_order_id.sudo().message_post(body=_(
-                'Se pidió el precio de %(piece)s a Taller (%(request)s).',
-                piece=request.product_tmpl_id.sudo().name, request=request.name))
+                'Se pidió el precio de %(piece)s a Taller (cotización %(request)s).',
+                piece=request.product_tmpl_id.sudo().name, request=request.display_name))
         return True
+
+    def _assign_quote_number(self):
+        """Número consecutivo de la empresa que cotiza (si lo tiene encendido en Ajustes > Taller)."""
+        for request in self.sudo().filtered(lambda r: not r.quote_number).sorted('id'):
+            company = request.company_id
+            if company.workshop_quote_number_enabled:
+                request.quote_number = company._workshop_next_quote_number()
 
     def action_send_price(self):
         """Taller envía su precio: es lo que Taller le cobra a la empresa. Queda en la línea de la
@@ -446,26 +538,34 @@ class WorkshopQuoteRequest(models.Model):
             order.write({'price_start_date': fields.Datetime.now(),
                          'price_override_by': False, 'price_override_date': False})
             price = request._format_price()
-            request._post_notice(_('Taller cotizó %(piece)s en %(price)s (venta %(order)s): es lo que Taller le cobra '
-                                   'a %(company)s. Abre tu cotización y pulsa «Poner precio para mi cliente». '
-                                   'Precio del oro vigente hasta el %(until)s.', piece=request.product_tmpl_id.sudo().name,
-                                   price=price, order=request.sale_order_name, company=request.sudo().company_id.name,
-                                   until=order._format_valid_until()), request._seller_partners())
+            extra = request.sudo()._price_notice_extra()
+            notice = _('Taller cotizó %(piece)s en %(price)s (venta %(order)s): es lo que Taller le cobra '
+                       'a %(company)s. Abre tu cotización y pulsa «Poner precio para mi cliente». '
+                       'Precio del oro vigente hasta el %(until)s.', piece=request.product_tmpl_id.sudo().name,
+                       price=price, order=request.sale_order_name, company=request.sudo().company_id.name,
+                       until=order._format_valid_until())
+            request._post_notice('%s\n%s' % (notice, extra) if extra else notice, request._seller_partners())
             order.message_post(
                 body=Markup('%s<br/>%s') % (
                     _('Taller cotizó %(piece)s en %(price)s (%(request)s), precio de Taller a la empresa. '
                       'Precio vigente hasta el %(until)s.',
-                      piece=request.product_tmpl_id.sudo().name, price=price, request=request.name,
+                      piece=request.product_tmpl_id.sudo().name, price=price, request=request.display_name,
                       until=order._format_valid_until()),
-                    request.price_note or ''),
+                    '\n'.join(filter(None, [request.sudo()._price_notice_extra(), request.price_note]))),
                 author_id=self.env.user.partner_id.id)
         return True
 
+    def _price_notice_extra(self):
+        """Texto que acompaña al precio de Taller (la hoja de cotización agrega sus leyendas)."""
+        self.ensure_one()
+        return ''
+
     def _format_price(self):
         self.ensure_one()
-        if self.entry_type == 'direct' and not self.workshop_price:
+        price = self.sudo().workshop_price   # también en avisos que dispara quien no ve costos
+        if self.entry_type == 'direct' and not price:
             return _('sin cotizar (venta directa: Taller pone su costo al final)')
-        return format_amount(self.env, self.workshop_price, self.currency_id)
+        return format_amount(self.env, price, self.currency_id)
 
     def _folio_description(self):
         self.ensure_one()
@@ -499,6 +599,14 @@ class WorkshopQuoteRequest(models.Model):
             folio.message_post(body=_('Folio creado automáticamente al confirmarse la venta %(order)s '
                                       '(solicitud %(request)s).', order=request.sale_order_name,
                                       request=request.name))
+            if request.engraving_text:
+                files = self.env['ir.attachment']
+                for attachment in (request.engraving_file_ids | request.engraving_reference_ids).sorted('id'):
+                    files |= attachment.copy({'res_model': 'folio.folio', 'res_id': folio.id, 'res_field': False})
+                folio.message_post(
+                    body=_('Grabado láser: «%(text)s» · tipografía %(font)s. Adjuntos: el archivo con el mensaje y la '
+                           'imagen de referencia.', text=request.engraving_text, font=request.engraving_font_id.name),
+                    attachment_ids=files.ids)
 
     def _on_sale_confirmed(self):
         """Desde action_confirm de la venta: folio automático y la pieza pasa a la revisión de
@@ -516,7 +624,11 @@ class WorkshopQuoteRequest(models.Model):
                          company=request.sudo().company_id.name, piece=request.product_tmpl_id.sudo().name,
                          order=request.sale_order_name, folio=request.folio_id.code, price=request._format_price())
                 request._post_notice(body, request._entry_partners() | request._seller_partners())
-                request.folio_id.sudo().message_post(body=body)
+                # El folio lo ve también quien arma sobres: sin precio de Taller.
+                request.folio_id.sudo().message_post(body=_(
+                    'Venta confirmada: %(company)s vendió %(piece)s (venta %(order)s). Falta «Autorizar entrada y '
+                    'poner fechas».', company=request.sudo().company_id.name,
+                    piece=request.product_tmpl_id.sudo().name, order=request.sale_order_name))
         for request in review:
             body = _('Venta confirmada: %(company)s vendió %(piece)s (venta %(order)s, folio %(folio)s). '
                      'Revisa qué piedras lleva, arma el sobre y pulsa «Liberar a Taller».',
@@ -577,10 +689,16 @@ class WorkshopQuoteRequest(models.Model):
                      company=request.sudo().company_id.name, piece=request.product_tmpl_id.sudo().name,
                      order=request.sale_order_name, folio=folio.code, price=request._format_price(),
                      envelope=envelope)
+            folio_body = _('%(company)s liberó %(piece)s a Taller (venta %(order)s). Falta «Autorizar entrada y poner '
+                           'fechas».\nSobre:\n%(envelope)s', company=request.sudo().company_id.name,
+                           piece=request.product_tmpl_id.sudo().name, order=request.sale_order_name,
+                           envelope=envelope)
             if request.material_note:
                 body = '%s\n%s %s' % (body, _('Por llegar:'), request.material_note)
+                folio_body = '%s\n%s %s' % (folio_body, _('Por llegar:'), request.material_note)
             request._post_notice(body, request._entry_partners() | request._seller_partners())
-            folio.message_post(body=body, author_id=self.env.user.partner_id.id)
+            # El folio lo ve también quien arma sobres: sin precio de Taller.
+            folio.message_post(body=folio_body, author_id=self.env.user.partner_id.id)
         return True
 
     def action_open_envelope(self):
@@ -639,22 +757,24 @@ class WorkshopQuoteRequest(models.Model):
         self.ensure_one()
         if not self.folio_id:
             raise UserError(_('La etiqueta se imprime cuando la pieza ya tiene folio.'))
-        return self.env.ref('corpdiam_workshop_quote.action_report_workshop_envelope_label').report_action(self)
+        return self.env.ref('corpdiam_workshop_quote.action_report_workshop_envelope_label').report_action(self, config=False)
 
     def _label_values(self):
-        """Lo que va en la etiqueta de 10 × 5 cm del sobre: folio, clienta, descripción compacta,
+        """Lo que va en la etiqueta de 10 × 5 cm del sobre: folio, descripción compacta (con la vendedora),
         piedras como las anota Taller («1 - 0.25 meele lab») y lo que falta por llegar.
-        Sin precio de venta."""
+        Sin precio de venta ni nombre de la clienta (minuta con la Dra., 18-dic: se habla por folio)."""
         self.ensure_one()
         folio = self.folio_id.sudo()
         description = folio._compact_text(with_price=False)
         if len(description) > 300:
             description = description[:297].rstrip() + '…'
-        stones = ['%g - %s%s' % (r.qty_in, r._stone_label(short=True), (' · S/N %s' % r.lot_name) if r.lot_name else '')
-                  for r in folio._material_rows() if r.qty_in]
+        stones = []
+        for row in folio._material_rows().filtered('qty_in'):
+            label = row._stone_label(short=True)   # «2.02 ct | 8.10 × 6.90 × 4.50 mm | diamante lab cushion»
+            serial = ' | S/N %s' % row.lot_name if row.lot_name and row.lot_name not in label else ''
+            stones.append('%g - %s%s' % (row.qty_in, label, serial))
         return {
             'folio': folio.code or self.name,
-            'client': folio._client_name(),
             'description': description,
             'stones': stones,
             'missing': ' '.join((self.material_note or '').split()),
@@ -778,14 +898,26 @@ class WorkshopQuoteRequest(models.Model):
                          'compra queda en %(company)s para Administración.',
                          piece=request.product_tmpl_id.sudo().name, folio=folio.code, price=price,
                          order=order.name, company=request.sudo().company_id.name)
+            elif not order:
+                # Sin venta entre empresas (la venta ya es de Taller, o Taller no cobra la pieza).
+                body = request._workshop_close_body_no_order(folio, price)
             else:
                 body = _('Taller cerró el costo de %(piece)s (folio %(folio)s): %(price)s. Venta de Taller %(order)s '
                          'confirmada; la compra queda en %(company)s para Administración.',
                          piece=request.product_tmpl_id.sudo().name, folio=folio.code, price=price,
                          order=order.name or '—', company=request.sudo().company_id.name)
             request._post_notice(body, request._entry_partners() | request._seller_partners())
-            folio.message_post(body=body, author_id=self.env.user.partner_id.id)
+            # El folio lo ve también quien arma sobres: sin el costo.
+            folio.message_post(body=_('Taller cerró el costo real de %(piece)s (folio %(folio)s).',
+                                      piece=request.product_tmpl_id.sudo().name, folio=folio.code),
+                               author_id=self.env.user.partner_id.id)
         return True
+
+    def _workshop_close_body_no_order(self, folio, price):
+        """Aviso del cierre cuando no hay venta de Taller a otra empresa."""
+        self.ensure_one()
+        return _('Taller cerró el costo real de %(piece)s (folio %(folio)s): %(price)s.',
+                 piece=self.product_tmpl_id.sudo().name, folio=folio.code, price=price)
 
     # Puntos de extensión del cierre (el costeo con productos «Costos-*» los reemplaza).
     def _workshop_free_of_charge(self):
@@ -966,7 +1098,7 @@ class WorkshopSimilarWork(models.Model):
     product_name = fields.Char(string='Pieza')
     description = fields.Text(string='Descripción')
     price = fields.Monetary(string='Precio al cliente')
-    workshop_price = fields.Monetary(string='Precio de Taller')
+    workshop_price = fields.Monetary(string='Precio de Taller', groups=SEE_COSTS)
     currency_id = fields.Many2one('res.currency')
     image = fields.Image(string='Foto', max_width=256, max_height=256)
     tag_ids = fields.Many2many('folio.tag', 'workshop_similar_work_tag_rel', 'work_id', 'tag_id',

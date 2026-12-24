@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="feature_sales_vault" model="corpdiam.feature">
+        <field name="code">sales_vault</field>
+        <field name="name">Catálogo en Mis ventas</field>
+        <field name="area">sales</field>
+        <field name="sequence">30</field>
+        <field name="module">corpdiam_sales_vault</field>
+        <field name="company_field">sales_vault_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids" eval="False"/>
+        <field name="description">«Crear venta» del carrito del Catálogo abre «Nueva venta» ya llena con las piezas, y en «Nueva venta» se eligen piedras y joyas del Catálogo por folio o certificado. El pago, las etapas y la confirmación de Finanzas son los de Mis ventas.</field>
+    </record>
+</odoo>

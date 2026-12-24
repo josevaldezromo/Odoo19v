@@ -6,4 +6,8 @@
     <function model="product.attribute" name="_classify_workshop_attributes"/>
     <!-- Talla de .25 en .25, de 3 a 13 (una sola vez; después se ajusta en la opción). -->
     <function model="product.attribute" name="_classify_workshop_steps"/>
+    <!-- «Grabado Laser» pide texto, tipografía, archivo e imagen de referencia (una sola vez). -->
+    <function model="product.attribute.value" name="_classify_workshop_engraving"/>
+    <!-- Sin pavé no se pregunta su montado ni sus meleés; sin halo, sus meleés (una sola vez). -->
+    <function model="product.attribute" name="_classify_workshop_parents"/>
 </odoo>

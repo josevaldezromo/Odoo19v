@@ -8,6 +8,8 @@ PILOT_ACTIONS = [
     'corpdiam_folio.folio_folio_action_stage',
     'corpdiam_folio.folio_folio_action_backlog',
     'corpdiam_workshop_quote.workshop_quote_request_action',
+    'corpdiam_workshop_quote.workshop_quote_request_action_quotes',
+    'corpdiam_workshop_quote.workshop_quote_request_action_pieces',
     'corpdiam_workshop_quote.workshop_quote_request_action_material',
     'corpdiam_workshop_quote.workshop_quote_request_action_my_pieces',
     'stock.action_picking_tree_all',

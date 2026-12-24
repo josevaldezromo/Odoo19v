@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_product_area" model="ir.ui.view">
+        <field name="name">res.config.settings.product.area</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='general_settings']" position="inside">
+                <block title="Productos por área" name="corpdiam_product_area">
+                    <setting id="corpdiam_product_area_company" company_dependent="1"
+                             help="En las listas de Productos de esta empresa no salen los de Taller (materiales, costeo, fabricaciones y servicios). Siguen funcionando en «+ Fabricación» y en la venta de Taller. Taller la deja apagada. Para probarlo con algunas personas, usa Funciones Corpdiam (Piloto).">
+                        <field name="product_area_enabled"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

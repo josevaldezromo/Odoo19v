@@ -10,6 +10,14 @@
                          help="«+ Fabricación», «+ Servicio» y «Solicitar cotización a Taller» en las cotizaciones. Apagado: vuelve «SdC Taller».">
                     <field name="workshop_quote_enabled"/>
                 </setting>
+                <setting id="workshop_quote_number_enabled" company_dependent="1"
+                         help="Cada pieza que se manda a cotizar recibe un número de esta empresa (DIDIAMANT-89). No es el folio: el folio se asigna solo si se vende.">
+                    <field name="workshop_quote_number_enabled"/>
+                    <div class="mt-2" invisible="not workshop_quote_number_enabled">
+                        <div>Prefijo <field name="workshop_quote_prefix" class="o_light_label" style="width: 10rem;" placeholder="Nombre de la empresa"/></div>
+                        <div>Siguiente número <field name="workshop_quote_next_number" class="o_light_label" style="width: 5rem;"/></div>
+                    </div>
+                </setting>
                 <setting id="workshop_buffer_days" company_dependent="1"
                          help="Meta interna de Taller = fecha compromiso menos estos días. Se puede mover al planear.">
                     <field name="workshop_buffer_days" class="o_light_label" style="width: 4rem;"/> días antes de la fecha compromiso

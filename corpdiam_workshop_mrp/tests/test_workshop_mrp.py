@@ -119,6 +119,88 @@ class TestWorkshopMrp(TransactionCase):
         folio.invalidate_recordset(['render_whatsapp_text'])
         self.assertFalse(folio.render_whatsapp_text)
 
+    def test_render_whatsapp_link_and_stones_from_sale(self):
+        """22-dic: «Mandar al diseñador por WhatsApp» abre el chat del diseñador con el mensaje y la liga a la
+        solicitud; las medidas salen del corte y los mm que capturó la vendedora (sin los diamantes en N/A)."""
+        _order, request = self._sold_piece()
+        folio = request.folio_id
+        Attr = self.env['product.attribute']
+
+        def attribute(name, values, custom=()):
+            attr = Attr.create({'name': name, 'create_variant': 'no_variant', 'display_type': 'radio',
+                                'value_ids': [Command.create({'name': v, 'is_custom': v in custom}) for v in values]})
+            self.tmpl.write({'attribute_line_ids': [Command.create({
+                'attribute_id': attr.id, 'value_ids': [Command.set(attr.value_ids.ids)]})]})
+            return self.tmpl.attribute_line_ids.filtered(lambda l: l.attribute_id == attr).product_template_value_ids
+
+        cut1 = attribute('Cortes Diamante 1', ['Oval', 'N/A']).filtered(lambda v: v.name == 'Oval')
+        mm1 = attribute('Medida de diamante mm', ['MM', 'N/A'], custom=('MM',)).filtered('is_custom')
+        cut2 = attribute('Cortes Diamante 2', ['Pear', 'N/A']).filtered(lambda v: v.name == 'N/A')
+        cut3 = attribute('Cortes Diamante 3', ['Pear', 'N/A']).filtered(lambda v: v.name == 'Pear')
+        mm3 = attribute('Medida de diamante mm 3', ['MM', 'N/A'], custom=('MM',)).filtered('is_custom')
+        request.sale_line_id.sudo().write({
+            'product_no_variant_attribute_value_ids': [Command.set((cut1 | mm1 | cut2 | cut3 | mm3).ids)],
+            'product_custom_attribute_value_ids': [
+                Command.create({'custom_product_template_attribute_value_id': mm1.id, 'custom_value': '6.2 x 3,95'}),
+                Command.create({'custom_product_template_attribute_value_id': mm3.id, 'custom_value': '4'})]})
+        self.assertEqual(folio._render_stones_from_sale(), [
+            {'sequence': 10, 'name': 'Centro', 'shape': 'Oval', 'q_mm': 6.2, 'f_mm': 3.95},
+            {'sequence': 30, 'name': 'Diamante 3', 'shape': 'Pear', 'q_mm': 4.0, 'f_mm': 0.0}])
+
+        with self.assertRaises(UserError):
+            self._as(folio, self.seller).action_render_whatsapp()
+        # Sin teléfono del diseñador: WhatsApp pide elegir el chat o grupo.
+        action = self._as(folio, self.pricer).action_render_whatsapp()
+        self.assertTrue(action['url'].startswith('https://api.whatsapp.com/send?text='))
+        self.assertEqual(folio.render_stone_ids.mapped('name'), ['Centro', 'Diamante 3'])
+        text = folio._render_whatsapp_text(link=folio._render_share_url())
+        self.assertIn('OVAL CENTRO:\nQ= 6.20 MM\nF= 3.95 MM', text)
+        self.assertIn('/render-taller/%s/' % folio.id, text)
+        self.assertIn('PEAR DIAMANTE 3:\nQ= 4.00 MM', text)
+        self.assertNotIn('Clienta Render', text)
+        # Lo que Taller ya corrigió no se vuelve a llenar.
+        folio.render_stone_ids[0].sudo().q_mm = 7
+        folio.action_render_fill_stones()
+        self.assertEqual(folio.render_stone_ids[0].q_mm, 7)
+        # Con teléfono: se abre directo el chat del diseñador.
+        self.taller.workshop_render_designer_id = self.env['res.partner'].create(
+            {'name': 'Diseñador WA', 'phone': '81 1234 5678'})
+        action = self._as(folio, self.pricer).action_render_whatsapp()
+        self.assertTrue(action['url'].startswith('https://wa.me/528112345678?text='))
+        self.assertEqual(folio._render_share_url(), folio._render_share_url(), 'la liga no cambia')
+        self.taller.workshop_render_whatsapp_enabled = False
+        with self.assertRaises(UserError):
+            self._as(folio, self.pricer).action_render_whatsapp()
+
+    def test_render_stones_from_the_vault_stone(self):
+        """22-dic: con la piedra del Catálogo, el render lleva sus medidas como en el certificado y la liga al
+        certificado (ahí viene el mapa de inclusiones)."""
+        Lot = self.env['stock.lot']
+        if 'gem_length_mm' not in Lot._fields:
+            self.skipTest('sin Catálogo de gemas')
+        _order, request = self._sold_piece()
+        folio = request.folio_id
+        product = self.env['product.product'].create({'name': 'Diamante render prueba', 'is_storable': True,
+                                                      'tracking': 'serial'})
+        lot = Lot.create({'name': 'RND-PRUEBA-1', 'product_id': product.id, 'company_id': self.company.id,
+                          'gem_shape': 'Round', 'gem_length_mm': 6.43, 'gem_width_mm': 6.41, 'gem_depth_mm': 3.97,
+                          'gem_cert_number': '2175924831', 'gem_lab': 'GIA'})
+        self.assertEqual(folio._vault_measurements(lot), '6.41 - 6.43 × 3.97 mm')
+        lot.gem_shape = 'Oval'
+        self.assertEqual(folio._vault_measurements(lot), '6.43 × 6.41 × 3.97 mm')
+        lot.gem_shape = 'Round'
+        if 'gem_lot_id' not in request.sale_line_id._fields:
+            self.skipTest('sin piedra en la venta')
+        request.sale_line_id.sudo().gem_lot_id = lot
+        folio.action_render_fill_stones()
+        stone = folio.render_stone_ids
+        self.assertEqual((stone.name, stone.shape, stone.q_mm, stone.f_mm, stone.measurements),
+                         ('Centro', 'Round', 6.43, 3.97, '6.41 - 6.43 × 3.97 mm'))
+        self.assertIn('2175924831', stone.cert_url)
+        text = folio.render_whatsapp_text
+        self.assertIn('Medidas: 6.41 - 6.43 × 3.97 mm', text)
+        self.assertIn('Inclusiones (certificado): ', text)
+
     def test_full_route_render_casting_transfer_and_seller_status(self):
         order, request = self._sold_piece()
         folio = self._accept(request, self.rfm)

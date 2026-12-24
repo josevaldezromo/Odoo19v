@@ -13,6 +13,12 @@
         <field name="implied_ids" eval="[(4, ref('stock.group_stock_user'))]"/>
         <field name="comment">Revisa qué piedras lleva cada pieza vendida de sus empresas, arma el sobre (número de serie y corte de los diamantes), pide a Corpdiam lo que falte y libera la pieza a Taller.</field>
     </record>
+    <!-- Minuta con la Dra. (18-dic): quien arma los sobres (Valeria) no ve la cotización ni los costos de Taller. -->
+    <record id="group_workshop_hide_costs" model="res.groups">
+        <field name="name">No ve precios ni costos de Taller</field>
+        <field name="privilege_id" ref="res_groups_privilege_workshop_material"/>
+        <field name="comment">Para quien revisa material y arma sobres sin ver la cotización: se le ocultan el precio de Taller, el detalle de costos, el costo real, la utilidad, el «Precio de Taller» de las ventas y su margen.</field>
+    </record>
     <record id="rule_request_material_company" model="ir.rule">
         <field name="name">Solicitudes a Taller: material de mis empresas</field>
         <field name="model_id" ref="model_workshop_quote_request"/>

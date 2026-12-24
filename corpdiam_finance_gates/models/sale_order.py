@@ -9,6 +9,9 @@ class SaleOrder(models.Model):
     finance_gates_enabled = fields.Boolean(
         compute="_compute_finance_gates_enabled",
     )
+    finance_purchase_gate_enabled = fields.Boolean(
+        compute="_compute_finance_gates_enabled",
+    )
     finance_partner_exempt = fields.Boolean(
         string="Cliente exento de compuertas (Crédito/Confianza)",
         compute="_compute_finance_partner_exempt",
@@ -16,7 +19,9 @@ class SaleOrder(models.Model):
 
     def _compute_finance_gates_enabled(self):
         for order in self:
-            order.finance_gates_enabled = bool(order.company_id.sudo().finance_gates_enabled)
+            comp = order.company_id.sudo()
+            order.finance_gates_enabled = bool(comp.finance_gates_enabled)
+            order.finance_purchase_gate_enabled = bool(comp.finance_gates_enabled and comp.finance_block_unapproved_po)
 
     @api.depends("partner_id", "partner_id.commercial_partner_id.finance_gates_exempt")
     def _compute_finance_partner_exempt(self):
@@ -215,13 +220,14 @@ class SaleOrder(models.Model):
             in_stock, to_purchase = order._classify_finance_gate_lines()
             gate_specs = []
             if to_purchase:
-                gate_specs.append((
-                    "compra",
-                    "purchase",
-                    "purchase",
-                    company.finance_gate_purchase_pct,
-                    to_purchase,
-                ))
+                if company.finance_block_unapproved_po:
+                    gate_specs.append((
+                        "compra",
+                        "purchase",
+                        "purchase",
+                        company.finance_gate_purchase_pct,
+                        to_purchase,
+                    ))
                 gate_specs.append((
                     "entrega-100",
                     "delivery_purchased",

@@ -12,6 +12,9 @@
                 <button name="action_print_price_sheet" type="object" icon="fa-print"
                         string="Imprimir cotización" class="btn-secondary"
                         invisible="not can_price or not price_sheet_used"/>
+                <button name="action_send_whatsapp" type="object" icon="fa-whatsapp"
+                        string="Enviar por WhatsApp" class="btn-secondary"
+                        invisible="not can_price or not price_sheet_used"/>
             </xpath>
             <xpath expr="//page[@name='price']" position="attributes">
                 <attribute name="invisible">price_sheet_used</attribute>
@@ -29,7 +32,8 @@
                             <div class="o_wps_kv"><span>EMPRESA A COTIZAR</span>
                                 <field name="company_id" readonly="1" options="{'no_open': True}"/></div>
                             <div class="o_wps_kv fw-bold"><span>NÚMERO DE COTIZACIÓN</span>
-                                <field name="name" readonly="1"/></div>
+                                <field name="quote_number" readonly="1" invisible="not quote_number"/>
+                                <field name="name" readonly="1" invisible="quote_number"/></div>
                             <div class="o_wps_section">DESCRIPCIÓN</div>
                             <div class="o_wps_desc">
                                 <div class="o_wps_desc_text">
@@ -39,6 +43,16 @@
                                 <field name="cover_image" widget="image" readonly="1" nolabel="1"
                                        class="o_wps_photo" invisible="not cover_image"/>
                             </div>
+                            <div class="o_wps_section">INCLUYE / NO INCLUYE</div>
+                            <field name="legend_line_ids" nolabel="1" class="o_wps_legends"
+                                   readonly="state not in ('requested', 'quoted')">
+                                <list editable="bottom" create="0" delete="0" no_open="1">
+                                    <field name="name" string="Concepto" readonly="1" class="fw-bold"/>
+                                    <field name="choice" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                </list>
+                            </field>
+                            <field name="legend_extra" nolabel="1" class="o_wps_legend_extra" placeholder="Adicionales (renglón libre)…"
+                                   readonly="state not in ('requested', 'quoted')"/>
                             <div class="o_wps_unit_price">
                                 <div>Precio por pieza</div>
                                 <field name="workshop_price" widget="monetary" readonly="1"/>
@@ -61,13 +75,18 @@
                             <div class="o_wps_row"><span>PESO (g)</span>
                                 <field name="gold_weight" readonly="state not in ('requested', 'quoted')"/></div>
                             <div class="o_wps_row o_wps_hl"><span>MERMA
+                                    <field name="can_edit_waste" invisible="1"/>
                                     <field name="gold_waste_percent" class="o_wps_pct"
-                                           readonly="state not in ('requested', 'quoted')"/> %</span>
+                                           readonly="state not in ('requested', 'quoted') or not can_edit_waste"/> %
+                                    <i class="fa fa-lock ms-1 text-muted" invisible="can_edit_waste"
+                                       title="Solo la Dra. cambia la merma"/></span>
                                 <field name="gold_waste_qty"/></div>
                             <div class="o_wps_row"><span>ORO ($/g)</span>
                                 <field name="gold_price" readonly="state not in ('requested', 'quoted')"/></div>
                             <div class="o_wps_row o_wps_hl fw-bold"><span>ORO ANILLO</span>
                                 <field name="gold_amount"/></div>
+                            <div class="o_wps_calc text-muted small px-2" invisible="not gold_calc_text">
+                                <field name="gold_calc_text" nolabel="1"/></div>
                             <field name="price_line_ids" nolabel="1" class="o_wps_lines"
                                    readonly="state not in ('requested', 'quoted')">
                                 <list editable="bottom" create="0" delete="0" no_open="1">

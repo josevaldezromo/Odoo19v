@@ -1,6 +1,6 @@
 {
     'name': 'Corpdiam · Estaciones de Taller (Fabricación)',
-    'version': '19.0.1.5.0',
+    'version': '19.0.1.7.0',
     'category': 'Manufacturing',
     'summary': 'Cada folio con su orden de fabricación: estaciones de Mississippi y Reforma, render aprobado, casteo y pesos de oro',
     'description': """
@@ -24,6 +24,9 @@ Fase 2 de Taller sobre Fabricación nativa de Odoo (órdenes y operaciones):
   entonces no empieza la siguiente estación. Bitácora en Folios > Taller > Pesos (interruptor por empresa).
 - Tiempo planeado contra real por estación y por joyero (empleados, sin usuario).
 - Mensaje para el grupo «Renders» de WhatsApp (formato del SOP) con tipo y medidas Q/F de las piedras.
+- «Mandar al diseñador por WhatsApp»: abre WhatsApp (al diseñador de Ajustes si tiene teléfono, o para elegir
+  chat/grupo) con el mensaje y una liga a la solicitud en PDF con las fotos, que solo abre con su clave. Las
+  medidas de las piedras se llenan con el corte y los mm que capturó la vendedora.
 """,
     'author': 'Carolina Ruiz · Corpdiam',
     'maintainer': 'Carolina Ruiz',

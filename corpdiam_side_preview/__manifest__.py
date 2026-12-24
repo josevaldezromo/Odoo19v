@@ -1,6 +1,6 @@
 {
     'name': 'Corpdiam · Vista previa lateral',
-    'version': '19.0.1.4.3',
+    'version': '19.0.1.4.4',
     'category': 'Productivity',
     'summary': 'Abre el registro en un panel a la derecha de la lista o del tablero, sin salir de la pantalla',
     'description': """

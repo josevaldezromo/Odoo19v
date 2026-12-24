@@ -69,6 +69,14 @@ export class FinanceGatesSystray extends Component {
         this.state.activeTab = tab;
     }
 
+    onApprove(item) {
+        return this.onQuickAction(item, "approve");
+    }
+
+    onRefuse(item) {
+        return this.onQuickAction(item, "refuse");
+    }
+
     async onQuickAction(item, actionType) {
         if (this.state.busyId) {
             return;

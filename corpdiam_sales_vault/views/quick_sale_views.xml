@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- «Nueva venta»: columna «Del Catálogo» (folio o certificado) antes de la pieza. -->
+    <record id="sales_desk_quick_sale_view_form_vault" model="ir.ui.view">
+        <field name="name">sales.desk.quick.sale.form.vault</field>
+        <field name="model">sales.desk.quick.sale</field>
+        <field name="inherit_id" ref="corpdiam_sales_desk.sales_desk_quick_sale_view_form"/>
+        <field name="arch" type="xml">
+            <field name="company_id" position="after">
+                <field name="cd_vault_on" invisible="1"/>
+            </field>
+            <!-- En Fabricación y Servicio también se eligen las piedras del Catálogo que van montadas en la pieza. -->
+            <xpath expr="//div[hasclass('o_cd_quick_hint')][contains(., 'Al guardar se abre')]" position="after">
+                <div class="o_cd_quick_hint" invisible="order_type not in ('fabrication', 'service') or not cd_vault_on">
+                    ¿Lleva piedras del Catálogo? Agrégalas abajo por folio o certificado: Taller las recibe en el sobre.
+                    Al vender quedan apartadas para esta pieza.
+                </div>
+            </xpath>
+            <field name="line_ids" position="attributes">
+                <attribute name="invisible">order_type in ('fabrication', 'service') and not cd_vault_on</attribute>
+            </field>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='product_id']" position="before">
+                <field name="company_id" column_invisible="1"/>
+                <field name="gem_image" widget="image" column_invisible="not parent.cd_vault_on" nolabel="1"
+                       options="{'size': [36, 36], 'zoom': true, 'zoom_delay': 100}" readonly="1" width="48px"/>
+                <field name="gem_lot_id" column_invisible="not parent.cd_vault_on" placeholder="Folio o certificado" width="170px"
+                       options="{'no_create': True, 'no_open': True}"/>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='product_id']" position="attributes">
+                <attribute name="readonly">gem_lot_id</attribute>
+                <attribute name="force_save">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Venta de Inventario que al final se monta en una pieza: «Llevar a Taller». -->
+    <record id="sale_order_view_form_desk_vault" model="ir.ui.view">
+        <field name="name">sale.order.form.desk.vault</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="corpdiam_sales_desk.sale_order_view_form_desk"/>
+        <field name="arch" type="xml">
+            <button name="action_add_fabrication" position="before">
+                <field name="cd_can_go_workshop" invisible="1"/>
+                <button name="action_cd_go_workshop" type="object" class="o_cd_action" invisible="not cd_can_go_workshop"
+                        confirm="La venta pasa a Fabricación y se abre «+ Fabricación» para describir la pieza a Taller. Las piezas siguen apartadas para ella y los pagos se quedan. ¿Continuar?">
+                    <i class="fa fa-diamond" title="Llevar a Taller"/><span>Llevar a Taller</span>
+                </button>
+            </button>
+            <!-- Tarjeta «Piezas»: la pieza real del Catálogo (folio, forma, quilates…) y su foto, no solo el producto. -->
+            <xpath expr="//field[@name='order_line'][@mode='kanban']//field[@name='product_id']" position="before">
+                <field name="gem_lot_id" invisible="1"/>
+                <field name="cd_gem_image" widget="image" invisible="not cd_gem_image" class="float-end ms-2"
+                       options="{'size': [44, 44], 'zoom': true, 'zoom_delay': 100}"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line'][@mode='kanban']//field[@name='product_id']" position="after">
+                <div class="small" invisible="not gem_lot_id"><field name="cd_vault_label"/></div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- «+ Fabricación»: aviso de la piedra del pedido con la que se llenaron corte, quilates y número de serie. -->
+    <record id="workshop_fabrication_wizard_view_form_vault" model="ir.ui.view">
+        <field name="name">workshop.fabrication.wizard.form.vault</field>
+        <field name="model">workshop.fabrication.wizard</field>
+        <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_fabrication_wizard_view_form"/>
+        <field name="arch" type="xml">
+            <field name="line_ids" position="before">
+                <field name="cd_stone_line_id" invisible="1"/>
+                <div class="o_cd_quick_hint mt-2" invisible="not cd_stone_label or not product_tmpl_id">
+                    <i class="fa fa-diamond me-1" title="Piedra"/>Piedra del pedido: <field name="cd_stone_label"
+                        class="d-inline fw-semibold" readonly="1"/>. Corte, quilates y número de serie ya vienen de
+                    ella; cámbialos si va otra.
+                </div>
+            </field>
+        </field>
+    </record>
+</odoo>

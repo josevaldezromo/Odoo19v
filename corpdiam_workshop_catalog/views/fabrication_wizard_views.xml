@@ -5,7 +5,7 @@
         <field name="model">workshop.fabrication.wizard</field>
         <field name="inherit_id" ref="corpdiam_workshop_quote.workshop_fabrication_wizard_view_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='line_ids']" position="after">
+            <xpath expr="//div[hasclass('o_fab_engraving')]" position="after">
                 <div invisible="not catalog_enabled or not catalog_review" class="mt-2 o_fab_catalog_review">
                     <field name="catalog_enabled" invisible="1"/>
                     <field name="catalog_blocked" invisible="1"/>

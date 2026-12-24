@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import json
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 
 class CorpdiamSupplierFeedSourceHub(models.Model):
@@ -10,6 +10,8 @@ class CorpdiamSupplierFeedSourceHub(models.Model):
     @api.model
     def action_get_api_providers_hub(self):
         """Return all API supplier sources (active + inactive) for Compras CORPDIAM -> Proveedores API."""
+        if not self._is_supplier_api_allowed():
+            return {"allowed": False, "providers": [], "kpis": {"total": 0, "active": 0, "inactive": 0, "total_stones": 0}, "vendors": []}
         sources = self.with_context(active_test=False).sudo().search([], order="sequence asc, name asc")
         code_labels = dict(self._fields["code"].selection)
         kind_labels = dict(self._fields["gem_kind"].selection)
@@ -56,6 +58,8 @@ class CorpdiamSupplierFeedSourceHub(models.Model):
 
     @api.model
     def action_toggle_api_provider(self, source_id, is_active):
+        if not self._is_supplier_api_allowed():
+            raise AccessError(_("Proveedores API no está habilitado para esta empresa."))
         """Turn an API supplier ON or OFF immediately."""
         src = self.with_context(active_test=False).sudo().browse(int(source_id or 0))
         if not src.exists():
@@ -65,6 +69,8 @@ class CorpdiamSupplierFeedSourceHub(models.Model):
 
     @api.model
     def action_save_api_provider(self, source_id, payload):
+        if not self._is_supplier_api_allowed():
+            raise AccessError(_("Proveedores API no está habilitado para esta empresa."))
         """Create or update an API supplier configuration & JSON field mapping."""
         p = payload or {}
         name = (p.get("name") or "").strip()
@@ -102,6 +108,8 @@ class CorpdiamSupplierFeedSourceHub(models.Model):
 
     @api.model
     def action_sync_api_provider(self, source_id):
+        if not self._is_supplier_api_allowed():
+            raise AccessError(_("Proveedores API no está habilitado para esta empresa."))
         """Trigger live sync for one API supplier."""
         src = self.with_context(active_test=False).sudo().browse(int(source_id or 0))
         if not src.exists():
@@ -120,6 +128,8 @@ class CorpdiamSupplierFeedSourceHub(models.Model):
 
     @api.model
     def action_test_api_mapping(self, source_id):
+        if not self._is_supplier_api_allowed():
+            raise AccessError(_("Proveedores API no está habilitado para esta empresa."))
         """Fetch 1 raw sample record from the API so the user can inspect JSON keys for mapping."""
         src = self.with_context(active_test=False).sudo().browse(int(source_id or 0))
         if not src.exists():

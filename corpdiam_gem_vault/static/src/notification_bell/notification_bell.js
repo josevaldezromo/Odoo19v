@@ -153,7 +153,11 @@ export class CorpdiamNotificationBell extends Component {
             }
         }
         this.dropdown.close();
-        if (item.res_model && item.res_id) {
+        if (item.action_tag && item.action_tag.startsWith("/")) {
+            window.open(item.action_tag, "_blank");
+        } else if (item.res_model === "corpdiam.laredo.delivery" && item.res_id) {
+            window.open(`/corpdiam/laredo/${item.res_id}/nota_pago`, "_blank");
+        } else if (item.res_model && item.res_id) {
             this.action.doAction({
                 type: "ir.actions.act_window",
                 res_model: item.res_model,
@@ -167,6 +171,13 @@ export class CorpdiamNotificationBell extends Component {
                 tag: item.action_tag,
             });
         }
+    }
+
+    isNotaPago(item) {
+        return Boolean(
+            (item.action_tag && item.action_tag.startsWith("/corpdiam/laredo/")) ||
+            (item.res_model === "corpdiam.laredo.delivery" && item.res_id)
+        );
     }
 }
 

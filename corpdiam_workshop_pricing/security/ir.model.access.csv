@@ -5,3 +5,8 @@ access_price_line_pricer,price line pricer,model_workshop_quote_price_line,corpd
 access_history_wizard_taller,history wizard taller,model_folio_history_print_wizard,corpdiam_folio.group_folio_taller,1,1,1,1
 access_history_wizard_pricer,history wizard pricer,model_folio_history_print_wizard,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1
 access_history_wizard_admin,history wizard admin,model_folio_history_print_wizard,base.group_system,1,1,1,1
+access_quote_legend_user,quote legend user,model_workshop_quote_legend,base.group_user,1,0,0,0
+access_quote_legend_pricer,quote legend pricer,model_workshop_quote_legend,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1
+access_quote_legend_line_user,quote legend line user,model_workshop_quote_legend_line,base.group_user,1,0,0,0
+access_quote_legend_line_pricer,quote legend line pricer,model_workshop_quote_legend_line,corpdiam_sale_quote_validity.group_quote_price,1,1,1,0
+access_external_quote_pricer,external quote pricer,model_workshop_external_quote,corpdiam_sale_quote_validity.group_quote_price,1,1,1,1

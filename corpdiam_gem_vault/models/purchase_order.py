@@ -1,3 +1,4 @@
+from markupsafe import Markup
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
@@ -10,7 +11,7 @@ GEM_PURCHASE_STAGES = [
     ("shipped", "Enviado"),
     ("in_transit", "En Tránsito"),
     ("customs", "Aduana"),
-    ("lpe", "LPE"),
+    ("lpe", "En Camino a Oficina"),
     ("received", "Recibida"),
 ]
 
@@ -192,7 +193,7 @@ class PurchaseOrder(models.Model):
                         lot = lrec.sudo()
                         break
             if not lot and full_text:
-                m_fol = re.search(r"Folio\s+([A-Za-z0-9_\-]+)", full_text)
+                m_fol = re.search(r"Folio[:\s]+([A-Za-z0-9_\-]+)", full_text)
                 if m_fol:
                     lot = self.env["stock.lot"].sudo().search([("name", "=", m_fol.group(1))], limit=1)
             specs_parts = []
@@ -239,6 +240,9 @@ class PurchaseOrder(models.Model):
                 "price_unit": l.price_unit,
                 "subtotal": l.price_subtotal,
                 "currency_name": self.currency_id.name if self.currency_id else "USD",
+                "gem_line_status": getattr(l, "gem_line_status", "normal") or "normal",
+                "gem_line_status_label": dict(l._fields["gem_line_status"].selection).get(getattr(l, "gem_line_status", "normal") or "normal", "Sigue OC") if "gem_line_status" in l._fields else "Sigue OC",
+                "gem_line_prod_eta": getattr(l, "gem_line_prod_eta", "") or "",
             })
         return res
 
@@ -445,7 +449,73 @@ class PurchaseOrder(models.Model):
             ],
             "shipments": ship_list,
             "active_company_name": self.env.company.name,
+            "can_view_api_providers": "corpdiam" in (self.env.company.name or "").lower(),
         }
+
+    def _find_linked_sales_orders(self):
+        """Find all linked sale.order records across all group companies (direct, Mis Ventas, cart request, or [S00xxx] reference)."""
+        import re
+        self.ensure_one()
+        SO = self.env["sale.order"].sudo()
+        linked = SO.browse()
+        linked |= self.env["sale.order.line"].sudo().search([("gem_purchase_order_id", "=", self.id)]).mapped("order_id")
+        if "corpdiam.gem.cart.request" in self.env:
+            linked |= self.env["corpdiam.gem.cart.request"].sudo().search([("purchase_order_id", "=", self.id)]).mapped("sale_order_id")
+        if "desk_purchase_order_id" in SO._fields:
+            linked |= SO.search([("desk_purchase_order_id", "=", self.id)])
+        # Also detect [S00xxx] / [EMPRESA · S00xxx] references in origin or line descriptions
+        blob = " ".join(filter(None, [self.origin or ""] + [l.name or "" for l in self.order_line]))
+        so_names = sorted(set(re.findall(r"\bS\d{4,6}\b", blob)))
+        if so_names:
+            linked |= SO.search([("name", "in", so_names), ("state", "!=", "cancel")])
+        return linked.filtered(lambda s: s.exists() and s.state != "cancel")
+
+    def _notify_linked_salespeople(self, stage_key, extra_note="", level="info", icon="fa-truck"):
+        """Send 100% anonymized live tracking notifications to linked salespeople and refresh Mis Ventas stage."""
+        stage_copy = {
+            "requested": ("Requisición recibida", "Tu pedido entró a requisición de compras.", "purchases", "fa-file-text-o", "info"),
+            "sourcing": ("En proceso de compra", "Tu pieza ya está confirmada en proceso de compra.", "purchases", "fa-shopping-cart", "info"),
+            "production": ("En producción", "Tu pieza se encuentra en producción.", "purchases", "fa-cogs", "info"),
+            "invoiced": ("Preparando envío", "Compra documentada, preparando despacho.", "purchases", "fa-file-o", "info"),
+            "shipped": ("Enviado por proveedor", "Tu pieza ya fue despachada.", "logistics", "fa-paper-plane", "info"),
+            "in_transit": ("En Tránsito", "Tu pieza ya va en tránsito.", "logistics", "fa-plane", "info"),
+            "customs": ("En Aduana", "Tu pieza se encuentra en proceso aduanal.", "logistics", "fa-shield", "warning"),
+            "lpe": ("En Camino a Oficina", "Tu pieza salió de aduana y va en camino a oficina para recepción.", "logistics", "fa-truck", "info"),
+            "received": ("Recibido en Oficina", "Tu pieza ya fue recibida en oficina y está lista para validación de entrega a cliente.", "sales", "fa-check-circle", "success"),
+        }
+        lbl, default_msg, cat, def_ico, def_lvl = stage_copy.get(
+            stage_key, (stage_key, "Actualización de estatus de tu pedido.", "sales", icon, level)
+        )
+        Notif = self.env["corpdiam.notification"] if "corpdiam.notification" in self.env else False
+        for po in self:
+            sos = po._find_linked_sales_orders()
+            for so in sos:
+                msg = default_msg + (f" {extra_note}" if extra_note else "")
+                try:
+                    so.sudo().message_post(
+                        body=Markup("📍 <b>Seguimiento de Pedido · %s</b><br/>%s") % (lbl, msg),
+                        subtype_xmlid="mail.mt_note",
+                    )
+                except Exception:
+                    pass
+                if Notif is not False and so.user_id:
+                    Notif.notify_users(
+                        so.user_id,
+                        title=f"Pedido {so.name}: {lbl}",
+                        body=f"Cliente: {so.partner_id.name or '—'} · {msg}",
+                        category=cat,
+                        level=def_lvl,
+                        icon=def_ico,
+                        res_model="sale.order",
+                        res_id=so.id,
+                        company=so.company_id,
+                        include_actor=False,
+                    )
+                if hasattr(so, "_desk_refresh_stage"):
+                    try:
+                        so.sudo()._desk_refresh_stage()
+                    except Exception:
+                        pass
 
     @api.model
     def action_gem_purchase_advance_stage(self, order_ids, target_stage=None, partner_id=None):
@@ -505,28 +575,9 @@ class PurchaseOrder(models.Model):
                 po.order_line.filtered(lambda l: not l.display_type).write({"tax_ids": [(5, 0, 0)]})
                 po.with_company(po.company_id).sudo().button_confirm()
             st_lbl = stage_labels.get(new_stage, new_stage)
-            # Notify linked salespersons about purchase/logistics progress
+            # Notify linked salespersons with 100% anonymized status (no external vendor names)
             Notif = self.env["corpdiam.notification"]
-            linked_sols = self.env["sale.order.line"].sudo().search([("gem_purchase_order_id", "=", po.id)])
-            linked_sos = linked_sols.mapped("order_id")
-            if not linked_sos:
-                carts = self.env["corpdiam.gem.cart.request"].sudo().search([("purchase_order_id", "=", po.id)])
-                linked_sos = carts.mapped("sale_order_id")
-            cat = "logistics" if new_stage in ("in_transit", "customs", "received") else "purchases"
-            ico = "fa-plane" if new_stage in ("in_transit", "customs") else ("fa-check-circle" if new_stage == "received" else "fa-shopping-cart")
-            lvl = "success" if new_stage == "received" else "info"
-            for so in linked_sos:
-                Notif.notify_users(
-                    so.user_id,
-                    title=f"Tu venta {so.name}: {st_lbl}",
-                    body=f"La orden de compra {po.name} ({po.partner_id.name or 'Proveedor'}) avanzó a {st_lbl}.",
-                    category=cat,
-                    level=lvl,
-                    icon=ico,
-                    res_model="sale.order",
-                    res_id=so.id,
-                    company=so.company_id,
-                )
+            po._notify_linked_salespeople(new_stage)
             if new_stage in ("in_transit", "customs"):
                 log_users = Notif._get_role_users("logistics", company=po.company_id)
                 Notif.notify_users(
@@ -840,35 +891,182 @@ class PurchaseOrder(models.Model):
             "new_lot": new_lot.name,
         }
 
+    @staticmethod
+    def _extract_cert_from_text(text):
+        import re
+        raw = (text or "").strip()
+        if not raw:
+            return ""
+        # Match patterns like "Cert: IGI 853664933", "Cert: 853664933", "GIA 45156854654", "IGI-LG612345"
+        m = re.search(r"(?:Cert\.?\s*[:#-]\s*(?:(?:GIA|IGI|HRD|GCAL)\s+)?|(?:GIA|IGI|HRD|GCAL)\s*[:#-]?\s*)([A-Z0-9-]{5,25})", raw, re.IGNORECASE)
+        return m.group(1).strip() if m else ""
+
     @api.model
-    def action_get_po_reception_lines(self, po_id):
-        """Return pending incoming stock moves for a Purchase Order so Itzel can receive all stones in 1 batch table."""
+    @api.model
+    def _is_virtual_supplier_lot(self, lot, quants=None):
+        """Return True if a stock.lot is a virtual supplier catalog placeholder (not real physical office stock)."""
+        if not lot:
+            return True
+        lname = (lot.name or "").upper()
+        if lname.startswith(("F-ALTR-", "API-", "SUP-", "PROV-")):
+            return True
+        if quants is None:
+            quants = self.env["stock.quant"].sudo().search([
+                ("lot_id", "=", lot.id),
+                ("location_id.usage", "=", "internal"),
+                ("quantity", ">", 0),
+            ])
+        if not quants:
+            return True
+        virtual_keywords = ("altr", "india", "proveedor", "supplier", "virtual", "usa")
+        for q in quants:
+            loc_full = (q.location_id.complete_name or q.location_id.name or "").lower()
+            if not any(kw in loc_full for kw in virtual_keywords):
+                return False
+        return True
+
+    @api.model
+    def _find_physical_stock_cert_conflict(self, cert_val, company_id=False, exclude_lot_id=False):
+        """Return dict with folio/location/company if cert_val ALREADY exists in real physical stock."""
+        cert = (cert_val or "").strip()
+        if not cert:
+            return False
+        dom = [("gem_cert_number", "=", cert)]
+        if company_id:
+            dom.append(("company_id", "=", int(company_id)))
+        if exclude_lot_id:
+            dom.append(("id", "!=", int(exclude_lot_id)))
+        lots = self.env["stock.lot"].sudo().search(dom)
+        Quant = self.env["stock.quant"].sudo()
+        for l in lots:
+            quants = Quant.search([
+                ("lot_id", "=", l.id),
+                ("location_id.usage", "=", "internal"),
+                ("quantity", ">", 0),
+            ])
+            if not self._is_virtual_supplier_lot(l, quants=quants):
+                loc_name = quants[:1].location_id.name if quants else (l.gem_physical_location or "Stock")
+                return {
+                    "lot_id": l.id,
+                    "folio": l.name,
+                    "location": loc_name,
+                    "company": l.company_id.name if l.company_id else "",
+                    "cert_number": cert,
+                }
+        return False
+
+    def action_get_po_reception_lines(self, po_id, mode="all", picking_id=False):
+        """Return pending incoming stock moves for a Purchase Order for QC, Reception, or Partials."""
         po = self.sudo().browse(int(po_id or 0))
         if not po.exists():
             raise UserError(_("Orden de compra no encontrada."))
         pickings = po.picking_ids.filtered(lambda p: p.picking_type_code == "incoming" and p.state not in ("done", "cancel"))
         if not pickings:
-            return {"ok": True, "po_name": po.name, "picking_id": False, "picking_name": "", "lines": []}
-        picking = pickings[0]
+            return {"ok": True, "po_name": po.name, "picking_id": False, "picking_name": "", "locations": [], "lines": []}
+        if picking_id:
+            picking = pickings.filtered(lambda p: p.id == int(picking_id))[:1] or pickings[0]
+        elif mode == "partial":
+            picking = pickings.filtered(lambda p: bool(p.backorder_id) or any(m.gem_qc_state == "failed" for m in p.move_ids))[:1] or pickings[0]
+        else:
+            picking = pickings.filtered(lambda p: not p.backorder_id)[:1] or pickings[0]
+
+        internal_locs = self.env["stock.location"].sudo().search(
+            [("usage", "=", "internal"), ("company_id", "=", po.company_id.id)],
+            order="complete_name asc",
+        )
+        locations = [
+            {
+                "id": loc.id,
+                "name": loc.complete_name,
+                "short_name": loc.name,
+            }
+            for loc in internal_locs
+        ]
+        default_loc = internal_locs.filtered(lambda l: "stock recepciones" in (l.name or "").lower())[:1]
+        if not default_loc:
+            default_loc = internal_locs.filtered(lambda l: "caja fuerte" in (l.name or "").lower())[:1]
+        if not default_loc and picking.location_dest_id and picking.location_dest_id.usage == "internal":
+            default_loc = picking.location_dest_id
+        if not default_loc and internal_locs:
+            default_loc = internal_locs[0]
+        default_loc_id = default_loc.id if default_loc else False
+
+        import re
+        SO = self.env["sale.order"].sudo()
+        valeria_loc = internal_locs.filtered(lambda l: "valeria" in (l.name or "").lower())[:1]
+        vend_locs = internal_locs.filtered(lambda l: "cajas por vendedora" in (l.complete_name or "").lower() and l.name != "Cajas por Vendedora")
+        po_linked_sos = po._find_linked_sales_orders() if hasattr(po, "_find_linked_sales_orders") else SO.browse()
+
         lines = []
-        for mv in picking.move_ids.filtered(lambda m: m.state not in ("done", "cancel")):
+        cand_moves = picking.move_ids.filtered(lambda m: m.state not in ("done", "cancel"))
+        if mode == "qc":
+            cand_moves = cand_moves.filtered(lambda m: (m.gem_qc_state or "pending") == "pending")
+        elif mode == "passed":
+            cand_moves = cand_moves.filtered(lambda m: m.gem_qc_state == "passed")
+        elif mode == "partial":
+            cand_moves = cand_moves.filtered(
+                lambda m: bool(picking.backorder_id) or (m.gem_qc_state == "failed" and m.gem_qc_decision == "keep_stock")
+            )
+        for mv in cand_moves:
             po_line = mv.purchase_line_id
             src_lot = po_line.gem_restock_source_lot_id.sudo() if (po_line and po_line.gem_restock_source_lot_id) else False
+            kind = (src_lot.gem_kind if src_lot else (mv.product_id.product_tmpl_id.gem_master_kind or "diamond_lab"))
+            requires_cert = kind in ("diamond_nat", "diamond_lab", "gem")
+            desc_full = (po_line.name if po_line else mv.name or "")
+            auto_cert = ""
+            if requires_cert:
+                if src_lot and src_lot.gem_cert_number:
+                    auto_cert = str(src_lot.gem_cert_number).strip()
+                if not auto_cert:
+                    auto_cert = self._extract_cert_from_text(desc_full)
+
+            # Resolve linked Sale Order for THIS line to display salesperson & auto-pick destination box
+            line_so = False
+            m_so = re.search(r"\b(S\d{4,6})\b", desc_full)
+            if m_so:
+                line_so = SO.search([("name", "=", m_so.group(1)), ("state", "!=", "cancel")], limit=1)
+            if not line_so and po_linked_sos:
+                line_so = po_linked_sos[0]
+
+            so_name = line_so.name if line_so else ""
+            salesperson_name = (line_so.user_id.name if (line_so and line_so.user_id) else "")
+            sale_company_name = (line_so.company_id.name if (line_so and line_so.company_id) else "")
+
+            chosen_loc = default_loc
+            if line_so:
+                if any(k in (sale_company_name or "").lower() for k in ("didiamant", "bornmine", "bornmiine")) and valeria_loc:
+                    chosen_loc = valeria_loc
+                elif salesperson_name and vend_locs:
+                    sp_first = salesperson_name.strip().lower().split()[0]
+                    matched = vend_locs.filtered(lambda l: sp_first in (l.name or "").lower())[:1]
+                    if matched:
+                        chosen_loc = matched
+
+            line_loc_id = chosen_loc.id if chosen_loc else (default_loc_id or (mv.location_dest_id.id if mv.location_dest_id else False))
             lines.append({
                 "move_id": mv.id,
                 "product_id": mv.product_id.id,
                 "product_name": mv.product_id.display_name,
-                "description": (po_line.name if po_line else mv.name or "")[:120],
+                "description": desc_full[:120],
                 "qty": mv.product_uom_qty,
                 "source_lot_id": src_lot.id if src_lot else False,
                 "source_lot_name": src_lot.name if src_lot else "",
-                "kind": (src_lot.gem_kind if src_lot else (mv.product_id.product_tmpl_id.gem_master_kind or "diamond_lab")),
+                "sale_order_name": so_name,
+                "salesperson_name": salesperson_name,
+                "sale_company_name": sale_company_name,
+                "kind": kind,
+                "requires_cert": requires_cert,
                 "shape": src_lot.gem_shape if src_lot else "",
                 "carat": src_lot.gem_carat if src_lot else 0.0,
                 "color": src_lot.gem_color if src_lot else "",
                 "clarity": src_lot.gem_clarity if src_lot else "",
-                "cert_number": "",
-                "location_text": "Caja Fuerte",
+                "cert_number": auto_cert,
+                "cert_in_stock_warning": self._find_physical_stock_cert_conflict(auto_cert) if auto_cert else False,
+                "location_id": line_loc_id,
+                "location_text": chosen_loc.name if chosen_loc else (default_loc.name if default_loc else "Stock Recepciones"),
+                "qc_state": mv.gem_qc_state or "pending",
+                "qc_note": mv.gem_qc_note or "",
+                "qc_decision": mv.gem_qc_decision or "pending",
             })
         return {
             "ok": True,
@@ -876,12 +1074,58 @@ class PurchaseOrder(models.Model):
             "po_name": po.name,
             "picking_id": picking.id,
             "picking_name": picking.name,
+            "default_location_id": default_loc_id,
+            "locations": locations,
             "lines": lines,
         }
 
+    def _notify_partial_reception_alert(self, picking, received_count, ordered_count, missing_desc_list):
+        """Ticket 01682: Alert Purchases, Logistics, and linked Salespeople when an incoming PO reception is partial."""
+        self.ensure_one()
+        Notif = self.env["corpdiam.notification"] if "corpdiam.notification" in self.env else False
+        missing_txt = "; ".join(missing_desc_list[:5]) if missing_desc_list else f"Faltan {max(0, ordered_count - received_count):.0f} pieza(s)"
+        self.sudo().message_post(
+            body=Markup(
+                "⚠️ <b>Alerta de Recepción Parcial (%s)</b>: Se recibieron <b>%s</b> de <b>%s</b> pieza(s). Pendiente: %s."
+            ) % (picking.name, received_count, ordered_count, missing_txt)
+        )
+        if Notif is not False:
+            targets = Notif._get_role_users("purchases", company=self.company_id)
+            targets |= Notif._get_role_users("logistics", company=self.company_id)
+            corp_comp = self.env["res.company"].sudo().search([("name", "ilike", "CORPDIAM")], limit=1)
+            if corp_comp and corp_comp.id != self.company_id.id:
+                targets |= Notif._get_role_users("purchases", company=corp_comp)
+            Notif.notify_users(
+                targets,
+                title=f"⚠ Recepción Parcial · {self.name} ({picking.name})",
+                body=f"Llegaron {received_count} de {ordered_count} pieza(s) ({self.partner_id.name or 'Proveedor'}). Pendiente: {missing_txt}",
+                category="purchases",
+                level="warning",
+                icon="fa-exclamation-triangle",
+                res_model="purchase.order",
+                res_id=self.id,
+                action_tag="corpdiam_gem_purchases.compras_app_action",
+                company=self.company_id,
+                include_actor=True,
+            )
+            # Also notify linked salespeople (100% anonymized)
+            for so in self._find_linked_sales_orders():
+                if so.user_id:
+                    Notif.notify_users(
+                        so.user_id,
+                        title=f"Recepción Parcial en pedido {so.name}",
+                        body=f"Cliente: {so.partner_id.name or '—'} · Llegaron {received_count} de {ordered_count} pieza(s) a oficina; Compras ya fue notificado del faltante.",
+                        category="sales",
+                        level="warning",
+                        icon="fa-exclamation-triangle",
+                        res_model="sale.order",
+                        res_id=so.id,
+                        company=so.company_id,
+                    )
+
     @api.model
     def action_receive_po_batch(self, po_id, entries):
-        """Batch-receive all pieces of a Purchase Order in 1 click: auto-generates consecutive folios inheriting specs/media, assigns certificates, and validates the picking."""
+        """Batch-receive all pieces of a Purchase Order in 1 click: auto-generates consecutive folios inheriting specs/media, assigns certificates and chosen internal location, and validates the picking."""
         po = self.sudo().browse(int(po_id or 0))
         if not po.exists():
             raise UserError(_("Orden de compra no encontrada."))
@@ -891,6 +1135,7 @@ class PurchaseOrder(models.Model):
         picking = pickings[0]
         entry_by_move = {int(e["move_id"]): e for e in (entries or []) if e.get("move_id")}
         Lot = self.env["stock.lot"].with_company(po.company_id).sudo()
+        Loc = self.env["stock.location"].sudo()
         Seq = self.env["ir.sequence"].sudo()
 
         created_lots = []
@@ -902,6 +1147,7 @@ class PurchaseOrder(models.Model):
             po_line = mv.purchase_line_id
             src_lot = po_line.gem_restock_source_lot_id.sudo() if (po_line and po_line.gem_restock_source_lot_id) else False
             kind = (src_lot.gem_kind if src_lot else (mv.product_id.product_tmpl_id.gem_master_kind or "diamond_lab"))
+            requires_cert = kind in ("diamond_nat", "diamond_lab", "gem")
             seq_code_map = {
                 "diamond_nat": "corpdiam.gem.folio.diamond",
                 "diamond_lab": "corpdiam.gem.folio.diamond",
@@ -910,6 +1156,21 @@ class PurchaseOrder(models.Model):
                 "jewelry": "corpdiam.gem.folio.jewelry",
             }
             new_folio = Seq.next_by_code(seq_code_map.get(kind, "corpdiam.gem.folio.diamond")) or f"F-{po.id}-{mv.id}"
+
+            dest_loc = mv.location_dest_id
+            req_loc_id = int(ent.get("location_id") or 0)
+            if req_loc_id:
+                cand = Loc.browse(req_loc_id)
+                if cand.exists() and cand.usage == "internal" and (not cand.company_id or cand.company_id.id == po.company_id.id):
+                    dest_loc = cand
+
+            cert_val = (ent.get("cert_number") or "").strip() if requires_cert else ""
+            if requires_cert and not cert_val:
+                if src_lot and src_lot.gem_cert_number:
+                    cert_val = str(src_lot.gem_cert_number).strip()
+                else:
+                    cert_val = self._extract_cert_from_text(po_line.name if po_line else mv.name or "")
+
             lot_vals = {
                 "name": new_folio,
                 "product_id": mv.product_id.id,
@@ -918,8 +1179,8 @@ class PurchaseOrder(models.Model):
                 "gem_kind": kind,
                 "gem_state": "available",
                 "gem_delivery_tier": "immediate",
-                "gem_physical_location": (ent.get("location_text") or "Caja Fuerte").strip(),
-                "gem_cert_number": (ent.get("cert_number") or "").strip(),
+                "gem_physical_location": (dest_loc.name if dest_loc else (ent.get("location_text") or "Caja Fuerte")).strip(),
+                "gem_cert_number": cert_val,
             }
             if src_lot:
                 for fld in (
@@ -931,10 +1192,26 @@ class PurchaseOrder(models.Model):
                 ):
                     if hasattr(src_lot, fld) and getattr(src_lot, fld):
                         lot_vals[fld] = getattr(src_lot, fld)
+            if cert_val:
+                dups = Lot.search([
+                    ("gem_cert_number", "=", cert_val),
+                    ("company_id", "=", po.company_id.id),
+                ])
+                for dup in dups:
+                    if not self._is_virtual_supplier_lot(dup):
+                        conflict = self._find_physical_stock_cert_conflict(cert_val, company_id=po.company_id.id)
+                        loc_lbl = conflict["location"] if conflict else (dup.gem_physical_location or "Stock")
+                        raise UserError(_(
+                            "Certificado duplicado en stock físico: el certificado «%s» ya existe en inventario "
+                            "(Folio: %s · Ubicación: %s). Verifica el inventario antes de recibir esta pieza."
+                        ) % (cert_val, dup.name, loc_lbl))
+                    # Virtual supplier catalog placeholder (e.g. F-ALTR-015 in Stock ALTR India) or 0 stock:
+                    # release the certificate so the new physical office folio takes ownership cleanly.
+                    dup.sudo().write({"gem_cert_number": False})
             new_lot = Lot.create(lot_vals)
             created_lots.append(new_lot.name)
 
-            # Bind new lot onto incoming move line
+            # Bind new lot onto incoming move line at the selected destination location
             mv.move_line_ids.unlink()
             self.env["stock.move.line"].sudo().create({
                 "move_id": mv.id,
@@ -942,12 +1219,26 @@ class PurchaseOrder(models.Model):
                 "product_id": mv.product_id.id,
                 "product_uom_id": mv.product_uom.id,
                 "location_id": mv.location_id.id,
-                "location_dest_id": mv.location_dest_id.id,
+                "location_dest_id": dest_loc.id if dest_loc else mv.location_dest_id.id,
                 "lot_id": new_lot.id,
                 "quantity": qty,
             })
 
-        picking.sudo().with_context(skip_backorder=True).button_validate()
+        ordered_total = sum(m.product_uom_qty for m in picking.move_ids.filtered(lambda m: m.state != "cancel"))
+        received_total = sum(ml.quantity for ml in picking.move_line_ids)
+        missing_descs = []
+        for m in picking.move_ids.filtered(lambda x: x.state != "cancel"):
+            got = sum(ml.quantity for ml in m.move_line_ids)
+            if got + 0.001 < m.product_uom_qty:
+                missing_descs.append(f"{(m.product_id.name or m.name)[:45]} (faltan {m.product_uom_qty - got:.0f})")
+        is_partial = bool(missing_descs) or (received_total + 0.001 < ordered_total)
+
+        picking.sudo().with_context(skip_backorder=not is_partial).button_validate()
+        if is_partial:
+            po._notify_partial_reception_alert(picking, int(round(received_total)), int(round(ordered_total)), missing_descs)
+        else:
+            po.sudo().write({"gem_purchase_stage": "received", "gem_date_received": fields.Datetime.now()})
+        po._notify_linked_salespeople("received", extra_note=f"Folios ingresados: {', '.join(created_lots)}.")
         po.message_post(
             body=_("📥 Recepción masiva validada (%s). Folios generados en inventario: <b>%s</b>.")
             % (picking.name, ", ".join(created_lots))
@@ -962,13 +1253,12 @@ class PurchaseOrder(models.Model):
 
 
     @api.model
-    def action_get_logistics_incoming_pos(self, search=""):
-        """Return confirmed POs with pending incoming receipts for Itzel's Logística hub."""
-        domain = [
-            ("state", "in", ("purchase", "done")),
-        ]
-        if self.env.company:
-            domain.append(("company_id", "=", self.env.company.id))
+    def action_get_logistics_incoming_pos(self, search="", queue="receptions"):
+        """Return confirmed POs for Logística queues: 'qc' (Control de Calidad), 'receptions' (Aprobadas QC), 'partials' (Backorders y Rechazos QC)."""
+        domain = [("state", "in", ("purchase", "done"))]
+        cids = self.env.companies.ids or ([self.env.company.id] if self.env.company else [])
+        if cids:
+            domain.append(("company_id", "in", cids))
         q = (search or "").strip()
         if q:
             domain.extend([
@@ -978,7 +1268,7 @@ class PurchaseOrder(models.Model):
                 ("partner_ref", "ilike", q),
                 ("order_line.name", "ilike", q),
             ])
-        pos = self.sudo().search(domain, order="date_planned asc, id desc", limit=80)
+        pos = self.sudo().search(domain, order="date_planned asc, id desc", limit=100)
         stage_labels = dict(GEM_PURCHASE_STAGES)
         rows = []
         for po in pos:
@@ -987,31 +1277,248 @@ class PurchaseOrder(models.Model):
             )
             if not pending_picks:
                 continue
-            pk = pending_picks[0]
-            pending_moves = pk.move_ids.filtered(lambda m: m.state not in ("done", "cancel"))
-            if not pending_moves:
-                continue
-            linked_sos = self.env["sale.order.line"].sudo().search(
-                [("gem_purchase_order_id", "=", po.id)]
-            ).mapped("order_id.name")
+            linked_sols = self.env["sale.order.line"].sudo().search([("gem_purchase_order_id", "=", po.id)])
+            linked_sos = list(dict.fromkeys(linked_sols.mapped("order_id.name")))
+            linked_companies = list(dict.fromkeys(linked_sols.mapped("order_id.company_id.name")))
+            is_sister_ic = any(
+                any(k in (cn or "").lower() for k in ("didiamant", "bornmine", "bornmiine"))
+                for cn in linked_companies
+            )
             stage = po.gem_purchase_stage or "ordered"
+
+            if queue == "partials":
+                for pk in pending_picks:
+                    open_moves = pk.move_ids.filtered(lambda m: m.state not in ("done", "cancel"))
+                    if pk.backorder_id:
+                        target_moves = open_moves
+                    else:
+                        target_moves = open_moves.filtered(lambda m: m.gem_qc_state == "failed")
+                    if not target_moves:
+                        continue
+                    items = []
+                    for mv in target_moves:
+                        po_line = mv.purchase_line_id
+                        src_lot = po_line.gem_lot_id.sudo() if (po_line and hasattr(po_line, "gem_lot_id") and po_line.gem_lot_id) else False
+                        items.append({
+                            "move_id": mv.id,
+                            "description": ((po_line.name if po_line else (mv.description_picking or mv.product_id.display_name)) or "").split("\n")[0][:95],
+                            "qty": mv.product_uom_qty,
+                            "lot_name": src_lot.name if src_lot else "",
+                            "cert_number": (src_lot.gem_cert_number or "") if src_lot else "",
+                            "is_qc_failed": mv.gem_qc_state == "failed",
+                            "is_backorder": bool(pk.backorder_id),
+                            "qc_note": mv.gem_qc_note or "",
+                            "qc_decision": mv.gem_qc_decision or "pending",
+                        })
+                    has_receivable = any((it["is_backorder"] and not it["is_qc_failed"]) or it["qc_decision"] == "keep_stock" for it in items)
+                    rows.append({
+                        "id": po.id,
+                        "row_key": f"{po.id}_{pk.id}",
+                        "name": po.name,
+                        "partner_name": po.partner_id.name or "Sin proveedor",
+                        "company_name": po.company_id.name or "",
+                        "sale_companies": linked_companies,
+                        "is_sister_ic": is_sister_ic,
+                        "stage": stage,
+                        "stage_label": stage_labels.get(stage, stage),
+                        "eta": po.date_planned.strftime("%d/%m/%Y") if po.date_planned else "",
+                        "shipment_name": po.gem_shipment_id.name if getattr(po, "gem_shipment_id", False) and po.gem_shipment_id else "",
+                        "picking_id": pk.id,
+                        "picking_name": pk.name,
+                        "is_backorder": bool(pk.backorder_id),
+                        "backorder_of": pk.backorder_id.name if pk.backorder_id else "",
+                        "pending_lines": len(items),
+                        "has_receivable": has_receivable,
+                        "linked_sales": linked_sos,
+                        "items": items,
+                    })
+                continue
+
+            pk = pending_picks.filtered(lambda p: not p.backorder_id)[:1]
+            if not pk:
+                continue
+            open_moves = pk.move_ids.filtered(lambda m: m.state not in ("done", "cancel"))
+            if queue == "qc":
+                target_moves = open_moves.filtered(lambda m: (m.gem_qc_state or "pending") == "pending")
+            else:
+                target_moves = open_moves.filtered(lambda m: m.gem_qc_state == "passed")
+            if not target_moves:
+                continue
             rows.append({
                 "id": po.id,
                 "name": po.name,
                 "partner_name": po.partner_id.name or "Sin proveedor",
                 "company_name": po.company_id.name or "",
+                "sale_companies": linked_companies,
+                "is_sister_ic": is_sister_ic,
                 "stage": stage,
                 "stage_label": stage_labels.get(stage, stage),
                 "eta": po.date_planned.strftime("%d/%m/%Y") if po.date_planned else "",
                 "shipment_name": po.gem_shipment_id.name if getattr(po, "gem_shipment_id", False) and po.gem_shipment_id else "",
                 "picking_id": pk.id,
                 "picking_name": pk.name,
-                "pending_lines": len(pending_moves),
-                "linked_sales": list(dict.fromkeys(linked_sos)),
-                "lines_preview": [(m.purchase_line_id.name if m.purchase_line_id else m.name or "")[:90] for m in pending_moves[:3]],
+                "pending_lines": len(target_moves),
+                "linked_sales": linked_sos,
+                "lines_preview": [(m.purchase_line_id.name if m.purchase_line_id else (m.description_picking or m.product_id.display_name or "")).split("\n")[0][:90] for m in target_moves[:3]],
             })
         return {"orders": rows, "count": len(rows)}
 
+    @api.model
+    def action_submit_po_qc(self, po_id, entries):
+        """Process piece-by-piece Quality Control (Sí Pasa / No Pasa).
+        Passed pieces move to Recepciones; Failed pieces move to Órdenes Parciales & notify Compras/Intercompañía.
+        """
+        po = self.sudo().browse(int(po_id or 0))
+        if not po.exists():
+            raise UserError(_("Orden de compra no encontrada."))
+        if not entries:
+            raise UserError(_("No se recibieron piezas para evaluar en Control de Calidad."))
+
+        Move = self.env["stock.move"].sudo()
+        now = fields.Datetime.now()
+        passed_count = 0
+        failed_details = []
+        failed_ic_companies = set()
+
+        for ent in entries:
+            mv = Move.browse(int(ent.get("move_id") or 0))
+            if not mv.exists() or mv.state in ("done", "cancel"):
+                continue
+            result = (ent.get("qc_state") or "passed").strip()
+            note = (ent.get("qc_note") or "").strip()
+            if result == "failed":
+                if not note:
+                    raise UserError(_("Indica el motivo de rechazo para las piezas que NO pasaron Control de Calidad."))
+                mv.write({
+                    "gem_qc_state": "failed",
+                    "gem_qc_note": note,
+                    "gem_qc_decision": "pending",
+                    "gem_qc_date": now,
+                    "gem_qc_user_id": self.env.user.id,
+                })
+                po_line = mv.purchase_line_id
+                desc = ((po_line.name if po_line else (mv.description_picking or mv.product_id.display_name)) or "").split("\n")[0][:80]
+                failed_details.append(f"{desc} — Motivo: {note}")
+                sols = self.env["sale.order.line"].sudo().search([("gem_purchase_order_id", "=", po.id)])
+                for s in sols:
+                    cname = (s.order_id.company_id.name or "") if s.order_id else ""
+                    if any(k in cname.lower() for k in ("didiamant", "bornmine", "bornmiine")):
+                        failed_ic_companies.add(cname)
+            else:
+                mv.write({
+                    "gem_qc_state": "passed",
+                    "gem_qc_note": note,
+                    "gem_qc_date": now,
+                    "gem_qc_user_id": self.env.user.id,
+                })
+                passed_count += 1
+
+        if failed_details:
+            summary_txt = "; ".join(failed_details[:6])
+            po.sudo().message_post(
+                body=Markup("⚠️ <b>Control de Calidad — Piezas Rechazadas (%s):</b> %s") % (len(failed_details), summary_txt)
+            )
+            if "corpdiam.notification" in self.env:
+                Notif = self.env["corpdiam.notification"].sudo()
+                users = self.env["res.users"].sudo().search([
+                    ("active", "=", True),
+                    ("share", "=", False),
+                ])
+                purch_users = users.filtered(lambda u: u.has_group("purchase.group_purchase_user") or u.has_group("base.group_system"))
+                if purch_users:
+                    Notif.notify_users(
+                        purch_users,
+                        title=f"No pasó Control de Calidad · {po.name}",
+                        body=f"{len(failed_details)} pieza(s) de {po.name} ({po.partner_id.name}) NO pasaron calidad y se enviaron a Órdenes Parciales: {summary_txt}",
+                        level="danger",
+                        category="purchases",
+                        action_tag="corpdiam_gem_purchases.compras_app",
+                        res_model="purchase.order",
+                        res_id=po.id,
+                    )
+                fin_users = users.filtered(lambda u: u.has_group("account.group_account_invoice") or u.has_group("account.group_account_manager"))
+                if fin_users:
+                    Notif.notify_users(
+                        fin_users,
+                        title=f"Recepción Parcial / Calidad · {po.name}",
+                        body=f"{len(failed_details)} pieza(s) de {po.name} ({po.partner_id.name}) quedaron pendientes en Órdenes Parciales por Calidad: {summary_txt}. Revisar conciliación de factura.",
+                        level="warning",
+                        category="finance",
+                        icon="fa-exclamation-triangle",
+                        res_model="purchase.order",
+                        res_id=po.id,
+                        company=po.company_id,
+                    )
+                if failed_ic_companies:
+                    ic_lbl = ", ".join(sorted(failed_ic_companies))
+                    Notif.notify_users(
+                        users.filtered(lambda u: u.has_group("stock.group_stock_user") or u.has_group("sales_team.group_sale_manager")),
+                        title=f"Decisión requerida (Calidad {ic_lbl}) · {po.name}",
+                        body=f"Pieza(s) de {ic_lbl} en {po.name} no pasaron calidad ({summary_txt}). Decide en Logística → Órdenes Parciales si se aceptan para Stock/Taller o van a Devolución.",
+                        level="warning",
+                        category="logistics",
+                        action_tag="corpdiam_logistics.logistics_center",
+                        res_model="purchase.order",
+                        res_id=po.id,
+                    )
+
+        return {
+            "ok": True,
+            "po_name": po.name,
+            "passed_count": passed_count,
+            "failed_count": len(failed_details),
+        }
+
+    @api.model
+    def action_qc_partial_decision(self, move_id, decision, reason=""):
+        """Handle post-QC decision on a failed piece: 'keep_stock' (receive into Caja Valeria/Stock) or 'return_vendor' (cancel & notify Compras)."""
+        mv = self.env["stock.move"].sudo().browse(int(move_id or 0))
+        if not mv.exists():
+            raise UserError(_("Movimiento no encontrado."))
+        po = mv.picking_id.purchase_id if mv.picking_id else False
+        decision = (decision or "").strip()
+        if decision == "keep_stock":
+            mv.write({"gem_qc_decision": "keep_stock"})
+            if po:
+                po.sudo().message_post(
+                    body=Markup("📦 <b>Calidad — Aceptada para Stock / Taller:</b> %s (lista para recibir en Caja Valeria / Stock desde Órdenes Parciales).") % ((mv.purchase_line_id.name if mv.purchase_line_id else (mv.description_picking or mv.product_id.display_name)) or "")
+                )
+            return {"ok": True, "decision": "keep_stock"}
+        elif decision == "return_vendor":
+            cancel_reason = (reason or "").strip() or f"Devolución — No pasó calidad ({mv.gem_qc_note or 'Rechazo QC'})"
+            mv.write({
+                "gem_qc_decision": "return_vendor",
+                "gem_partial_cancel_reason": cancel_reason,
+            })
+            mv._action_cancel()
+            if po:
+                po.sudo().message_post(
+                    body=Markup("↩️ <b>Orden Parcial Cancelada (Devolución a Proveedor):</b> %s · Motivo: %s") % ((mv.purchase_line_id.name if mv.purchase_line_id else (mv.description_picking or mv.product_id.display_name)) or "", cancel_reason)
+                )
+                if "corpdiam.notification" in self.env:
+                    users = self.env["res.users"].sudo().search([("active", "=", True), ("share", "=", False)])
+                    purch_users = users.filtered(lambda u: u.has_group("purchase.group_purchase_user") or u.has_group("base.group_system"))
+                    if purch_users:
+                        self.env["corpdiam.notification"].sudo().notify_users(
+                            purch_users,
+                            title=f"Devolución a Proveedor · {po.name}",
+                            body=f"Se canceló la orden parcial de {po.name} ({((mv.purchase_line_id.name if mv.purchase_line_id else (mv.description_picking or mv.product_id.display_name)) or "")[:60]}). Motivo: {cancel_reason}. Gestionar devolución/RMA con proveedor.",
+                            level="warning",
+                            category="purchases",
+                            action_tag="corpdiam_gem_purchases.compras_app",
+                            res_model="purchase.order",
+                            res_id=po.id,
+                            )
+            return {"ok": True, "decision": "return_vendor"}
+        raise UserError(_("Decisión inválida."))
+
+    @api.model
+    def action_cancel_partial_move(self, move_id, reason=""):
+        """Cancel a partial/backorder move with mandatory reason."""
+        reason = (reason or "").strip()
+        if not reason:
+            raise UserError(_("Debes indicar el motivo de cancelación de la orden parcial."))
+        return self.action_qc_partial_decision(move_id, "return_vendor", reason=reason)
 
 
     @api.model
@@ -1089,7 +1596,7 @@ class PurchaseOrder(models.Model):
             })
 
         api_list = []
-        if "corpdiam.supplier.feed.item" in self.env:
+        if "corpdiam.supplier.feed.item" in self.env and "corpdiam" in (self.env.company.name or "").lower():
             Feed = self.env["corpdiam.supplier.feed.item"].sudo()
             dom_api = [("active", "=", True)] if "active" in Feed._fields else []
             if q:
@@ -1213,7 +1720,7 @@ class PurchaseOrder(models.Model):
         return {"ok": True, "po_name": po.name, "state": po.state, "message": f"Orden de Compra {po.name} confirmada."}
 
     @api.model
-    def action_gem_purchase_create_bill(self, po_id, vendor_ref="", invoice_date=False, indirect_iva=0.0, indirect_freight=0.0, attachments=None):
+    def action_gem_purchase_create_bill(self, po_id, vendor_ref="", invoice_date=False, indirect_iva=0.0, indirect_freight=0.0, attachments=None, is_combinado=False):
         """Create draft vendor bill directly from Centro de Compras, optionally adding IVA / Freight as indirect lines."""
         po = self.sudo().browse(int(po_id or 0))
         if not po.exists():
@@ -1223,6 +1730,8 @@ class PurchaseOrder(models.Model):
         res_act = po.with_company(po.company_id).action_create_invoice()
         bill_id = res_act.get("res_id") if isinstance(res_act, dict) else False
         bill = self.env["account.move"].with_company(po.company_id).sudo().browse(bill_id) if bill_id else po.invoice_ids.sorted("id", reverse=True)[:1]
+        if is_combinado and bill and "gem_is_combinado" in bill._fields:
+            bill.sudo().write({"gem_is_combinado": True})
         if not bill:
             raise UserError(_("No se pudo generar la factura borrador para %s.") % po.name)
         vals = {}
@@ -1233,20 +1742,34 @@ class PurchaseOrder(models.Model):
         extra_lines = []
         iva_amt = float(indirect_iva or 0.0)
         fr_amt = float(indirect_freight or 0.0)
+        Prod = self.env["product.product"].with_company(po.company_id).sudo()
+        has_lc_flag = "is_landed_costs_line" in self.env["account.move.line"]._fields
         if iva_amt > 0:
-            extra_lines.append((0, 0, {
-                "name": f"IVA / Impuesto indirecto de compra ({po.name})",
+            prod_wire = Prod.search([("default_code", "=", "VAULT-LC-WIRE")], limit=1)
+            line_vals = {
+                "name": f"Wire Transfer / Comisión transferencia ({po.name})",
                 "quantity": 1.0,
                 "price_unit": iva_amt,
                 "tax_ids": [(5, 0, 0)],
-            }))
+            }
+            if prod_wire:
+                line_vals["product_id"] = prod_wire.id
+                if has_lc_flag and prod_wire.landed_cost_ok:
+                    line_vals["is_landed_costs_line"] = True
+            extra_lines.append((0, 0, line_vals))
         if fr_amt > 0:
-            extra_lines.append((0, 0, {
-                "name": f"Flete / Aduana / Costos indirectos ({po.name})",
+            prod_ship = Prod.search([("default_code", "=", "VAULT-LC-SHIPPING")], limit=1)
+            line_vals = {
+                "name": f"Shipping / Envío proveedor ({po.name})",
                 "quantity": 1.0,
                 "price_unit": fr_amt,
                 "tax_ids": [(5, 0, 0)],
-            }))
+            }
+            if prod_ship:
+                line_vals["product_id"] = prod_ship.id
+                if has_lc_flag and prod_ship.landed_cost_ok:
+                    line_vals["is_landed_costs_line"] = True
+            extra_lines.append((0, 0, line_vals))
         if extra_lines:
             bill.write({"invoice_line_ids": extra_lines})
         if (po.gem_purchase_stage or "pending") in ("pending", "requested", "sourcing", "production"):
@@ -1310,9 +1833,90 @@ class PurchaseOrder(models.Model):
             "attachments_count": len(created_atts),
         }
 
+    @api.model
+    def action_gem_purchase_set_line_status(self, line_id, status="normal", prod_eta=""):
+        """Update individual piece status & production lead time inside a PO, notifying ONLY that piece's salesperson."""
+        import re
+        line = self.env["purchase.order.line"].sudo().browse(int(line_id or 0))
+        if not line.exists():
+            raise UserError(_("Línea de compra no encontrada."))
+        valid = {"normal", "production", "loan", "ready_ship", "received"}
+        st = status if status in valid else "normal"
+        eta_txt = (prod_eta or "").strip()
+        line.write({
+            "gem_line_status": st,
+            "gem_line_prod_eta": eta_txt,
+        })
+        po = line.order_id.sudo()
+        st_labels = {
+            "normal": "Sigue OC",
+            "production": "En Producción",
+            "loan": "En Préstamo",
+            "ready_ship": "Listo para Envío",
+            "received": "Recibida",
+        }
+        st_lbl = st_labels.get(st, st)
+        eta_part = f" · Tiempo/Fecha: {eta_txt}" if eta_txt else ""
+        po.message_post(
+            body=Markup("🔹 Estatus individual actualizado en <b>%s</b>: <b>%s</b>%s.")
+            % ((line.name or "")[:80], st_lbl, eta_part)
+        )
+        # Notify linked salesperson(s) for THIS specific piece (100% anonymized)
+        if st in ("production", "loan", "ready_ship"):
+            SO = self.env["sale.order"].sudo()
+            sos = self.env["sale.order.line"].sudo().search([("gem_purchase_order_id", "=", po.id)]).mapped("order_id")
+            names = re.findall(r"\bS\d{4,6}\b", line.name or "")
+            if names:
+                exact_sos = SO.search([("name", "in", names), ("state", "!=", "cancel")])
+                if exact_sos:
+                    sos = exact_sos
+            Notif = self.env["corpdiam.notification"] if "corpdiam.notification" in self.env else False
+            for so in sos:
+                msg = f"Una pieza de tu pedido pasó a {st_lbl}{eta_part}."
+                try:
+                    so.message_post(body=Markup("📍 <b>Seguimiento por Pieza · %s</b><br/>%s") % (st_lbl, msg), subtype_xmlid="mail.mt_note")
+                except Exception:
+                    pass
+                if Notif is not False and so.user_id:
+                    Notif.notify_users(
+                        so.user_id,
+                        title=f"Pedido {so.name}: Pieza {st_lbl}",
+                        body=f"Cliente: {so.partner_id.name or '—'} · {msg}",
+                        category="sales",
+                        level="warning" if st in ("production", "loan") else "info",
+                        icon="fa-cogs" if st == "production" else "fa-clock-o",
+                        res_model="sale.order",
+                        res_id=so.id,
+                        company=so.company_id,
+                    )
+        return {
+            "ok": True,
+            "line_id": line.id,
+            "gem_line_status": st,
+            "gem_line_status_label": st_lbl,
+            "gem_line_prod_eta": eta_txt,
+        }
+
+
 class PurchaseOrderLine(models.Model):
     _inherit = "purchase.order.line"
 
+    gem_line_status = fields.Selection(
+        [
+            ("normal", "Sigue OC"),
+            ("production", "En Producción"),
+            ("loan", "En Préstamo"),
+            ("ready_ship", "Listo p/ Envío"),
+            ("received", "Recibida"),
+        ],
+        string="Estatus Individual Pieza",
+        default="normal",
+        copy=False,
+    )
+    gem_line_prod_eta = fields.Char(
+        string="Tiempo / Fecha Producción",
+        copy=False,
+    )
     gem_restock_source_lot_id = fields.Many2one(
         "stock.lot",
         string="Pieza Modelo (Resurtido)",
@@ -1329,3 +1933,56 @@ class PurchaseOrderLine(models.Model):
                 or getattr(line.product_id.product_tmpl_id, "gem_master_kind", False)
             ):
                 line.tax_ids = False
+
+
+class StockPickingPartialAlert(models.Model):
+    _inherit = "stock.picking"
+
+    def button_validate(self):
+        res = super().button_validate()
+        for pk in self:
+            if pk.picking_type_code == "incoming" and pk.purchase_id and pk.state == "done":
+                backorders = self.sudo().search([
+                    ("backorder_id", "=", pk.id),
+                    ("state", "not in", ("done", "cancel")),
+                ])
+                if backorders:
+                    po = pk.purchase_id.sudo()
+                    ordered_total = sum(l.product_qty for l in po.order_line.filtered(lambda x: not x.display_type))
+                    received_total = sum(l.qty_received for l in po.order_line.filtered(lambda x: not x.display_type))
+                    missing = [
+                        f"{(m.product_id.name or m.name)[:45]} (faltan {m.product_uom_qty:.0f})"
+                        for bo in backorders for m in bo.move_ids.filtered(lambda x: x.state != "cancel")
+                    ]
+                    if hasattr(po, "_notify_partial_reception_alert"):
+                        po._notify_partial_reception_alert(pk, int(round(received_total)), int(round(ordered_total)), missing)
+        return res
+
+
+class StockMoveQC(models.Model):
+    _inherit = "stock.move"
+
+    gem_qc_state = fields.Selection(
+        [
+            ("pending", "Pendiente Calidad"),
+            ("passed", "Sí Pasa"),
+            ("failed", "No Pasa"),
+        ],
+        string="Control de Calidad",
+        default="pending",
+        copy=False,
+    )
+    gem_qc_note = fields.Char(string="Motivo / Observación Calidad", copy=False)
+    gem_qc_decision = fields.Selection(
+        [
+            ("pending", "Pendiente Decisión"),
+            ("keep_stock", "Aceptar para Stock / Taller"),
+            ("return_vendor", "Devolución a Proveedor"),
+        ],
+        string="Decisión Post-Calidad",
+        default="pending",
+        copy=False,
+    )
+    gem_qc_date = fields.Datetime(string="Fecha Calidad", copy=False)
+    gem_qc_user_id = fields.Many2one("res.users", string="Revisado por", copy=False)
+    gem_partial_cancel_reason = fields.Char(string="Motivo Cancelación Parcial", copy=False)

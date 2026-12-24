@@ -167,7 +167,7 @@
         <field name="view_id" ref="res_groups_view_form_price_people"/>
     </record>
 
-    <menuitem id="menu_price_root" name="Cotizaciones y precios" sequence="46" groups="group_quote_price"
+    <menuitem id="menu_price_root" name="Cotizaciones" sequence="46" groups="group_quote_price"
               web_icon="corpdiam_sale_quote_validity,static/description/icon.svg"/>
     <menuitem id="menu_price_review" name="Precios por vencer" parent="menu_price_root" sequence="10"
               action="action_price_review"/>

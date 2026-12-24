@@ -188,6 +188,17 @@
         <field name="menu_xmlids" eval="False"/>
         <field name="description">En el Catálogo de diseños salen solo las piezas que Taller agrega desde el folio; arranca vacío. Apagado: salen todos los folios.</field>
     </record>
+    <record id="feature_folio_board_company_buttons" model="corpdiam.feature">
+        <field name="code">folio_board_company_buttons</field>
+        <field name="name">Botones por empresa en el tablero por etapa</field>
+        <field name="area">workshop</field>
+        <field name="sequence">4</field>
+        <field name="module">corpdiam_folio</field>
+        <field name="company_field">folio_board_buttons_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids" eval="False"/>
+        <field name="description">Arriba del tablero por etapa: Todas, DIDI, DIDI CDMX, BORN y TALLER (con sus clientes externos). Solo filtran.</field>
+    </record>
     <record id="feature_workshop_render_reminder" model="corpdiam.feature">
         <field name="code">workshop_render_reminder</field>
         <field name="name">Recordatorio de render a la vendedora</field>
@@ -198,6 +209,17 @@
         <field name="allow_pilot" eval="True"/>
         <field name="menu_xmlids" eval="False"/>
         <field name="description">Cuando Taller manda un render, la vendedora recibe una tarea con fecha y un aviso en «Mi pieza»: sin la aprobación del cliente la pieza no pasa a resina/casteo.</field>
+    </record>
+    <record id="feature_workshop_render_whatsapp" model="corpdiam.feature">
+        <field name="code">workshop_render_whatsapp</field>
+        <field name="name">Render al diseñador por WhatsApp</field>
+        <field name="area">workshop</field>
+        <field name="sequence">8</field>
+        <field name="module">corpdiam_workshop_mrp</field>
+        <field name="company_field">workshop_render_whatsapp_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids" eval="False"/>
+        <field name="description">En el folio, «Mandar al diseñador por WhatsApp»: mensaje con folio, descripción y medidas de piedras, y una liga a la solicitud con las fotos.</field>
     </record>
     <record id="feature_workshop_jeweler" model="corpdiam.feature">
         <field name="code">workshop_jeweler</field>
@@ -231,6 +253,17 @@
         <field name="allow_pilot" eval="True"/>
         <field name="menu_xmlids">corpdiam_workshop_pricing.menu_workshop_price_concepts,corpdiam_workshop_pricing.folio_menu_history</field>
         <field name="description">Hoja de cotización como el Excel e histórico.</field>
+    </record>
+    <record id="feature_workshop_external_quote" model="corpdiam.feature">
+        <field name="code">workshop_external_quote</field>
+        <field name="name">Cotizador de Taller para clientes externos</field>
+        <field name="area">workshop</field>
+        <field name="sequence">10</field>
+        <field name="module">corpdiam_workshop_pricing</field>
+        <field name="company_field">workshop_external_quote_enabled</field>
+        <field name="allow_pilot" eval="True"/>
+        <field name="menu_xmlids">corpdiam_workshop_pricing.menu_workshop_external_quote</field>
+        <field name="description">Taller cotiza directo a mayoristas (Lorenza) con «+ Fabricación», la hoja de precio, el PDF y WhatsApp, en lugar de mandar captura del Excel.</field>
     </record>
     <record id="feature_workshop_reentry" model="corpdiam.feature">
         <field name="code">workshop_reentry</field>

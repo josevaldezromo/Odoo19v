@@ -12,3 +12,5 @@ class ResConfigSettings(models.TransientModel):
     workshop_quote_policy = fields.Text(related='company_id.workshop_quote_policy', readonly=False)
     workshop_quote_validity = fields.Text(related='company_id.workshop_quote_validity', readonly=False)
     workshop_history_print_enabled = fields.Boolean(related='company_id.workshop_history_print_enabled', readonly=False)
+    workshop_external_quote_enabled = fields.Boolean(related='company_id.workshop_external_quote_enabled',
+                                                     readonly=False)

@@ -70,3 +70,9 @@
     border-left: .35rem solid var(--o-folio-mark); border-radius: .25rem;
     .o_field_widget { width: auto; }
 }
+
+// Botones por empresa del tablero por etapa (solo filtran).
+.o_folio_company_bar .btn {
+    font-weight: 600;
+    letter-spacing: .02em;
+}

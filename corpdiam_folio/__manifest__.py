@@ -1,6 +1,6 @@
 {
     'name': 'Corpdiam · Folio operativo',
-    'version': '19.0.1.24.1',
+    'version': '19.0.1.25.0',
     'category': 'Manufacturing',
     'summary': 'Folio único de pieza compartido por todas las empresas del grupo, con reentradas',
     'description': """
@@ -61,6 +61,8 @@ Sin enlaces con Ventas, Proyectos, Compras, Pagos ni Costos (fases posteriores).
             'corpdiam_folio/static/src/folio_photos_field.xml',
             'corpdiam_folio/static/src/counted_text_field.js',
             'corpdiam_folio/static/src/counted_text_field.xml',
+            'corpdiam_folio/static/src/stage_board.js',
+            'corpdiam_folio/static/src/stage_board.xml',
         ],
     },
     'application': True,

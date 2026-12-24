@@ -19,6 +19,7 @@ export class ComprasProApp extends Component {
             activeSection: "pipeline", // pipeline | sourcing | holds | batches | shipments | memos | returns | bills | vendors
             viewMode: "cards", // cards | table
             activeCompanyName: "",
+            canViewApiProviders: false,
             orders: [],
             stages: [],
             kpis: { active_count: 0, pending_count: 0, in_transit_count: 0, total_active_amount: 0, unpaid_bills_count: 0 },
@@ -31,11 +32,15 @@ export class ComprasProApp extends Component {
             undoPayload: null,
             detailOrder: null,
             detailComment: "",
+            drawerSelectedLines: {},
+            moveTargetPoId: "",
+            moveTargetOptions: [],
 
             // Holds & Cotizaciones
             cartRequests: [],
             cartTypeFilter: "all",
             cartStateFilter: "pending",
+            cartVendorFilter: "",
             detailCart: null,
             approveCartModal: null,
             rejectCartModal: null,
@@ -43,6 +48,9 @@ export class ComprasProApp extends Component {
             // Sourcing Queue
             sourcingQueue: [],
             sourcingVendorFilter: "",
+            sourcingKindFilter: "all",
+            sourcingTagFilter: "all",
+            sourcingCompanyFilter: "all",
             sourcingFinOnly: false,
             selectedSourcingIds: {},
             collapsedSourcingGroups: {},
@@ -50,6 +58,8 @@ export class ComprasProApp extends Component {
 
             // Batches (ALTR / Feronia)
             batches: [],
+            resurtidoOrders: [],
+            newResurtidoModal: null,
 
             // Shipments & Indirect Costs
             shipmentsPro: [],
@@ -86,6 +96,7 @@ export class ComprasProApp extends Component {
             replaceApiResults: [],
             quickBillModal: null,
             addLineModal: null,
+            icSaleModal: null,
             receptionModal: null,
         });
 
@@ -104,7 +115,7 @@ export class ComprasProApp extends Component {
     get sectionTitle() {
         const map = {
             pipeline: "Pipeline de Compras",
-            sourcing: "Pendiente de Compra",
+            sourcing: "Buzón de Compra",
             holds: "Holds & Cotizaciones",
             batches: "Lotes Masivos (ALTR / Feronia)",
             shipments: "Guías & Costos Indirectos",
@@ -190,6 +201,10 @@ export class ComprasProApp extends Component {
             this.state.allVendors = res.all_vendors || [];
             this.state.shipments = res.shipments || [];
             this.state.activeCompanyName = res.active_company_name || "";
+            this.state.canViewApiProviders = Boolean(res.can_view_api_providers);
+            if (!this.state.canViewApiProviders && this.state.activeSection === "api_providers") {
+                this.state.activeSection = "pipeline";
+            }
             if (this.state.detailOrder) {
                 const upd = this.state.orders.find((o) => o.id === this.state.detailOrder.id);
                 if (upd) this.state.detailOrder = upd;
@@ -275,6 +290,40 @@ export class ComprasProApp extends Component {
         await this.loadCockpit();
     }
 
+
+
+    async openIcSaleModal(order) {
+        if (!order || this.state.submitting) return;
+        this.state.submitting = true;
+        try {
+            const res = await this.orm.call("purchase.order", "action_gem_purchase_ic_sale_preview", [order.id]);
+            this.state.icSaleModal = res;
+        } catch (err) {
+            this.notification.add(err.data?.message || err.message, { type: "danger", sticky: true });
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+    async confirmIcSale() {
+        const m = this.state.icSaleModal;
+        if (!m || this.state.submitting) return;
+        this.state.submitting = true;
+        try {
+            const payload = (m.lines || []).map((l) => ({
+                line_id: l.line_id,
+                ic_price: parseFloat(l.ic_price || 0) || 0,
+            }));
+            const res = await this.orm.call("purchase.order", "action_gem_purchase_execute_ic_sale", [m.po_id, payload]);
+            this.notification.add(res.message, { type: "success", sticky: true });
+            this.state.icSaleModal = null;
+            await this.loadCockpit();
+        } catch (err) {
+            this.notification.add(err.data?.message || err.message, { type: "danger", sticky: true });
+        } finally {
+            this.state.submitting = false;
+        }
+    }
 
     async openAddLineModal(order) {
         this.state.addLineModal = {
@@ -417,11 +466,110 @@ export class ComprasProApp extends Component {
     }
 
     async setCommitmentDate(order, ev) {
-        await this.orm.call("purchase.order", "action_gem_purchase_set_meta", [order.id, { gem_commitment_date: ev.target.value || false }]);
+        await this.orm.call("purchase.order", "action_gem_purchase_set_commitment", [order.id, ev.target.value || ""]);
+        this.notification.add(_t("Fecha compromiso actualizada."), { type: "success" });
         await this.loadCockpit();
     }
 
-    async postDetailComment() {
+    get isDetailOrderEditable() {
+        const po = this.state.detailOrder;
+        return Boolean(po && ["pending", "requested"].includes(po.gem_stage || "pending"));
+    }
+
+    get selectedDrawerLineIds() {
+        return Object.keys(this.state.drawerSelectedLines || {}).filter((k) => this.state.drawerSelectedLines[k]).map(Number);
+    }
+
+    get availableTargetPosForMove() {
+        const cur = this.state.detailOrder;
+        if (!cur) return [];
+        return (this.state.orders || []).filter(
+            (o) => o.id !== cur.id && ["pending", "requested"].includes(o.gem_stage || "pending")
+        );
+    }
+
+    async loadMoveTargetOptions(poId) {
+        if (!poId) {
+            this.state.moveTargetOptions = [];
+            return;
+        }
+        try {
+            this.state.moveTargetOptions = (await this.orm.call("purchase.order", "action_gem_purchase_move_targets", [poId])) || [];
+        } catch (e) {
+            this.state.moveTargetOptions = this.availableTargetPosForMove;
+        }
+    }
+
+    toggleDrawerLineSelect(lineId) {
+        if (this.state.drawerSelectedLines[lineId]) delete this.state.drawerSelectedLines[lineId];
+        else this.state.drawerSelectedLines[lineId] = true;
+        if (this.state.detailOrder && this.selectedDrawerLineIds.length > 0) {
+            this.loadMoveTargetOptions(this.state.detailOrder.id);
+        }
+    }
+
+    async revertOrderToDraft(po) {
+        if (!po || this.state.submitting) return;
+        const ok = window.confirm(`¿Regresar ${po.name} a Requisición (borrador) para editar o separar piezas? Conserva el mismo folio.`);
+        if (!ok) return;
+        this.state.submitting = true;
+        try {
+            const res = await this.orm.call("purchase.order", "action_gem_purchase_revert_to_draft", [po.id]);
+            this.notification.add(_t("OC %s regresada a Requisición. Ya puedes editar, eliminar o separar piezas.", po.name), { type: "success" });
+            this.state.drawerSelectedLines = {};
+            this.state.moveTargetPoId = "";
+            if (res && res.po) this.state.detailOrder = res.po;
+            await this.loadCockpit();
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+    async deleteDrawerPoLine(ln) {
+        const po = this.state.detailOrder;
+        if (!po || !ln || this.state.submitting) return;
+        const ok = window.confirm(`¿Eliminar "${ln.specs || ln.name}" de la requisición ${po.name}? Se notificará a la vendedora.`);
+        if (!ok) return;
+        this.state.submitting = true;
+        try {
+            const res = await this.orm.call("purchase.order", "action_gem_purchase_delete_line", [po.id, ln.id]);
+            this.notification.add(_t("Pieza eliminada de %s y vendedora notificada.", po.name), { type: "success" });
+            delete this.state.drawerSelectedLines[ln.id];
+            if (res && res.po) this.state.detailOrder = res.po;
+            await this.loadCockpit();
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+    async moveSelectedDrawerLines(mode) {
+        const po = this.state.detailOrder;
+        const ids = this.selectedDrawerLineIds;
+        if (!po || !ids.length || this.state.submitting) return;
+        const targetId = mode === "existing" ? Number(this.state.moveTargetPoId || 0) : false;
+        if (mode === "existing" && !targetId) {
+            this.notification.add(_t("Selecciona la OC destino."), { type: "warning" });
+            return;
+        }
+        this.state.submitting = true;
+        try {
+            const res = await this.orm.call("purchase.order", "action_gem_purchase_move_lines", [po.id, ids, mode, targetId]);
+            this.notification.add(
+                mode === "new"
+                    ? _t("Se generó la nueva OC %s con %s pieza(s).", res.target_po_name, ids.length)
+                    : _t("Se movieron %s pieza(s) hacia %s.", ids.length, res.target_po_name),
+                { type: "success" }
+            );
+            this.state.drawerSelectedLines = {};
+            this.state.moveTargetPoId = "";
+            if (res && res.source_po) this.state.detailOrder = res.source_po;
+            await this.loadCockpit();
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+        async postDetailComment() {
         const txt = (this.state.detailComment || "").trim();
         if (!txt || !this.state.detailOrder) return;
         await this.orm.call("purchase.order", "action_gem_purchase_post_comment", [this.state.detailOrder.id, txt]);
@@ -475,7 +623,7 @@ export class ComprasProApp extends Component {
         this.state.submitting = true;
         try {
             const res = await this.orm.call("purchase.order", "action_gem_purchase_create_bill", [
-                m.po_id, m.vendor_ref || "", m.invoice_date || false, Number(m.indirect_iva || 0), Number(m.indirect_freight || 0), m.attachments || [],
+                m.po_id, m.vendor_ref || "", m.invoice_date || false, Number(m.indirect_iva || 0), Number(m.indirect_freight || 0), m.attachments || [], Boolean(m.is_combinado),
             ]);
             this.notification.add(_t("Factura %s creada con %s adjunto(s) y enviada a Pagos.", res.bill_name, res.attachments_count || 0), { type: "success" });
             this.state.quickBillModal = null;
@@ -646,25 +794,190 @@ export class ComprasProApp extends Component {
         }
     }
 
+
+    setCartLineStatus(ln, st) {
+        ln.supplier_status = st;
+        ln.supplier_available = st !== "rejected";
+    }
+
+    addCartLineAlternative(ln) {
+        if (!ln.alternatives) ln.alternatives = [];
+        ln.alternatives.push({ alt_description: "", alt_cert: "", cost_usd: 0, new_price_mxn: 0 });
+    }
+
+    removeCartLineAlternative(ln, idx) {
+        if (ln.alternatives) ln.alternatives.splice(idx, 1);
+    }
+
+    async setSourcingTag(sq, ev) {
+        const val = ev.target.value || "";
+        sq.sourcing_tag = val;
+        await this.orm.call("purchase.order", "action_gem_set_sourcing_tag", [sq.sale_line_id, val]);
+        this.notification.add(_t("Etiqueta actualizada."), { type: "success" });
+    }
+
+    async saveLineStatus(ln) {
+        const res = await this.orm.call("purchase.order", "action_gem_purchase_set_line_status", [
+            ln.id,
+            ln.gem_line_status || "normal",
+            ln.gem_line_prod_eta || "",
+        ]);
+        if (res && res.ok) {
+            ln.gem_line_status = res.gem_line_status;
+            ln.gem_line_status_label = res.gem_line_status_label;
+            ln.gem_line_prod_eta = res.gem_line_prod_eta;
+            this.notification.add(_t("Estatus individual actualizado: %s.", res.gem_line_status_label), { type: "success" });
+        }
+    }
+
     openApproveCart(cart) {
         this.state.approveCartModal = {
             id: cart.id,
             name: cart.name,
+            request_type: cart.request_type || "hold",
+            request_source: cart.request_source || "catalog",
+            is_big_sale: Boolean(cart.is_big_sale),
+            requested_extras: cart.requested_extras || "",
             buyer_note: cart.buyer_note || "",
-            supplier_id: cart.supplier_id || false,
-            expiry_hours: 48,
-            lines: (cart.lines || []).map((l) => ({
+            supplier_id: cart.supplier_id ? String(cart.supplier_id) : "",
+            sub_supplier_name: cart.sub_supplier_name || "",
+            expiry_hours: cart.request_type === "hold" ? 24 : 48,
+            lines: (cart.lines || []).filter((l) => !l.is_alternative).map((l) => ({
                 id: l.id,
                 lot_name: l.lot_name,
                 shape: l.shape,
                 carat: l.carat,
+                color: l.color || "",
+                clarity: l.clarity || "",
+                cert_lab: l.cert_lab || "",
                 cert_number: l.cert_number,
                 old_price_mxn: l.old_price_mxn || 0,
+                new_price_mxn: l.new_price_mxn || l.effective_price_mxn || l.old_price_mxn || 0,
                 cost_usd: l.cost_usd || 0,
+                supplier_status: l.supplier_status || (l.supplier_available !== false ? "available" : "rejected"),
                 supplier_available: l.supplier_available !== false,
+                production_lead_time: l.production_lead_time || "",
                 supplier_reject_reason: l.supplier_reject_reason || "",
+                line_supplier_id: l.line_supplier_id ? String(l.line_supplier_id) : "",
+                sub_supplier_name: l.sub_supplier_name || "",
+                alternatives: [],
             })),
         };
+    }
+
+    get cartVendorOptions() {
+        const names = new Set();
+        for (const c of (this.state.cartRequests || [])) {
+            if (c.supplier_name) names.add(c.supplier_name);
+            for (const l of (c.lines || [])) {
+                if (l.line_supplier_name) names.add(l.line_supplier_name);
+                const ln = String(l.lot_name || "").toUpperCase();
+                if (ln.startsWith("F-ALTR-")) names.add("ALTR");
+            }
+        }
+        return [...names].sort();
+    }
+
+    get filteredCartRequests() {
+        const list = this.state.cartRequests || [];
+        const vf = (this.state.cartVendorFilter || "").trim().toLowerCase();
+        if (!vf) return list;
+        return list.filter((c) => {
+            if ((c.supplier_name || "").toLowerCase().includes(vf)) return true;
+            return (c.lines || []).some(
+                (l) =>
+                    (l.line_supplier_name || "").toLowerCase().includes(vf) ||
+                    (vf === "altr" && String(l.lot_name || "").toUpperCase().startsWith("F-ALTR-"))
+            );
+        });
+    }
+
+    onClickCartCard(cart) {
+        if (!cart) return;
+        if (!["approved", "converted", "rejected", "cancelled", "expired"].includes(cart.state)) {
+            this.openApproveCart(cart);
+        } else {
+            this.state.detailCart = cart;
+        }
+    }
+
+    printFilteredHolds() {
+        const list = this.filteredCartRequests || [];
+        if (!list.length) {
+            this.notification.add(_t("No hay solicitudes visibles para generar PDF."), { type: "warning" });
+            return;
+        }
+        const vendorTitle = this.state.cartVendorFilter || "Todos los Proveedores";
+        const rowsHtml = list.flatMap((c) => (c.lines || []).map((l) => `
+            <tr>
+                <td>${c.name}</td>
+                <td>${c.request_type === "hold" ? "HOLD" : "COTIZACIÓN"}</td>
+                <td>${l.lot_name || "Manual"}</td>
+                <td>${(l.cert_lab || "") + " " + (l.cert_number || "")}</td>
+                <td>${l.alt_description || [l.shape, l.carat ? Number(l.carat).toFixed(2) + "ct" : "", l.color, l.clarity].filter(Boolean).join(" · ")}</td>
+                <td>${c.user_name || ""}</td>
+            </tr>
+        `)).join("");
+        const w = window.open("", "_blank");
+        if (!w) return;
+        w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Holds / HTs — ${vendorTitle}</title>
+            <style>body{font-family:-apple-system,sans-serif;padding:24px;color:#111}h2{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left}th{background:#f5f5f5}</style>
+            </head><body><h2>CORPDIAM · Solicitud en Bloque (Holds / HTs)</h2>
+            <div><strong>Proveedor:</strong> ${vendorTitle} &nbsp;|&nbsp; <strong>Fecha:</strong> ${new Date().toLocaleDateString("es-MX")} &nbsp;|&nbsp; <strong>Solicitudes:</strong> ${list.length}</div>
+            <table><thead><tr><th>Folio</th><th>Tipo</th><th>Pieza / SKU</th><th>Certificado</th><th>Especificaciones</th><th>Vendedora</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+            <script>window.onload=function(){window.print();};</script></body></html>`);
+        w.document.close();
+    }
+
+        exportHoldsCsv() {
+        const list = (this.filteredCartRequests || this.state.cartRequests || []);
+        if (!list.length) {
+            this.notification.add(_t("No hay solicitudes visibles para descargar."), { type: "warning" });
+            return;
+        }
+        const headers = ["line_id", "Folio", "Tipo", "Proveedor", "Subproveedor", "Vendedora", "Pieza", "Lab", "Certificado", "Specs", "Disponibilidad", "Tiempo Produccion", "Motivo Rechazo", "Costo USD", "Precio Venta MXN"];
+        const rows = [headers.join(",")];
+        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        for (const c of list) {
+            for (const l of (c.lines || [])) {
+                if (l.is_alternative) continue;
+                const disp = l.supplier_status === "rejected" ? "No disponible" : (l.supplier_status === "production" ? "Produccion" : "Disponible");
+                rows.push([
+                    esc(l.id), esc(c.name), esc(c.request_type === "hold" ? "HOLD" : "COTIZACION"),
+                    esc(l.line_supplier_name || c.supplier_name || ""), esc(l.sub_supplier_name || c.sub_supplier_name || ""),
+                    esc(c.user_name || ""), esc(l.lot_name || ""), esc(l.cert_lab || ""), esc(l.cert_number || ""),
+                    esc(l.alt_description || `${l.shape || ""} ${l.carat ? (+l.carat).toFixed(2) + "ct" : ""} ${l.color || ""} ${l.clarity || ""}`.trim()),
+                    esc(disp), esc(l.production_lead_time || ""), esc(l.supplier_reject_reason || ""),
+                    esc(l.cost_usd || 0), esc(l.new_price_mxn || l.old_price_mxn || 0),
+                ].join(","));
+            }
+        }
+        const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Holds_Cotizaciones_${(this.state.cartVendorFilter || "Todos").replace(/\s+/g, "_")}_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.notification.add(_t("Archivo descargado con %s solicitud(es). Puedes llenarlo y volverlo a subir con 'Subir CSV'.", list.length), { type: "success" });
+    }
+
+    async uploadHoldsCsv(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const text = await file.text();
+        ev.target.value = "";
+        this.state.submitting = true;
+        try {
+            const res = await this.orm.call("corpdiam.gem.cart.request", "action_bulk_import_holds_csv", [text]);
+            this.notification.add(
+                _t("CSV cargado: %s pieza(s) actualizadas en %s solicitud(es) (%s).", res.updated_lines, (res.updated_carts || []).length, (res.updated_carts || []).join(", ")),
+                { type: "success" }
+            );
+            await this.loadCartRequests();
+        } finally {
+            this.state.submitting = false;
+        }
     }
 
     async submitApproveCart() {
@@ -676,14 +989,20 @@ export class ComprasProApp extends Component {
                 [m.id],
                 m.lines.map((l) => ({
                     id: l.id,
-                    supplier_available: !!l.supplier_available,
+                    supplier_status: l.supplier_status || "available",
+                    supplier_available: l.supplier_status !== "rejected",
+                    production_lead_time: l.production_lead_time || "",
                     supplier_reject_reason: l.supplier_reject_reason || "",
-                    new_price_mxn: 0,
+                    line_supplier_id: l.line_supplier_id ? Number(l.line_supplier_id) : false,
+                    sub_supplier_name: l.sub_supplier_name || "",
+                    new_price_mxn: Number(l.new_price_mxn || 0),
                     cost_usd: Number(l.cost_usd || 0),
+                    alternatives: (l.alternatives || []).filter((a) => (a.alt_description || "").trim()),
                 })),
                 m.buyer_note || "",
                 m.supplier_id ? Number(m.supplier_id) : false,
                 Number(m.expiry_hours ?? 48),
+                m.sub_supplier_name || "",
             ]);
             this.notification.add(_t("Solicitud %s procesada y enviada a la vendedora.", m.name), { type: "success" });
             this.state.approveCartModal = null;
@@ -703,14 +1022,22 @@ export class ComprasProApp extends Component {
     }
 
     get groupedSourcingOrders() {
+        const cf = (this.state.sourcingCompanyFilter || "all").toLowerCase();
+        const kf = this.state.sourcingKindFilter || "all";
+        const tf = this.state.sourcingTagFilter || "all";
         const map = new Map();
         for (const sq of this.state.sourcingQueue || []) {
+            const cname = (sq.company_name || "").toLowerCase();
+            if (cf !== "all" && !cname.includes(cf)) continue;
+            if (kf !== "all" && (sq.kind || "") !== kf) continue;
+            if (tf !== "all" && (sq.sourcing_tag || "") !== tf) continue;
             const key = sq.sale_order_id || sq.sale_order_name || "other";
             if (!map.has(key)) {
                 map.set(key, {
                     key,
                     sale_order_id: sq.sale_order_id,
                     sale_order_name: sq.sale_order_name || "Sin venta",
+                    company_name: sq.company_name || "",
                     source_tag: sq.source_tag || "Venta",
                     customer_name: sq.customer_name || "",
                     salesperson_name: sq.salesperson_name || "",
@@ -783,6 +1110,18 @@ export class ComprasProApp extends Component {
             this.notification.add(_t("Selecciona un proveedor."), { type: "warning" });
             return;
         }
+        const dupItems = (this.state.sourcingQueue || []).filter(
+            (sq) => (m.line_ids || []).includes(sq.sale_line_id) && sq.cert_in_stock && sq.cert_in_stock_info
+        );
+        if (dupItems.length) {
+            const detail = dupItems.map((sq) => `- Cert. ${sq.cert_number} ya está en stock físico (${sq.cert_in_stock_info.folio} · ${sq.cert_in_stock_info.location})`).join("\n");
+            const ok = window.confirm(
+                `⚠️ ALERTA DE INVENTARIO DUPLICADO:\n\n${detail}\n\n¿Seguro que deseas crear la Orden de Compra de todas formas?`
+            );
+            if (!ok) {
+                return;
+            }
+        }
         this.state.submitting = true;
         try {
             const res = await this.orm.call("purchase.order", "action_create_consolidated_po_from_queue", [
@@ -802,7 +1141,65 @@ export class ComprasProApp extends Component {
     }
 
     // ---- Batches (ALTR / Feronia) ----
-    async loadBatches() {
+    async loadResurtido() {
+        try {
+            this.state.resurtidoOrders = (await this.orm.call("purchase.order", "action_gem_purchase_resurtido_list", [])) || [];
+        } catch (e) {
+            this.state.resurtidoOrders = [];
+        }
+    }
+
+    openNewResurtidoModal() {
+        this.state.newResurtidoModal = { vendor_id: "", currency: "USD", items_text: "" };
+    }
+
+    async submitNewResurtido() {
+        const m = this.state.newResurtidoModal;
+        if (!m || !m.vendor_id || this.state.submitting) {
+            this.notification.add(_t("Selecciona un proveedor."), { type: "warning" });
+            return;
+        }
+        this.state.submitting = true;
+        try {
+            const res = await this.orm.call("purchase.order", "action_gem_purchase_create_resurtido", [
+                Number(m.vendor_id), m.items_text || "", m.currency || "USD",
+            ]);
+            this.notification.add(_t("Orden de Resurtido %s creada.", res.po_name), { type: "success" });
+            this.state.newResurtidoModal = null;
+            await Promise.all([this.loadResurtido(), this.loadCockpit()]);
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+    async downloadResurtidoCsv(rpo) {
+        const res = await this.orm.call("purchase.order", "action_gem_purchase_resurtido_export_csv", [rpo.id]);
+        const blob = new Blob(["\uFEFF" + (res.csv_text || "")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = res.filename || `Resurtido_${rpo.name}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.notification.add(_t("Plantilla %s descargada.", res.filename), { type: "success" });
+    }
+
+    async uploadResurtidoCsv(rpo, ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const text = await file.text();
+        ev.target.value = "";
+        this.state.submitting = true;
+        try {
+            const res = await this.orm.call("purchase.order", "action_gem_purchase_resurtido_import_csv", [rpo.id, text]);
+            this.notification.add(_t("Resurtido %s actualizado (%s líneas actualizadas).", rpo.name, res.updated), { type: "success" });
+            await Promise.all([this.loadResurtido(), this.loadCockpit()]);
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+        async loadBatches() {
         try {
             const res = await this.orm.call("corpdiam.supplier.batch", "action_get_batch_hub_data", []);
             this.state.batches = res.batches || res || [];

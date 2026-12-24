@@ -4,6 +4,7 @@ import { Component, useState, useSubEnv } from "@odoo/owl";
 import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 import { patch } from "@web/core/utils/patch";
 import { session } from "@web/session";
+import { user } from "@web/core/user";
 import { CallbackRecorder, useSetupAction } from "@web/search/action_hook";
 import { View } from "@web/views/view";
 import { ListController } from "@web/views/list/list_controller";
@@ -105,8 +106,11 @@ export class SidePreview extends Component {
 function sidePreviewEnabled(component) {
     const conf = session.corpdiam_side_preview;
     const actionId = component.env.config?.actionId;
+    const on = conf?.company_ids
+        ? conf.user_on && conf.company_ids.includes(user.activeCompany?.id)
+        : conf?.enabled;
     return Boolean(
-        conf?.enabled &&
+        on &&
             actionId &&
             (conf.all || (conf.action_ids || []).includes(actionId)) &&
             !(conf.excluded_ids || []).includes(actionId) &&

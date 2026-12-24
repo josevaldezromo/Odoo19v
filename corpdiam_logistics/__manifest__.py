@@ -28,6 +28,7 @@
     ],
     "assets": {
         "web.assets_backend": [
+            "corpdiam_logistics/static/src/logistics_center/logistics_center_action.scss",
             "corpdiam_logistics/static/src/logistics_center/logistics_center_action.xml",
             "corpdiam_logistics/static/src/logistics_center/logistics_center_action.js",
         ],

@@ -19,9 +19,9 @@ class SaleOrder(models.Model):
     workshop_folio_ids = fields.Many2many('folio.folio', compute='_compute_workshop_requests',
                                           string='Folios')
     workshop_folio_count = fields.Integer(compute='_compute_workshop_requests')
-    workshop_unpriced_count = fields.Integer(compute='_compute_workshop_unpriced')
-    workshop_quoted_count = fields.Integer(compute='_compute_workshop_unpriced')
-    workshop_below_cost = fields.Boolean(compute='_compute_workshop_unpriced')
+    workshop_unpriced_count = fields.Integer(compute='_compute_workshop_unpriced', compute_sudo=True)
+    workshop_quoted_count = fields.Integer(compute='_compute_workshop_unpriced', compute_sudo=True)
+    workshop_below_cost = fields.Boolean(compute='_compute_workshop_unpriced', compute_sudo=True)
     workshop_source_request_ids = fields.One2many('workshop.quote.request', 'workshop_order_id',
                                                   string='Pieza de Taller')
     workshop_quote_enabled = fields.Boolean(related='company_id.workshop_quote_enabled')
@@ -103,7 +103,10 @@ class SaleOrder(models.Model):
         incomplete = self._workshop_incomplete()
         if incomplete:
             return incomplete[0].action_open_capture()
-        return self.workshop_request_ids.filtered(lambda r: r.state == 'draft').action_send_to_workshop()
+        drafts = self.workshop_request_ids.filtered(lambda r: r.state == 'draft')
+        if not drafts.filtered(lambda r: r.entry_type == 'quote'):
+            return True   # ya se mandaron solas al agregarlas
+        return drafts.action_send_to_workshop()
 
     def action_open_client_price(self):
         """Ventana para poner el precio al cliente de las piezas que Taller ya cotizó."""
@@ -185,7 +188,7 @@ class SaleOrder(models.Model):
                 'Taller todavía no cotiza: %(pieces)s.\n\n'
                 'Primero pide el precio con «Solicitar cotización a Taller» y espera a que Taller lo envíe.',
                 pieces=', '.join(pending.mapped('name')))
-        unpriced = self.order_line.filtered(lambda l: l.workshop_cost and not l.display_type and l.price_unit <= 0)
+        unpriced = self.sudo().order_line.filtered(lambda l: l.workshop_cost and not l.display_type and l.price_unit <= 0)
         if unpriced:
             return _(
                 'Falta el precio para el cliente de: %(pieces)s.\n\n'
@@ -278,7 +281,8 @@ class SaleOrderLine(models.Model):
     workshop_cost = fields.Monetary(
         string='Precio de Taller', readonly=True, copy=False,
         help='Lo que Taller le cobra a la empresa por esta pieza (su oro, mano de obra y utilidad). '
-             'Con él la vendedora pone el precio para el cliente.')
+             'Con él la vendedora pone el precio para el cliente.',
+        groups='base.group_user,!corpdiam_workshop_quote.group_workshop_hide_costs')
     workshop_service_folio_id = fields.Many2one('folio.folio', string='Folio del servicio', readonly=True, copy=False,
                                                 index='btree_not_null')
     workshop_no_project = fields.Boolean(copy=False, help='Venta de Taller creada al autorizar: sin proyecto ni tareas.')
@@ -300,3 +304,19 @@ class SaleOrderLine(models.Model):
     def _timesheet_service_generation(self):
         # Solo existe con Ventas + Proyectos; el avance de estas piezas se sigue en el folio.
         return super(SaleOrderLine, self.filtered(lambda l: not l.workshop_no_project))._timesheet_service_generation()
+
+
+class SaleOrderLineMargin(models.Model):
+    """El costo de la línea (sale_margin) es el precio de Taller: tampoco lo ve quien no ve costos."""
+    _inherit = 'sale.order.line'
+
+    purchase_price = fields.Float(groups='base.group_user,!corpdiam_workshop_quote.group_workshop_hide_costs')
+    margin = fields.Float(groups='base.group_user,!corpdiam_workshop_quote.group_workshop_hide_costs')
+    margin_percent = fields.Float(groups='base.group_user,!corpdiam_workshop_quote.group_workshop_hide_costs')
+
+
+class SaleOrderMargin(models.Model):
+    _inherit = 'sale.order'
+
+    margin = fields.Monetary(groups='base.group_user,!corpdiam_workshop_quote.group_workshop_hide_costs')
+    margin_percent = fields.Float(groups='base.group_user,!corpdiam_workshop_quote.group_workshop_hide_costs')

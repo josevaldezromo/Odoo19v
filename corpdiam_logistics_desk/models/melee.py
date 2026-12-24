@@ -147,7 +147,7 @@ class LogisticsMeleeIntake(models.Model):
     carats = fields.Float(string='Quilates recibidos (ct)', digits=(8, 3), required=True)
     pieces = fields.Integer(string='Piezas contadas', required=True)
     pieces_per_ct = fields.Float(string='Piezas por ct', compute='_compute_ratio', store=True, digits=(8, 1))
-    ratio_warning = fields.Char(string='Aviso', compute='_compute_ratio')
+    ratio_warning = fields.Char(string='Aviso', compute='_compute_ratio_warning')
     total_cost = fields.Monetary(string='Costo de la bolsa', help='Lo que costó la bolsa (opcional). Sirve para el costo por pieza.')
     unit_cost = fields.Monetary(string='Costo por pieza', compute='_compute_ratio', store=True)
     source_product_id = fields.Many2one(
@@ -167,19 +167,21 @@ class LogisticsMeleeIntake(models.Model):
         for intake in self:
             intake.name = '%s · %s' % (intake.size_id.name or '', intake.date or '')
 
-    @api.depends('carats', 'pieces', 'total_cost', 'size_id.ct_per_piece')
+    @api.depends('carats', 'pieces', 'total_cost')
     def _compute_ratio(self):
-        for intake in self:
-            intake.pieces_per_ct = intake.pieces / intake.carats if intake.carats else 0
-            intake.unit_cost = intake.total_cost / intake.pieces if intake.pieces else 0
-            expected = intake.size_id.pieces_per_ct_expected
-            if expected and intake.pieces_per_ct and abs(intake.pieces_per_ct - expected) / expected > RATIO_TOLERANCE:
-                intake.ratio_warning = _('Salen %(got).0f piezas por ct y lo normal para %(size)s es %(exp).0f. '
-                                         'Revisa el conteo o el tamaño.', got=intake.pieces_per_ct,
-                                         size=intake.size_id.name, exp=expected)
-            else:
-                intake.ratio_warning = False
+        for rec in self:
+            rec.pieces_per_ct = (rec.pieces / rec.carats) if rec.carats else 0.0
+            rec.unit_cost = (rec.total_cost / rec.pieces) if rec.pieces and rec.total_cost else 0.0
 
+    @api.depends('pieces_per_ct', 'size_id.pieces_per_ct_expected')
+    def _compute_ratio_warning(self):
+        for rec in self:
+            exp = rec.size_id.pieces_per_ct_expected
+            if exp and rec.pieces_per_ct and abs(rec.pieces_per_ct - exp) / exp > 0.20:
+                rec.ratio_warning = _('Salieron %.1f piezas/ct (lo normal para %s es %.1f). Revisa que no sea otro tamaño.',
+                                      rec.pieces_per_ct, rec.size_id.name, exp)
+            else:
+                rec.ratio_warning = False
     @api.onchange('company_id')
     def _onchange_company_location(self):
         if self.company_id and not self.source_location_id:

@@ -2,6 +2,8 @@
 import base64
 from unittest.mock import patch
 
+from dateutil.relativedelta import relativedelta
+
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import Command
 from odoo.tests import tagged
@@ -245,6 +247,90 @@ class TestSalesDesk(TransactionCase):
         with self.assertRaises(AccessError):
             Goal.create({'user_id': corp_seller.id, 'company_id': self.company.id, 'measure': 'amount', 'target': 1})
         self.assertNotIn(corp_seller, Goal.new({}).allowed_user_ids)
+
+    def test_team_goals_and_performance_dashboard(self):
+        leader, naho, corp_seller, didi, corp = self._teams()
+        today = self.env.cr.now().date()
+        Goal = self._as(self.env['sales.desk.goal'], self.manager)
+        team_goal = Goal.create({'scope': 'team', 'team_id': didi.id, 'company_id': self.company.id,
+                                 'month': today, 'measure': 'count', 'target': 4})
+        seller_goal = Goal.create({'user_id': self.maria.id, 'company_id': self.company.id, 'month': today,
+                                   'measure': 'count', 'target': 1})
+        self.assertFalse(team_goal.user_id)
+        with self.assertRaises(Exception):
+            with self.env.cr.savepoint():
+                Goal.create({'scope': 'team', 'team_id': didi.id, 'company_id': self.company.id, 'month': today,
+                             'measure': 'count', 'target': 9})
+        ring_type = self.env['crm.mkt.option'].create({'name': 'Anillo prueba', 'kind': 'piece'})
+        order = self._order(self._quick(self.maria, partner_id=self.client.id))
+        order.write({'desk_piece_id': ring_type.id, 'desk_metal_color': 'rose'})
+        self._quick(self.paulina, partner_id=self.client.id)
+        self._quick(corp_seller, partner_id=self.client.id)  # no es del equipo: no cuenta para Didi
+        self.env.invalidate_all()
+        self.assertEqual(team_goal.sale_count, 2, 'suma las ventas de las integrantes')
+        self.assertAlmostEqual(team_goal.percent, 50.0)
+        # La integrante ve la meta de su equipo; la de otro equipo no.
+        self.assertIn(team_goal, self._as(self.env['sales.desk.goal'], self.paulina).search([]))
+        self.assertNotIn(team_goal, self._as(self.env['sales.desk.goal'], corp_seller).search([]))
+        # La líder pone la meta de su equipo, no la del otro.
+        LeaderGoal = self._as(self.env['sales.desk.goal'], leader)
+        self.assertEqual(LeaderGoal.new({}).allowed_team_ids.ids, didi.ids)
+        with self.assertRaises(AccessError):
+            LeaderGoal.create({'scope': 'team', 'team_id': corp.id, 'company_id': self.company.id,
+                               'measure': 'amount', 'target': 5})
+        # Prospectos por región (plaza) y % de cierre.
+        plaza = self.env['crm.mkt.option'].create({'name': 'Monterrey prueba', 'kind': 'plaza'})
+        won_stage = self.env['crm.stage'].search([('is_won', '=', True)], limit=1)
+        leads = self.env['crm.lead'].create([{'name': 'R%s' % i, 'user_id': self.maria.id,
+                                              'company_id': self.company.id, 'mkt_plaza_id': plaza.id}
+                                             for i in range(2)])
+        leads[0].stage_id = won_stage
+        self.env.flush_all()
+
+        Dashboard = self.env['sales.desk.dashboard']
+        data = self._as(Dashboard, self.manager).get_data(today.year, today.month, team_id=didi.id)
+        self.assertEqual(data['sales']['count'], 2, 'solo las del equipo filtrado')
+        self.assertEqual({r['id'] for r in data['sales']['by_seller']}, {self.maria.id, self.paulina.id})
+        types = {r['label']: r['count'] for r in data['sales']['by_type']}
+        self.assertEqual(types, {'Anillo prueba': 1, 'Anillo': 1}, 'lo elegido por la vendedora; si no, el producto')
+        metals = {r['label']: r['count'] for r in data['sales']['by_metal']}
+        self.assertEqual(metals.get('Oro rosa'), 1)
+        self.assertEqual([r['label'] for r in data['goals']['teams']], [didi.name])
+        self.assertEqual([r['label'] for r in data['goals']['sellers']], [self.maria.name])
+        region = next(r for r in data['leads']['regions'] if r['label'] == 'Monterrey prueba')
+        self.assertEqual((region['total'], region['won']), (2, 1))
+        self.assertAlmostEqual(data['leads']['close_rate'], 50.0)
+        self.assertEqual(data['monthly'], [], 'mes por mes solo con «Todo el año»')
+        Goal.create({'scope': 'team', 'team_id': didi.id, 'company_id': self.company.id, 'month': today,
+                     'measure': 'amount', 'target': 1000})
+        year = self._as(Dashboard, self.manager).get_data(today.year, 0, team_id=didi.id)
+        self.assertEqual(len(year['monthly']), 12)
+        this_month = year['monthly'][today.month - 1]
+        self.assertEqual(this_month['count'], 2)
+        self.assertEqual(this_month['target'], 1000)
+        self.assertAlmostEqual(this_month['percent'], this_month['amount'] / 10.0)
+        # La vendedora solo se ve a sí misma, sin filtro de equipos.
+        mine = self._as(Dashboard, self.maria).get_data(today.year, today.month)
+        self.assertEqual({r['id'] for r in mine['sales']['by_seller']}, {self.maria.id})
+        self.assertEqual(mine['teams'], [])
+        action = self._as(Dashboard, self.maria).action_open_sales(mine['sales_domain'], 'Ventas')
+        self.assertEqual(action['res_model'], 'sale.order')
+        # Copiar metas del mes pasado también copia las de equipo.
+        team_goal.month = today.replace(day=1) - relativedelta(months=1)
+        seller_goal.unlink()
+        Goal.action_desk_copy_last_month()
+        self.assertTrue(Goal.search([('team_id', '=', didi.id), ('month', '=', today.replace(day=1))]))
+
+    def test_metal_and_piece_from_text(self):
+        from odoo.addons.corpdiam_sales_desk.models.dashboard import _metal_from_text, _piece_from_text
+        self.assertEqual(_metal_from_text('White Gold14k'), 'Oro blanco')
+        self.assertEqual(_metal_from_text('Rose gold 18k'), 'Oro rosa')
+        self.assertEqual(_metal_from_text('Oro Amarillo 14K (Brazo) - Oro Blanco 14K(Boquilla)'), 'Dos tonos')
+        self.assertEqual(_metal_from_text('Platino'), 'Platino')
+        self.assertFalse(_metal_from_text('----'))
+        self.assertEqual(_piece_from_text('Fabricación de Churumbela'), 'Churumbela')
+        self.assertEqual(_piece_from_text('Fabricación de Studs'), 'Aretes')
+        self.assertEqual(_piece_from_text('Fabricación de Anillo Solitario'), 'Anillo')
 
     def test_managers_do_not_mix_companies(self):
         # Gerente de Corpdiam (Naho) y gerente de Didi (María): cada una sus empresas, aunque los contactos se compartan.

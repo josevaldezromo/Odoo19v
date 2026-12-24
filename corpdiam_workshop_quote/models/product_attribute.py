@@ -86,3 +86,107 @@ class ProductAttribute(models.Model):
                 'workshop_required': any(word in name for word in REQUIRED_WORDS),
                 'workshop_numeric': any(word in name for word in NUMERIC_WORDS),
             })
+
+
+# Opciones que solo se preguntan si se pidió su opción «madre» (22-dic): sin pavé no hay montado ni meleés del
+# pavé; sin halo no hay meleés del halo. Primera marca por nombre; Taller la ajusta en cada opción.
+PARENT_RULES = [
+    (r'^pave$', r'^tipo de montado$|me+l+e+s? (para|del|de) pave'),
+    (r'^halo$', r'me+l+e+s? (para|del|de) halo'),
+]
+
+
+class ProductAttributeParent(models.Model):
+    _inherit = 'product.attribute'
+
+    workshop_parent_id = fields.Many2one(
+        'product.attribute', string='Solo se pregunta si se pidió', ondelete='set null',
+        help='En «+ Fabricación» esta opción aparece (justo debajo) solo si en esa otra opción se eligió algo; si '
+             'quedó en N/A, «No aplica» o vacía, no se pregunta. Por ejemplo, «Tipo de meleés para pavé» solo si '
+             'se pidió «Pavé».')
+
+    @api.model
+    def _classify_workshop_parents(self):
+        """Una sola vez: si nadie ha marcado opciones «madre», marca por nombre las de pavé y halo."""
+        if self.search_count([('workshop_parent_id', '!=', False)]):
+            return
+        self.search([])._classify_workshop_parents_among()
+
+    def _classify_workshop_parents_among(self):
+        """Marca la «madre» por nombre entre estas opciones (sin madre clara, no se adivina)."""
+        from odoo.addons.corpdiam_folio.models.folio_tag import normalize_text
+        names = {attribute: normalize_text(attribute.with_context(lang='es_MX').name) for attribute in self}
+        for parent_pattern, child_pattern in PARENT_RULES:
+            parents = [a for a, name in names.items() if re.search(parent_pattern, name)]
+            if len(parents) != 1:
+                continue
+            for attribute, name in names.items():
+                if attribute != parents[0] and re.search(child_pattern, name):
+                    attribute.workshop_parent_id = parents[0]
+
+
+# Ayuda de cada opción para la vendedora (minuta con la Dra.): qué es una boquilla cintillo, una canasta…
+HELP_IN_NAME_MIN = 15  # «Montado Canal: Piedras colocadas en un canal continuo…» ya trae la explicación
+
+
+class ProductAttributeHelp(models.Model):
+    _inherit = 'product.attribute'
+
+    workshop_help = fields.Text(string='Qué es (ayuda para la vendedora)', translate=False,
+                                help='Sale debajo del nombre de la opción en «+ Fabricación».')
+
+
+class ProductAttributeValueHelp(models.Model):
+    _inherit = 'product.attribute.value'
+
+    workshop_help = fields.Text(string='Qué significa', translate=False,
+                                help='Sale al pasar el mouse sobre la opción en «+ Fabricación» y debajo, al elegirla.')
+    workshop_engraving = fields.Boolean(
+        string='Pide datos del grabado',
+        help='Al elegirla, la vendedora tiene que escribir el texto, elegir la tipografía y subir el archivo con '
+             'el mensaje y una imagen de referencia (por ejemplo, «Grabado Laser»).')
+
+    def _workshop_label_help(self):
+        """(nombre corto, ayuda). Si no tiene ayuda y el nombre ya trae la explicación después de «:»,
+        se separa para que la tarjeta muestre solo el nombre."""
+        self.ensure_one()
+        name = self.name or ''
+        if self.workshop_help:
+            return name, self.workshop_help
+        label, sep, rest = name.partition(':')
+        if sep and not self.is_custom and len(rest.strip()) >= HELP_IN_NAME_MIN:
+            return label.strip(), rest.strip()
+        return name, ''
+
+    @api.model
+    def _classify_workshop_engraving(self):
+        """Una sola vez: «Grabado Laser» pide los datos del grabado (Taller lo ajusta en la opción)."""
+        if self.search_count([('workshop_engraving', '=', True)]):
+            return
+        for value in self.with_context(lang='es_MX').search([]):
+            attribute = (value.attribute_id.name or '').lower()
+            if 'grabado' in attribute and 'laser' in (value.name or '').lower().replace('á', 'a'):
+                value.workshop_engraving = True
+
+
+class WorkshopEngravingFont(models.Model):
+    """Tipografías del grabado láser. La vendedora elige de la lista; si la suya no está, la escribe y
+    queda en la lista para las siguientes."""
+    _name = 'workshop.engraving.font'
+    _description = 'Tipografía de grabado'
+    _order = 'sequence, name'
+
+    name = fields.Char(string='Tipografía', required=True)
+    sequence = fields.Integer(default=10)
+    active = fields.Boolean(default=True)
+
+    _name_uniq = models.UniqueIndex('(lower(name))', 'Esa tipografía ya está en la lista.')
+
+    @api.model
+    def name_create(self, name):
+        same = self.with_context(active_test=False).search([('name', '=ilike', (name or '').strip())], limit=1)
+        if same:
+            if not same.active:
+                same.sudo().active = True
+            return same.id, same.display_name
+        return super().name_create((name or '').strip())

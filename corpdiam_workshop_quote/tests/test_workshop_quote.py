@@ -1,13 +1,17 @@
 # Desarrollado por Carolina Ruiz (Corpdiam).
 import base64
+import json
 from datetime import date, datetime, timedelta
 from unittest.mock import patch
 
 from odoo import fields
+from lxml import etree
+
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import Form, tagged
 from odoo.tests.common import TransactionCase
+from odoo.tools.safe_eval import safe_eval
 
 from odoo.addons.corpdiam_workshop_quote.tests.photos import sample_png
 
@@ -83,6 +87,38 @@ class TestWorkshopQuote(TransactionCase):
     def _as(self, records, user):
         return records.with_user(user).with_context(allowed_company_ids=user.company_ids.ids)
 
+    def _assert_hides_costs(self, request, order):
+        self.buyer.group_ids |= self.env.ref('corpdiam_workshop_quote.group_workshop_hide_costs') \
+            | self.env.ref('sales_team.group_sale_salesman_all_leads')
+        self.env.invalidate_all()
+        hidden = ('workshop_price', 'final_price', 'cost_line_ids', 'labor_cost', 'profit_amount', 'materials_total')
+        for model, record, names in (('workshop.quote.request', request, hidden),
+                                     ('sale.order', order, ('margin', 'margin_percent'))):
+            Model = self._as(self.env[model], self.buyer)
+            for view_type in ('form', 'list', 'kanban'):
+                views = Model.get_views([(False, view_type)])
+                arch = views['views'][view_type]['arch']
+                for name in names:
+                    self.assertNotIn('name="%s"' % name, arch, '%s %s' % (model, view_type))
+                if view_type == 'form':
+                    if model == 'workshop.quote.request':
+                        self.assertNotIn('o-mail-Form-chatter', arch, 'sin el chat de la solicitud (lleva precios)')
+                    # Como el navegador: lee todo lo que trae la vista, sin error de permisos.
+                    tree = etree.fromstring(arch)
+                    spec = {node.get('name'): {} for node in tree.iter('field')
+                            if not [a for a in node.iterancestors('field')]}
+                    Model.browse(record.id).web_read(spec)
+        lines = self._as(self.env['sale.order.line'], self.buyer).get_views([(False, 'list')])
+        for name in ('workshop_cost', 'purchase_price', 'margin'):
+            self.assertNotIn(name, lines['models']['sale.order.line']['fields'])
+        as_hidden = self._as(request, self.buyer)
+        for name in ('workshop_price', 'final_price', 'cost_line_ids'):
+            self.assertFalse(as_hidden._has_field_access(as_hidden._fields[name], 'read'), name)
+        self.assertTrue(self._as(request, self.seller)._has_field_access(request._fields['workshop_price'], 'read'),
+                        'la vendedora sí ve el precio de Taller')
+        # Los avisos que dispara siguen funcionando (leen el precio por dentro).
+        self.assertTrue(self._as(request, self.buyer)._format_price())
+
     def _order(self):
         return self.env['sale.order'].with_user(self.seller).with_company(self.company).create({
             'partner_id': self.partner.id, 'company_id': self.company.id})
@@ -154,6 +190,21 @@ class TestWorkshopQuote(TransactionCase):
         text = 'Fabricación\nTalla: ----\nAncho: " "\nPavé:\nMetal: Oro Blanco 14K\nGrabado: N/A'
         self.assertEqual(clean_specs(text), 'Fabricación\nMetal: Oro Blanco 14K\nGrabado: N/A')
 
+    def test_client_description_is_compact(self):
+        from odoo.addons.corpdiam_workshop_quote.wizard.fabrication_wizard import client_specs
+        specs = '\n'.join([
+            'Anillo de Diseño', 'Categoría: Anillo', 'Tipo de Anillo: Diseño', 'Talla: 7.25',
+            'TIPO DE METAL: Oro Blanco 14K', 'Pavé: Medio Brazo', 'Diamante: Cushion  |  2.02 ct  |  IGI 816619009',
+            'Tipo de meeles para pave: Oval', 'Tamaño de meeles para Pave: .04', 'Ancho de Brazo: 1.6 mm',
+            'Tipo Uña: Boleadas', 'Grabado láser: Te amo  |  Script'])
+        self.assertEqual(client_specs(specs).splitlines(), [
+            'Anillo de Diseño',
+            'Anillo  |  Diseño  |  Talla 7.25  |  Oro Blanco 14K',
+            'Diamante: Cushion  |  2.02 ct  |  IGI 816619009',
+            'Pavé: Medio Brazo  |  Meeles: Oval  |  0.04 ct',
+            'Ancho de Brazo: 1.6 mm  |  Tipo Uña: Boleadas',
+            'Grabado láser: Te amo  |  Script'])
+
     def test_products_classified(self):
         self.assertEqual(self.tmpl.workshop_kind, 'fabrication')
 
@@ -162,10 +213,11 @@ class TestWorkshopQuote(TransactionCase):
         line = self._add_fabrication(order, custom='Oro verde 18K')
         self.assertEqual(line.product_id.product_template_attribute_value_ids.name, 'Doble Halo',
                          'la variante correcta')
-        self.assertIn('Metal: Otro: Oro verde 18K', line.name)
+        self.assertIn('Oro verde 18K', line.name, 'el cliente ve la versión compacta')
         self.assertIn(NOTES, line.name)
         request = line.workshop_request_ids
-        self.assertEqual(request.state, 'draft')
+        self.assertIn('Metal: Oro verde 18K', request.specs, 'Taller, una opción por renglón')
+        self.assertEqual(request.state, 'requested', 'completa: se manda sola a Taller')
         self.assertEqual(request.photo_count, 3)
         self.assertTrue(request.is_express)
         self.assertEqual(set(request.photo_ids.mapped('res_model')), {'workshop.quote.request'})
@@ -179,6 +231,127 @@ class TestWorkshopQuote(TransactionCase):
         self.assertEqual(len(form.line_ids), 2)
         self.assertIn('Halo: Halo Redondo', form.preview)
         self.assertIn('faltan 3 fotos', form.capture_status)
+
+    def test_pave_not_chosen_hides_its_options_and_width_goes_first(self):
+        """22-dic: sin pavé no se pregunta su montado ni sus meleés; el ancho del brazo va antes del pavé y lo que
+        depende del pavé, justo debajo de él."""
+        Attr = self.env['product.attribute']
+
+        def attribute(name, values, **extra):
+            return Attr.create({'name': name, 'create_variant': 'no_variant', 'display_type': 'radio',
+                                'value_ids': [Command.create({'name': v}) for v in values], **extra})
+        pave = attribute('Pavé', ['-----', 'Medio Brazo', 'Brazo Infinito'])
+        mount = attribute('Tipo de Montado', ['----', 'Montado a canal'])
+        width = attribute('Ancho de Brazo', ['1.6 mm', '2 mm'], workshop_required=True)
+        size = attribute('Tamaño de meeles para Pave', ['----', 'N/A', '.01'])
+        kind = attribute('Tipo de meeles para pave', ['N/A', 'Round', 'Oval'])
+        halo = attribute('Halo', ['No Aplica', 'Doble Halo'])
+        halo_kind = attribute('Tipo meeles para Halo', ['-----', 'Round'])
+        (pave | mount | width | size | kind | halo | halo_kind)._classify_workshop_parents_among()
+        self.assertEqual([a.workshop_parent_id for a in (mount, size, kind)], [pave] * 3)
+        self.assertEqual(halo_kind.workshop_parent_id, halo)
+        self.assertFalse(width.workshop_parent_id)
+        attrs = [pave, mount, width, size, kind, halo, halo_kind]
+        tmpl = self.env['product.template'].create({
+            'name': 'Anillo pavé prueba', 'type': 'service', 'sale_ok': True, 'workshop_kind': 'fabrication',
+            'attribute_line_ids': [Command.create({'attribute_id': a.id, 'value_ids': [Command.set(a.value_ids.ids)]})
+                                   for a in attrs]})
+        order = self._order()
+        wizard = self.env['workshop.fabrication.wizard'].with_user(self.seller).with_company(self.company).create({
+            'order_id': order.id, 'kind': 'fabrication', 'product_tmpl_id': tmpl.id, 'notes': NOTES,
+            'photo_ids': [Command.set(self._photos().ids)]})
+        self.assertEqual(wizard.line_ids.sorted('sequence').mapped('attribute_name'),
+                         ['Ancho de Brazo', 'Pavé', 'Tipo de Montado', 'Tamaño de meeles para Pave',
+                          'Tipo de meeles para pave', 'Halo', 'Tipo meeles para Halo'])
+        line = {l.attribute_name: l for l in wizard.line_ids}
+
+        def pick(name, value):
+            target = line[name]
+            target.value_id = target.attribute_line_id.product_template_value_ids.filtered(lambda v: v.name == value)
+
+        hidden = lambda: set(wizard.line_ids.filtered('stone_hidden').mapped('attribute_name'))
+        self.assertEqual(hidden(), {'Tipo de Montado', 'Tamaño de meeles para Pave', 'Tipo de meeles para pave',
+                                    'Tipo meeles para Halo'}, 'sin pavé ni halo: no se pregunta lo suyo')
+        pick('Pavé', 'Medio Brazo')
+        self.assertEqual(hidden(), {'Tipo meeles para Halo'})
+        pick('Tipo de Montado', 'Montado a canal')
+        pick('Tamaño de meeles para Pave', '.01')
+        pick('Tipo de meeles para pave', 'Round')
+        pick('Pavé', '-----')
+        self.assertNotIn('Montado', wizard.preview, 'lo escondido no sale en la descripción')
+        wizard.action_add()
+        sale_line = order.order_line[-1:]
+        chosen = set(sale_line.product_no_variant_attribute_value_ids.mapped('name'))
+        self.assertTrue({'----', 'N/A'} & chosen)
+        self.assertFalse({'Montado a canal', '.01', 'Round'} & chosen, 'lo escondido queda en N/A o vacío')
+
+    def test_stone_groups_hide_and_compact_description(self):
+        """19-dic: si el diamante 2 no va (N/A), no se pregunta lo demás del 2 ni el 3; la descripción va en un
+        renglón por diamante y sin N/A."""
+        Attr = self.env['product.attribute']
+
+        def attribute(name, values, custom=()):
+            return Attr.create({'name': name, 'create_variant': 'no_variant', 'display_type': 'radio',
+                                'value_ids': [Command.create({'name': v, 'is_custom': v in custom}) for v in values]})
+        attrs = [
+            attribute('Cortes Diamante 1', ['----', 'Pear', 'Oval', 'N/A']),
+            attribute('Número de Serie', ['----', 'GIA', 'LG', 'No tiene'], custom=('GIA', 'LG')),
+            attribute('Tamaño de diamante ct (2)', ['CT 2', 'N/A'], custom=('CT 2',)),
+            attribute('Cortes Diamante 2', ['----', 'Pear', 'N/A']),
+            attribute('Número de Serie 2', ['----', 'GIA', 'No tiene'], custom=('GIA',)),
+            attribute('Tamaño de diamante ct', ['CT', 'N/A'], custom=('CT',)),
+            attribute('Cortes Diamante 3', ['----', 'Pear', 'N/A']),
+            attribute('Tamaño de diamante ct (3)', ['CT 3', 'N/A'], custom=('CT 3',)),
+            attribute('Talla prueba', ['5', 'N/A']),
+        ]
+        tmpl = self.env['product.template'].create({
+            'name': 'Anillo de diseño piedras prueba', 'type': 'service', 'sale_ok': True, 'workshop_kind': 'fabrication',
+            'attribute_line_ids': [Command.create({'attribute_id': a.id, 'value_ids': [Command.set(a.value_ids.ids)]})
+                                   for a in attrs]})
+        order = self._order()
+        wizard = self.env['workshop.fabrication.wizard'].with_user(self.seller).with_company(self.company).create({
+            'order_id': order.id, 'kind': 'fabrication', 'product_tmpl_id': tmpl.id, 'notes': NOTES,
+            'photo_ids': [Command.set(self._photos().ids)]})
+        line = {l.attribute_line_id.attribute_id.name: l for l in wizard.line_ids}
+
+        def pick(name, value, custom=False):
+            target = line[name]
+            target.write({'value_id': target.attribute_line_id.product_template_value_ids.filtered(
+                lambda v: v.name == value).id, 'custom_value': custom})
+
+        info = json.loads(line['Cortes Diamante 2'].options_json)
+        self.assertEqual((info['stone'], info['stone_kind'], info['short']), (2, 'cut', 'Corte'))
+        self.assertEqual(json.loads(line['Talla prueba'].options_json)['stone'], 0)
+        self.assertFalse(any(wizard.line_ids.mapped('stone_hidden')))
+        pick('Cortes Diamante 1', 'Pear')
+        pick('Número de Serie', 'GIA', '1234892')
+        pick('Tamaño de diamante ct', 'CT', '3.3')
+        pick('Tamaño de diamante ct (2)', 'N/A')
+        hidden = wizard.line_ids.filtered('stone_hidden').mapped('attribute_line_id.attribute_id.name')
+        self.assertEqual(set(hidden), {'Cortes Diamante 2', 'Número de Serie 2', 'Cortes Diamante 3',
+                                       'Tamaño de diamante ct (3)'}, 'se queda la opción en N/A para poder cambiarla')
+        self.assertFalse(line['Tamaño de diamante ct (2)'].stone_hidden)
+        pick('Talla prueba', 'N/A')
+        self.assertEqual(wizard.preview.split('\n\n')[0],
+                         'Anillo de diseño piedras prueba\nDiamante: Pear  |  3.3 ct  |  1234892 GIA')
+        wizard.action_add()
+        request = order.order_line.workshop_request_ids
+        self.assertEqual(request.specs, 'Anillo de diseño piedras prueba\nDiamante: Pear  |  3.3 ct  |  1234892 GIA')
+        self.assertNotIn('N/A', order.order_line.name)
+
+        # Con dos diamantes, cada uno en su renglón numerado.
+        wizard = self.env['workshop.fabrication.wizard'].with_user(self.seller).with_company(self.company).create({
+            'order_id': order.id, 'kind': 'fabrication', 'product_tmpl_id': tmpl.id})
+        line = {l.attribute_line_id.attribute_id.name: l for l in wizard.line_ids}
+        pick('Cortes Diamante 1', 'Oval')
+        pick('Cortes Diamante 2', 'Pear')
+        pick('Tamaño de diamante ct (2)', 'CT 2', '0.5')
+        pick('Número de Serie 2', 'No tiene')
+        pick('Cortes Diamante 3', 'N/A')
+        self.assertEqual(wizard.line_ids.filtered('stone_hidden').mapped('attribute_line_id.attribute_id.name'),
+                         ['Tamaño de diamante ct (3)'])
+        self.assertIn('Diamante 1: Oval', wizard.preview)
+        self.assertIn('Diamante 2: Pear  |  0.5 ct  |  Sin número de serie', wizard.preview)
 
     def test_send_requires_notes_and_photos(self):
         order = self._order()
@@ -368,14 +541,14 @@ class TestWorkshopQuote(TransactionCase):
         self.assertIn('Oval', html)
         self.assertIn('data:image/png;base64', html)
 
-        # Etiqueta 10 × 5 de la etiquetadora: clienta, descripción compacta, piedras como las anota
+        # Etiqueta 10 × 5 de la etiquetadora: descripción compacta (sin la clienta), piedras como las anota
         # Taller («1 - 1 ct diamante») y lo que falta.
         self.assertEqual(as_buyer.action_print_envelope_label()['report_name'],
                          'corpdiam_workshop_quote.report_workshop_envelope_label')
         values = request._label_values()
         self.assertEqual(values['folio'], folio.code)
-        self.assertEqual(values['client'], 'Clienta')
-        self.assertEqual(values['stones'], ['1 - 1 ct diamante · S/N GIA-0001'])
+        self.assertNotIn('client', values, 'la clienta no va en el sobre: se habla por folio')
+        self.assertEqual(values['stones'], ['1 - 1 ct diamante | S/N GIA-0001'])
         self.assertEqual(values['missing'], '20 melees llegan mañana')
         self.assertIn('// VENDEDORA: %s' % self.seller.name, values['description'])
         self.assertNotIn('pv $', values['description'], 'el precio de venta no va en la etiqueta')
@@ -383,12 +556,17 @@ class TestWorkshopQuote(TransactionCase):
         self.assertIn(' '.join(NOTES.split())[:40], values['description'])
         label = self.env['ir.actions.report']._render_qweb_html(
             'corpdiam_workshop_quote.report_workshop_envelope_label', request.ids)[0].decode()
-        for text in (folio.code, 'Clienta', 'GIA-0001', 'FALTA', 'data:image/png;base64'):
+        for text in (folio.code, 'GIA-0001', 'FALTA', 'data:image/png;base64'):
             self.assertIn(text, label)
         self.assertNotIn('pv $', label)
+        self.assertNotIn(self.partner.name, label, 'sin el nombre de la clienta')
+
+        # Minuta con la Dra.: quien arma los sobres (Valeria) no ve la cotización ni los costos de Taller.
+        self._assert_hides_costs(request, order)
 
         # Libera a Taller (aunque falten los melees): ahora sí le llega a Taller.
         as_buyer.action_release_to_workshop()
+        self.assertNotIn('$', folio.message_ids[:1].body, 'el chat del folio no lleva el precio de Taller')
         self.assertEqual(request.state, 'won')
         self.assertEqual(request.material_checked_by, self.buyer)
         self.assertIn('Oval', folio.sudo().cut_label or '', 'el corte del sobre se vuelve filtro del folio')
@@ -912,9 +1090,10 @@ class TestWorkshopQuote(TransactionCase):
         with self.assertRaisesRegex(UserError, 'Solo Taller'):
             self._as(request, self.seller).action_find_similar()
         self._as(request, self.pricer).action_find_similar()
-        self.assertEqual(request.similar_ids[:1].source, past.name)
-        self.assertEqual(request.similar_ids[:1].price, 12345)
-        self.assertFalse(request.similar_ids[:1].workshop_price)
+        similar = self._as(request, self.pricer).similar_ids[:1]
+        self.assertEqual(similar.source, past.name)
+        self.assertEqual(similar.price, 12345)
+        self.assertFalse(similar.workshop_price)
         # Una vendedora de otra empresa no puede cancelar la solicitud llamando al botón directo.
         with self.assertRaises(AccessError):
             self._as(request, self.other_seller).action_cancel()
@@ -1010,3 +1189,204 @@ class TestWorkshopQuote(TransactionCase):
         self.assertFalse(self.seller.has_group('corpdiam_workshop_quote.group_workshop_material'))
         with self.assertRaises(AccessError):
             self.seller.with_user(self.pricer).write({'workshop_is_pricer': True})
+
+    def test_quote_number_per_company_and_validity(self):
+        """Minuta con la Dra. (18-dic): cada empresa numera sus cotizaciones (no es el folio), el precio
+        de Taller vale 24 h y el tablero «Cotizaciones» guarda también las que no se vendieron."""
+        settings = self.env['res.config.settings'].with_company(self.company).create({})
+        self.assertFalse(settings.workshop_quote_number_enabled, 'apagado de entrada')
+        settings.write({'workshop_quote_number_enabled': True, 'workshop_quote_prefix': 'didi',
+                        'workshop_quote_next_number': 89})
+        settings.execute()
+        self.company.quote_validity_hours = 24
+
+        order = self._order()
+        # Incompleta: se queda en borrador («Por enviar a Taller») y todavía no gasta número.
+        draft = self._add_fabrication(self._order(), photos=1).workshop_request_ids
+        self.assertEqual((draft.state, draft.quote_number, draft.seller_step), ('draft', False, 'draft'))
+        # Completa y «que Taller cotice»: se manda sola al agregarla (22-dic) y toma su número.
+        with patch.object(fields.Datetime, 'now', return_value=NOW):
+            request = self._add_fabrication(order).workshop_request_ids
+        self.assertEqual(request.state, 'requested')
+        self.assertEqual((request.quote_number, request.display_name), ('DIDI-89', 'DIDI-89'))
+        self.assertTrue(order.with_user(self.seller).action_request_workshop_quote(), 'ya no hay nada por enviar')
+        self.assertEqual(request.quote_status, 'waiting')
+        self.assertFalse(request.folio_id, 'el folio se asigna hasta que se vende')
+
+        lost = self._add_fabrication(self._order()).workshop_request_ids
+        self.assertEqual(lost.quote_number, 'DIDI-90')
+        self.env.invalidate_all()  # el consecutivo avanza por SQL (sin huecos)
+        self.assertEqual(self.company.workshop_quote_next_number, 91)
+        lost.sudo().state = 'lost'
+
+        # Otra empresa sin el interruptor: sin número de empresa, solo su SOL-…
+        other_order = self.env['sale.order'].with_user(self.other_seller).with_company(self.other).create({
+            'partner_id': self.partner.id, 'company_id': self.other.id})
+        other = self.env['workshop.quote.request'].sudo().create({
+            'sale_line_id': self.env['sale.order.line'].sudo().create({
+                'order_id': other_order.id, 'product_id': self.tmpl.product_variant_ids[0].id}).id,
+            'notes': NOTES, 'state': 'requested', 'requested_date': NOW})
+        self.assertFalse(other.quote_number)
+
+        # Taller cotiza: vigente 24 h, con relojito; después se ve «Vencida».
+        with patch.object(fields.Datetime, 'now', return_value=NOW):
+            self._as(request, self.pricer).write({'labor_cost': 5000})
+            self._as(request, self.pricer).action_send_price()
+            self.assertEqual(request.quote_status, 'valid')
+        self.assertEqual(request.quote_valid_until, NOW + timedelta(hours=24))
+        Request = self.env['workshop.quote.request']
+        with patch.object(fields.Datetime, 'now', return_value=NOW + timedelta(hours=23)):
+            request.invalidate_recordset(['quote_status'])
+            self.assertEqual(request.quote_status, 'valid')
+            self.assertIn(request, Request.search([('quote_status', '=', 'valid')]))
+        with patch.object(fields.Datetime, 'now', return_value=NOW + timedelta(hours=25)):
+            request.invalidate_recordset(['quote_status'])
+            self.assertEqual(request.quote_status, 'expired')
+            self.assertIn(request, Request.search([('quote_status', '=', 'expired')]))
+            self.assertNotIn(request, Request.search([('quote_status', '=', 'valid')]))
+        self.assertIn(lost, Request.search([('quote_status', '=', 'lost')]))
+        self.assertEqual(Request.search([('quote_number', '=', 'DIDI-89')]), request)
+        self.assertEqual(Request.name_search('DIDI-90')[0][0], lost.id)
+
+        # Tablero por empresa: entran las pedidas (también la que no se vendió), no las de captura.
+        action = self.env.ref('corpdiam_workshop_quote.workshop_quote_request_action_quotes')
+        board = Request.sudo().search(safe_eval(action.domain))
+        self.assertIn(request, board)
+        self.assertIn(lost, board)
+        self.assertNotIn(self._add_fabrication(self._order()).workshop_request_ids, board)
+
+    def test_pieces_board_waits_for_the_envelope(self):
+        """«Piezas en Taller» no muestra la revisión de material: Taller la ve cuando llega el sobre."""
+        Request = self.env['workshop.quote.request'].with_context(workshop_pieces_board=True)
+        self.assertEqual(Request._read_group_states(None, None), ['won', 'accepted'])
+        self.assertIn('material', self.env['workshop.quote.request']._read_group_states(None, None))
+        action = self.env.ref('corpdiam_workshop_quote.workshop_quote_request_action_pieces')
+        self.assertNotIn('material', action.domain)
+
+    def test_requote_a_past_quote(self):
+        """Minuta con la Dra.: la clienta regresa meses después; se recotiza la misma pieza (aunque no se
+        haya vendido) y Taller parte de su cotización anterior."""
+        order = self._order()
+        old = self._add_fabrication(order, custom='Oro verde 18K').workshop_request_ids
+        order.with_user(self.seller).action_request_workshop_quote()
+        self._as(old, self.pricer).write({'labor_cost': 5000})
+        self._as(old, self.pricer).action_send_price()
+        old.sudo().state = 'lost'
+
+        # Desde «Mis piezas»: cotización nueva para la misma clienta.
+        wizard = self.env['workshop.requote.wizard'].with_user(self.seller).with_company(self.company).create(
+            {'base_request_id': old.id, 'changes': 'Ahora talla 6'})
+        wizard.action_requote()
+        new = self.env['workshop.quote.request'].search([('base_request_id', '=', old.id)])
+        self.assertEqual(len(new), 1)
+        self.assertEqual(new.state, 'requested', 'completa: se pide a Taller sin capturar otra vez')
+        self.assertNotEqual(new.sale_order_id, order)
+        self.assertEqual(new.sale_order_id.partner_id, self.partner)
+        self.assertEqual(new.sale_line_id.product_id, old.sale_line_id.product_id)
+        self.assertIn('Metal: Oro verde 18K', new.specs)
+        self.assertIn('Ahora talla 6', new.notes)
+        self.assertEqual(new.photo_count, 3)
+        self.assertEqual(new.sale_line_id.price_unit, 0)
+        self.assertIn(old.display_name, new.base_quote_label)
+
+        # Taller parte de la anterior (solo Taller).
+        with self.assertRaises(UserError):
+            new.with_user(self.seller).action_copy_base_price()
+        self._as(new, self.pricer).action_copy_base_price()
+        self.assertEqual(new.labor_cost, 5000)
+
+        # Desde una cotización abierta: la pieza se agrega a esa misma cotización.
+        other = self._order()
+        self.env['workshop.requote.wizard'].with_user(self.seller).create(
+            {'order_id': other.id, 'base_request_id': old.id}).action_requote()
+        self.assertEqual(other.order_line.workshop_request_ids.base_request_id, old)
+
+    def test_specs_in_workshop_order(self):
+        """Minuta con la Dra.: fabricación, tipo de pieza, talla, metal, piedras (corte, tamaño, serie),
+        medidas de la argolla, boquilla y uñas, lo demás y el grabado al final."""
+        from odoo.addons.corpdiam_workshop_quote.wizard.fabrication_wizard import order_specs
+        text = ('Fabricación de Anillo prueba\nAnillo tipo solitario\nTipo de Brazo: Alambre\nTIPO DE GRABADO: Script\n'
+                'Numero de Uñas: 6 Uñas\nNúmero de Serie: GIA: 1\nTIPO DE METAL: Oro Blanco 14K\n'
+                'Tamaño de diamante ct: CT: 1.20\nEstilo de grabado: Manual\nCortes Diamante: Oval\nTalla: 6\n'
+                'Tipo de Anillo: Solitario\nServicios: Pulido')
+        self.assertEqual(order_specs(text).splitlines(), [
+            'Fabricación de Anillo prueba', 'Anillo tipo solitario', 'Tipo de Anillo: Solitario', 'Talla: 6',
+            'TIPO DE METAL: Oro Blanco 14K', 'Cortes Diamante: Oval', 'Tamaño de diamante ct: CT: 1.20',
+            'Número de Serie: GIA: 1', 'Tipo de Brazo: Alambre', 'Numero de Uñas: 6 Uñas', 'Servicios: Pulido',
+            'TIPO DE GRABADO: Script', 'Estilo de grabado: Manual'])
+        # En la pieza real la descripción ya sale acomodada.
+        request = self._add_fabrication(self._order(), custom='Oro verde 18K').workshop_request_ids
+        self.assertIn('Metal: Oro verde 18K', request.specs.splitlines())
+        self.assertEqual(request.specs, order_specs(request.specs))
+
+    def test_option_help_and_laser_engraving(self):
+        """Minuta con la Dra.: ayuda en cada opción y grabado láser con texto, tipografía, archivo y referencia."""
+        engraving = self.env['product.attribute'].create({
+            'name': 'TIPO DE GRABADO', 'create_variant': 'no_variant', 'display_type': 'radio',
+            'value_ids': [Command.create({'name': 'N/A'}),
+                          Command.create({'name': 'Grabado Laser:', 'is_custom': True})]})
+        style = self.env['product.attribute'].create({
+            'name': 'Estilo de grabado', 'create_variant': 'no_variant', 'display_type': 'radio',
+            'value_ids': [Command.create({'name': 'N/A'}),
+                          Command.create({'name': 'Estilo de grabado', 'is_custom': True})]})
+        self.env['product.attribute.value'].search([('workshop_engraving', '=', True)]).workshop_engraving = False
+        self.env['product.attribute.value']._classify_workshop_engraving()
+        laser = engraving.value_ids.filtered(lambda v: v.is_custom)
+        self.assertTrue(laser.workshop_engraving)
+
+        # Ayuda: la propia o la que ya traía el nombre después de «:».
+        canal = self.env['product.attribute.value'].create({
+            'attribute_id': self.metal.id, 'name': 'Montado Canal: Piedras colocadas en un canal continuo, sin uñas.'})
+        self.assertEqual(canal._workshop_label_help(), ('Montado Canal', 'Piedras colocadas en un canal continuo, sin uñas.'))
+        white = self.metal.value_ids.filtered(lambda v: v.name == 'Oro Blanco 14K')
+        white.workshop_help = 'Oro con rodio, color plateado.'
+        self.assertEqual(white._workshop_label_help(), ('Oro Blanco 14K', 'Oro con rodio, color plateado.'))
+        self.assertEqual(laser._workshop_label_help(), ('Grabado Laser:', ''), 'un valor propio no se corta')
+
+        tmpl = self.env['product.template'].create({
+            'name': 'Fabricación de Argolla grabada prueba', 'type': 'service', 'sale_ok': True, 'workshop_kind': 'fabrication',
+            'attribute_line_ids': [Command.create({'attribute_id': a.id, 'value_ids': [Command.set(a.value_ids.ids)]})
+                                   for a in (self.metal, engraving, style)]})
+        order = self._order()
+        wizard = self.env['workshop.fabrication.wizard'].with_user(self.seller).with_company(self.company).create({
+            'order_id': order.id, 'kind': 'fabrication', 'product_tmpl_id': tmpl.id, 'notes': NOTES,
+            'photo_ids': [Command.set(self._photos().ids)]})
+        metal_line = wizard.line_ids.filtered(lambda l: l.attribute_line_id.attribute_id == self.metal)
+        options = json.loads(metal_line.options_json)
+        self.assertIn({'label': 'Oro Blanco 14K', 'help': 'Oro con rodio, color plateado.'},
+                      [{'label': o['label'], 'help': o['help']} for o in options['options']])
+        laser_line = wizard.line_ids.filtered(lambda l: l.attribute_line_id.attribute_id == engraving)
+        laser_line.value_id = laser_line.attribute_line_id.product_template_value_ids.filtered('is_custom')
+        self.assertTrue(wizard.engraving_needed)
+        self.assertTrue(json.loads(wizard.line_ids.filtered(
+            lambda l: l.attribute_line_id.attribute_id == style).options_json)['engraving_style'])
+        self.assertIn('faltan datos del grabado', wizard.capture_status)
+        with self.assertRaisesRegex(UserError, 'texto que se va a grabar'):
+            wizard.action_add()
+
+        # La vendedora agrega una tipografía que no estaba: queda en la lista (sin duplicarse).
+        Font = self.env['workshop.engraving.font'].with_user(self.seller)
+        font_id, _name = Font.name_create('Tangerine prueba')
+        self.assertEqual(Font.name_create('tangerine PRUEBA')[0], font_id)
+        pdf = self.env['ir.attachment'].with_user(self.seller).create({
+            'name': 'mensaje.pdf', 'raw': b'%PDF-1.4\n%prueba\n', 'res_model': 'workshop.fabrication.wizard'})
+        wizard.write({'engraving_text': 'Siempre juntos', 'engraving_font_id': font_id,
+                      'engraving_file_ids': [Command.set(pdf.ids)],
+                      'engraving_reference_ids': [Command.set(self._photos(1).ids)]})
+        wizard.action_add()
+        request = order.order_line.workshop_request_ids
+        self.assertEqual((request.engraving_text, request.engraving_font_id.name), ('Siempre juntos', 'Tangerine prueba'))
+        self.assertIn('Siempre juntos', request.specs, 'el texto va en la descripción de la pieza')
+        self.assertIn('Tangerine prueba', request.specs, 'la tipografía va como «Estilo de grabado»')
+        self.assertEqual(set((request.engraving_file_ids | request.engraving_reference_ids).mapped('res_model')),
+                         {'workshop.quote.request'})
+        self.assertFalse(request._get_capture_missing())
+
+        # Al venderse, el folio recibe el texto y los archivos.
+        order.with_user(self.seller).action_request_workshop_quote()
+        self._as(request, self.pricer).write({'labor_cost': 1000})
+        self._as(request, self.pricer).action_send_price()
+        order.order_line.with_user(self.seller).price_unit = 5000
+        order.with_user(self.seller).with_context(skip_price_validity=True).action_confirm()
+        note = request.folio_id.sudo().message_ids.filtered(lambda m: 'Siempre juntos' in (m.body or ''))
+        self.assertEqual(len(note.attachment_ids), 2)

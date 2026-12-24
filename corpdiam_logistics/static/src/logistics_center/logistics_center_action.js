@@ -17,6 +17,7 @@ export class LogisticsCenterAction extends Component {
         const defaultTab = this.props?.action?.context?.default_tab || "active";
         this.state = useState({
             loading: false,
+            sidebarCollapsed: false,
             submitting: false,
             standaloneDashboards: defaultTab === "dashboards",
             activeTab: defaultTab, // bills | active | laredo | pedimentos | incidents | dashboards
@@ -27,7 +28,28 @@ export class LogisticsCenterAction extends Component {
             billFilter: "no_tracking", // no_tracking | paid_no_tracking | all
             billSearch: "",
             assignBill: null,
-            assignForm: { carrier: "fedex", tracking_number: "", origin_type: "usa_laredo", entry_type: "normal", eta_laredo: "", eta_monterrey: "" },
+            destCostModal: null,
+            incomingPos: [],
+            incomingSearch: "",
+            qcPos: [],
+            qcSearch: "",
+            loadingQc: false,
+            qcModal: null,
+            partialPos: [],
+            partialSearch: "",
+            loadingPartials: false,
+            loadingIncoming: false,
+            receivePoModal: null,
+            pendingDeliveries: [],
+            deliverySearch: "",
+            deliveryPayFilter: "all",
+            deliveryStockFilter: "all",
+            deliverySalespersonFilter: "",
+            deliveryCompanyFilter: "",
+            deliveryBoxFilter: "",
+            loadingDeliveries: false,
+            assignForm: { carrier: "fedex", tracking_number: "", origin_type: "usa_laredo", entry_type: "normal", eta_hub: "laredo",
+            eta_laredo: "", eta_monterrey: "" },
             laredoDeliveries: [],
             laredoDate: new Date().toISOString().slice(0, 10),
             holds: [],
@@ -66,6 +88,10 @@ export class LogisticsCenterAction extends Component {
                 outbound_active: 0,
                 vault_out: 0,
                 no_tracking_bills: 0,
+                pending_qc_count: 0,
+                pending_receptions_count: 0,
+                pending_partials_count: 0,
+                pending_deliveries_count: 0,
                 delayed_count: 0,
                 active_holds: 0,
                 pending_handovers: 0,
@@ -195,6 +221,14 @@ export class LogisticsCenterAction extends Component {
                 await this.loadBills();
             } else if (this.state.activeTab === "laredo") {
                 await this.loadLaredo();
+            } else if (this.state.activeTab === "qc") {
+                await this.loadQcPos();
+            } else if (this.state.activeTab === "receptions") {
+                await this.loadIncomingPos();
+            } else if (this.state.activeTab === "partials") {
+                await this.loadPartialPos();
+            } else if (this.state.activeTab === "deliveries") {
+                await this.loadPendingDeliveries();
             } else if (this.state.activeTab === "holds") {
                 await this.loadHolds();
             } else if (this.state.activeTab === "outbound") {
@@ -227,6 +261,63 @@ export class LogisticsCenterAction extends Component {
         this._searchTimer = setTimeout(() => this.loadBills(), 240);
     }
 
+
+    async openDestCostModal(sh) {
+        if (!sh || this.state.submitting) return;
+        this.state.submitting = true;
+        try {
+            const res = await this.orm.call("corpdiam.gem.shipment", "action_logistics_get_dest_costs", [sh.id]);
+            this.state.destCostModal = res;
+        } catch (err) {
+            this.notification.add(err.data?.message || err.message, { type: "danger" });
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+    setDestCostHub(hub) {
+        const m = this.state.destCostModal;
+        if (!m) return;
+        m.eta_hub = hub;
+        if (hub === "laredo") {
+            if (!m.cost_pobox_usd) m.cost_pobox_usd = 10.0;
+            if (!m.cost_transport_usd && m.auto_laredo_transport_usd) m.cost_transport_usd = m.auto_laredo_transport_usd;
+        }
+    }
+
+    get destCostPreviewTotalMxn() {
+        const m = this.state.destCostModal;
+        if (!m) return 0;
+        const rate = parseFloat(m.exchange_rate || 20) || 20;
+        const ship = parseFloat(m.cost_shipping_usd || 0) || 0;
+        const wire = parseFloat(m.cost_wire_usd || 0) || 0;
+        if (m.eta_hub === "laredo") {
+            const pobox = parseFloat(m.cost_pobox_usd || 0) || 0;
+            const trans = parseFloat(m.cost_transport_usd || 0) || 0;
+            return Math.round((ship + wire + pobox + trans) * rate * 100) / 100;
+        }
+        const iva = parseFloat(m.cost_iva_mxn || 0) || 0;
+        const broker = parseFloat(m.cost_broker_mxn || 0) || 0;
+        const trMxn = parseFloat(m.cost_customs_transport_mxn || 0) || 0;
+        return Math.round(((ship + wire) * rate + iva + broker + trMxn) * 100) / 100;
+    }
+
+    async saveDestCosts() {
+        const m = this.state.destCostModal;
+        if (!m || this.state.submitting) return;
+        this.state.submitting = true;
+        try {
+            const res = await this.orm.call("corpdiam.gem.shipment", "action_logistics_save_dest_costs", [m.id, { ...m }]);
+            this.notification.add(res.message || _t("Costos destino guardados."), { type: "success" });
+            this.state.destCostModal = null;
+            await this.loadData();
+        } catch (err) {
+            this.notification.add(err.data?.message || err.message, { type: "danger", sticky: true });
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
     openAssignBillModal(bill, entryType = "normal") {
         this.state.assignBill = bill;
         Object.assign(this.state.assignForm, {
@@ -234,6 +325,7 @@ export class LogisticsCenterAction extends Component {
             tracking_number: "",
             origin_type: "usa_laredo",
             entry_type: entryType,
+            eta_hub: "laredo",
             eta_laredo: "",
             eta_monterrey: "",
         });
@@ -316,8 +408,282 @@ export class LogisticsCenterAction extends Component {
         }
     }
 
+
+    // ---- Integrated Tab: Recepciones en MTY ----
+    async loadQcPos() {
+        this.state.loadingQc = true;
+        try {
+            const res = await this.orm.call("purchase.order", "action_get_logistics_incoming_pos", [this.state.qcSearch || "", "qc"]);
+            this.state.qcPos = (res && res.orders) || [];
+        } finally {
+            this.state.loadingQc = false;
+        }
+    }
+
+    async loadPartialPos() {
+        this.state.loadingPartials = true;
+        try {
+            const res = await this.orm.call("purchase.order", "action_get_logistics_incoming_pos", [this.state.partialSearch || "", "partials"]);
+            this.state.partialPos = (res && res.orders) || [];
+        } finally {
+            this.state.loadingPartials = false;
+        }
+    }
+
+    async openQcModal(po) {
+        const res = await this.orm.call("purchase.order", "action_get_po_reception_lines", [po.id, "qc", po.picking_id || false]);
+        if (!res || !res.lines || !res.lines.length) {
+            this.notification.add(_t("No hay piezas pendientes de Control de Calidad en %s.", po.name), { type: "warning" });
+            return;
+        }
+        this.state.qcModal = {
+            po_id: res.po_id,
+            po_name: res.po_name,
+            picking_name: res.picking_name,
+            partner_name: po.partner_name,
+            lines: res.lines.map((l) => ({
+                ...l,
+                qc_state: "passed",
+                qc_note: "",
+            })),
+        };
+    }
+
+    closeQcModal() {
+        this.state.qcModal = null;
+    }
+
+    async submitQcModal() {
+        const m = this.state.qcModal;
+        if (!m || this.state.submitting) return;
+        const missingReason = m.lines.find((l) => l.qc_state === "failed" && !(l.qc_note || "").trim());
+        if (missingReason) {
+            this.notification.add(_t("Indica el motivo de rechazo para todas las piezas marcadas como 'No Pasa'."), { type: "warning" });
+            return;
+        }
+        this.state.submitting = true;
+        try {
+            const entries = m.lines.map((l) => ({
+                move_id: l.move_id,
+                qc_state: l.qc_state || "passed",
+                qc_note: (l.qc_note || "").trim(),
+            }));
+            const res = await this.orm.call("purchase.order", "action_submit_po_qc", [m.po_id, entries]);
+            const msg = res.failed_count > 0
+                ? _t("Calidad %s: %s aprobada(s) → Recepciones · %s rechazada(s) → Órdenes Parciales (Compras notificado).", m.po_name, res.passed_count, res.failed_count)
+                : _t("Calidad %s: %s pieza(s) aprobada(s) y enviadas a Recepciones.", m.po_name, res.passed_count);
+            this.notification.add(msg, { type: res.failed_count > 0 ? "warning" : "success" });
+            this.state.qcModal = null;
+            await this.loadData();
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+    async partialDecision(item, decision) {
+        if (this.state.submitting) return;
+        let reason = "";
+        if (decision === "return_vendor") {
+            reason = window.prompt(
+                "Motivo de devolución / cancelación de orden parcial:",
+                item.qc_note ? `Devolución — No pasó calidad (${item.qc_note})` : "Devolución — No pasó calidad"
+            );
+            if (reason === null) return;
+            if (!reason.trim()) {
+                this.notification.add(_t("Debes escribir el motivo de devolución/cancelación."), { type: "warning" });
+                return;
+            }
+        }
+        this.state.submitting = true;
+        try {
+            await this.orm.call("purchase.order", "action_qc_partial_decision", [item.move_id, decision, reason]);
+            const txt = decision === "keep_stock"
+                ? _t("Pieza aceptada para Stock / Taller. Ya puedes recibirla en Caja Valeria o Stock.")
+                : _t("Orden parcial cancelada para Devolución a Proveedor. Compras fue notificado.");
+            this.notification.add(txt, { type: "success" });
+            await this.loadData();
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+    async loadIncomingPos() {
+        this.state.loadingIncoming = true;
+        try {
+            const res = await this.orm.call("purchase.order", "action_get_logistics_incoming_pos", [this.state.incomingSearch || "", "receptions"]);
+            this.state.incomingPos = (res && res.orders) || [];
+        } finally {
+            this.state.loadingIncoming = false;
+        }
+    }
+
+    async openReceivePoModal(po, mode = "passed") {
+        const res = await this.orm.call("purchase.order", "action_get_po_reception_lines", [po.id, mode, po.picking_id || false]);
+        if (!res || !res.lines || !res.lines.length) {
+            this.notification.add(_t("La OC %s no tiene líneas pendientes por recibir.", po.name), { type: "warning" });
+            return;
+        }
+        const modalLocs = (res.locations && res.locations.length) ? res.locations : [];
+        const defLocId = res.default_location_id ? String(res.default_location_id) : (modalLocs.length ? String(modalLocs[0].id) : "");
+        this.state.receivePoModal = {
+            po_id: res.po_id,
+            po_name: res.po_name,
+            picking_name: res.picking_name,
+            partner_name: po.partner_name,
+            locations: modalLocs,
+            bulk_location_id: defLocId,
+            lines: res.lines.map((l) => ({
+                ...l,
+                location_id: l.location_id ? String(l.location_id) : defLocId,
+            })),
+        };
+    }
+
+    applyBulkLocationToReceiveModal(ev) {
+        const m = this.state.receivePoModal;
+        if (!m) return;
+        const val = ev.target.value;
+        m.bulk_location_id = val;
+        for (const l of m.lines) {
+            l.location_id = val;
+        }
+    }
+
+    closeReceivePoModal() {
+        this.state.receivePoModal = null;
+    }
+
+    async submitReceivePoBatch() {
+        const m = this.state.receivePoModal;
+        if (!m) return;
+        this.state.submitting = true;
+        try {
+            const locMap = Object.fromEntries((m.locations || []).map((loc) => [String(loc.id), loc.short_name || loc.name]));
+            const entries = m.lines.map((l) => ({
+                move_id: l.move_id,
+                cert_number: l.requires_cert ? (l.cert_number || "") : "",
+                location_id: l.location_id ? Number(l.location_id) : 0,
+                location_text: locMap[String(l.location_id)] || l.location_text || "Caja Fuerte",
+                shape: l.shape || "",
+                carat: Number(l.carat || 0),
+                color: l.color || "",
+                clarity: l.clarity || "",
+            }));
+            const res = await this.orm.call("purchase.order", "action_receive_po_batch", [m.po_id, entries]);
+            this.notification.add(
+                _t("OC %s recibida en oficina (%s piezas ingresadas a inventario).", m.po_name, (res.created_lots || []).length),
+                { type: "success" }
+            );
+            this.state.receivePoModal = null;
+            await this.loadData();
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+    // ---- Integrated Tab: Salidas / Entregas a Cliente ----
+    async loadPendingDeliveries() {
+        this.state.loadingDeliveries = true;
+        try {
+            const res = await this.orm.call("sale.order", "action_get_logistics_pending_deliveries", [""]);
+            this.state.pendingDeliveries = (res && res.deliveries) || [];
+        } finally {
+            this.state.loadingDeliveries = false;
+        }
+    }
+
+    get deliveryFilterOptions() {
+        const list = this.state.pendingDeliveries || [];
+        const salespeople = [...new Set(list.map((d) => d.salesperson_name).filter(Boolean))].sort();
+        const companies = [...new Set(list.map((d) => d.company_name).filter(Boolean))].sort();
+        const boxes = [...new Set(list.map((d) => d.box_name).filter(Boolean))].sort();
+        return { salespeople, companies, boxes };
+    }
+
+    get filteredDeliveries() {
+        const list = this.state.pendingDeliveries || [];
+        const q = (this.state.deliverySearch || "").trim().toLowerCase();
+        const pay = this.state.deliveryPayFilter || "all";
+        const stk = this.state.deliveryStockFilter || "all";
+        const sp = this.state.deliverySalespersonFilter || "";
+        const comp = this.state.deliveryCompanyFilter || "";
+        const box = this.state.deliveryBoxFilter || "";
+        return list.filter((d) => {
+            if (pay === "authorized" && !d.delivery_authorized) return false;
+            if (pay === "pending" && d.delivery_authorized) return false;
+            if (stk === "ready" && !d.stock_ready) return false;
+            if (stk === "waiting" && d.stock_ready) return false;
+            if (sp && d.salesperson_name !== sp) return false;
+            if (comp && d.company_name !== comp) return false;
+            if (box && d.box_name !== box) return false;
+            if (q) {
+                const hay = [
+                    d.name,
+                    d.picking_name,
+                    d.partner_name,
+                    d.salesperson_name,
+                    d.company_name,
+                    d.box_name,
+                    d.lines_summary,
+                    ...(d.lines || []).map((l) => [l.lot_name, l.cert_number, l.specs, l.box_name].filter(Boolean).join(" ")),
+                ].join(" ").toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+    }
+
+    get hasDeliveryFilters() {
+        return Boolean(
+            (this.state.deliverySearch || "").trim() ||
+            this.state.deliveryPayFilter !== "all" ||
+            this.state.deliveryStockFilter !== "all" ||
+            this.state.deliverySalespersonFilter ||
+            this.state.deliveryCompanyFilter ||
+            this.state.deliveryBoxFilter
+        );
+    }
+
+    clearDeliveryFilters() {
+        this.state.deliverySearch = "";
+        this.state.deliveryPayFilter = "all";
+        this.state.deliveryStockFilter = "all";
+        this.state.deliverySalespersonFilter = "";
+        this.state.deliveryCompanyFilter = "";
+        this.state.deliveryBoxFilter = "";
+    }
+
+    async confirmClientDelivery(dlv) {
+        if (!dlv.delivery_authorized) {
+            this.notification.add(
+                _t("La venta %s aún tiene saldo pendiente ($%s). Finanzas debe autorizar la entrega.", dlv.name, dlv.amount_due),
+                { type: "warning" }
+            );
+            return;
+        }
+        this.state.submitting = true;
+        try {
+            await this.orm.call("sale.order", "action_confirm_logistics_delivery", [dlv.picking_id]);
+            this.notification.add(_t("Entrega a cliente confirmada para %s.", dlv.name), { type: "success" });
+            await this.loadData();
+        } finally {
+            this.state.submitting = false;
+        }
+    }
+
+    openLaredoNotaPago(lar) {
+        if (!lar) return;
+        window.open(`/corpdiam/laredo/${lar.id}/nota_pago`, "_blank");
+    }
+
     async laredoTransition(rec, actionName) {
         await this.orm.call("corpdiam.laredo.delivery", "action_laredo_transition", [rec.id, actionName]);
+        if (actionName === "paid") {
+            this.notification.add(_t("Pago registrado en %s. Pasando a Recepciones...", rec.name), { type: "success" });
+            await this.loadLaredo();
+            this.setTab("receptions");
+            return;
+        }
         this.notification.add(_t("Entrega Laredo %s actualizada.", rec.name), { type: "success" });
         await this.loadLaredo();
     }
@@ -338,7 +704,7 @@ export class LogisticsCenterAction extends Component {
         this.action.doAction({ type: "ir.actions.act_window", res_model: "corpdiam.gem.hold", res_id: holdId, views: [[false, "form"]], target: "current" });
     }
 
-    // ---- Entregas Internas (Vale / Brenda / Seguridad) ----
+    // ---- Entregas Internas (Vale / Finanzas / Seguridad) ----
     async loadHandovers() {
         this.state.handovers = (await this.orm.call("corpdiam.internal.handover", "action_handovers_data", ["pending"])) || [];
     }
@@ -732,6 +1098,27 @@ export class LogisticsCenterAction extends Component {
         return "text-bg-success";
     }
 
+    toggleSidebar() {
+        this.state.sidebarCollapsed = !this.state.sidebarCollapsed;
+    }
+
+    get activeTabMeta() {
+        const map = {
+            bills: { title: "Facturas sin Tracking", sub: "Asigna paquetería, guía y punto ETA (Laredo / Apodaca)" },
+            active: { title: "Guías en Ruta", sub: "Tránsito internacional, aduana, costos destino y llegada a oficina" },
+            history: { title: "Histórico de Guías", sub: "Guías recibidas y cerradas" },
+            laredo: { title: "Cortes Laredo 1.5%", sub: "Cálculo Mié/Vie, aviso a Finanzas y Nota de Pago de referencia" },
+            qc: { title: "Control de Calidad", sub: "Revisión pieza por pieza (Sí Pasa / No Pasa) antes del ingreso a inventario" },
+            receptions: { title: "Recepciones en Oficina", sub: "Piezas aprobadas en Calidad listas para ingreso a cajas e inventario" },
+            partials: { title: "Órdenes Parciales", sub: "Faltantes (backorders) y piezas rechazadas en Control de Calidad" },
+            deliveries: { title: "Entregas a Cliente", sub: "Pedidos listos para entrega con semáforo de autorización de Finanzas" },
+            pedimentos: { title: "Pedimentos SAT", sub: "Control de pedimentos aduanales e impuestos de importación" },
+            incidents: { title: "Incidencias", sub: "Seguimiento y resolución de novedades en ruta o recepción" },
+            dashboards: { title: "Dashboards KPIs", sub: "Indicadores en tiempo real de tráfico, Laredo 1.5% e inventario" },
+        };
+        return map[this.state.activeTab] || map.active;
+    }
+
     setTab(tab) {
         this.state.activeTab = tab;
         if (tab === "active" && this.state.filters.stage === "history") {
@@ -764,8 +1151,14 @@ export class LogisticsCenterAction extends Component {
         if (this.state.submitting) return;
         this.state.submitting = true;
         try {
+            const wasLpe = ship.state === "lpe";
             await this.orm.call("corpdiam.gem.shipment", "action_logistics_advance_shipment", [ship.id]);
-            this.notification.add(_t("Guía %s avanzada a %s.", ship.name, ship.next_state_label), { type: "success" });
+            if (wasLpe) {
+                this.notification.add(_t("Guía %s recibida en oficina y enviada a Control de Calidad.", ship.name), { type: "success" });
+                this.state.activeTab = "qc";
+            } else {
+                this.notification.add(_t("Guía %s avanzada a %s.", ship.name, ship.next_state_label), { type: "success" });
+            }
             await this.loadData();
         } finally {
             this.state.submitting = false;

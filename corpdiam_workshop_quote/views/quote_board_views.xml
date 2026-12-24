@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tablero «Cotizaciones» (minuta con la Dra., 18-dic): una columna y un color por empresa, con
+         todas las cotizaciones que se han pedido a Taller, también las que no se vendieron. -->
+    <record id="workshop_quote_request_view_kanban_quotes" model="ir.ui.view">
+        <field name="name">workshop.quote.request.kanban.quotes</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cd_kanban" default_group_by="company_id" highlight_color="company_color"
+                    records_draggable="0" groups_draggable="0" group_create="0" quick_create="0" create="0"
+                    default_order="requested_date desc, id desc">
+                <field name="company_color"/>
+                <field name="quote_status"/>
+                <field name="is_express"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card" class="o_cd_quote_card">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="o_cd_quote_number">
+                                    <field name="quote_number" invisible="not quote_number"/>
+                                    <field name="name" invisible="quote_number"/>
+                                </div>
+                                <field name="product_tmpl_id" class="fw-semibold d-block text-truncate"/>
+                                <div class="text-muted small">
+                                    <field name="user_id" widget="many2one_avatar_user" class="me-1"/>
+                                    <field name="sale_order_name"/>
+                                    <span invisible="not folio_code"> · Folio <field name="folio_code" class="fw-bold"/></span>
+                                </div>
+                            </div>
+                            <field name="cover_image" widget="image" class="o_cd_quote_thumb"
+                                   options="{'size': [56, 56]}" invisible="not cover_image"/>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <span>
+                                <span t-if="record.is_express.raw_value" class="badge text-bg-danger me-1">EXPRÉS</span>
+                                <field name="quote_status" widget="badge"
+                                       decoration-warning="quote_status == 'waiting'"
+                                       decoration-success="quote_status in ('valid', 'sold')"
+                                       decoration-danger="quote_status == 'expired'"
+                                       decoration-muted="quote_status == 'lost'"/>
+                            </span>
+                            <field name="workshop_price" widget="monetary" class="fw-bold"
+                                   invisible="not workshop_price"/>
+                        </div>
+                        <div class="mt-1" invisible="quote_status not in ('valid', 'expired')">
+                            <field name="quote_valid_until" widget="cd_quote_countdown"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_view_list_quotes" model="ir.ui.view">
+        <field name="name">workshop.quote.request.list.quotes</field>
+        <field name="model">workshop.quote.request</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <list string="Cotizaciones de Taller" create="0" default_order="requested_date desc, id desc"
+                  decoration-muted="quote_status == 'lost'" decoration-danger="quote_status == 'expired'">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="quote_number" class="fw-bold"/>
+                <field name="company_id"/>
+                <field name="requested_date" string="Pedida el"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="product_tmpl_id"/>
+                <field name="sale_order_name" optional="show"/>
+                <field name="folio_code" optional="show"/>
+                <field name="name" optional="hide"/>
+                <field name="workshop_price"/>
+                <field name="quote_valid_until" widget="cd_quote_countdown" string="Vigencia"
+                       invisible="quote_status not in ('valid', 'expired')"/>
+                <field name="quote_status" widget="badge"
+                       decoration-warning="quote_status == 'waiting'"
+                       decoration-success="quote_status in ('valid', 'sold')"
+                       decoration-danger="quote_status == 'expired'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="workshop_quote_request_action_quotes" model="ir.actions.act_window">
+        <field name="name">Cotizaciones</field>
+        <field name="res_model">workshop.quote.request</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('entry_type', '=', 'quote'), ('requested_date', '!=', False)]</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'kanban', 'view_id': ref('workshop_quote_request_view_kanban_quotes')}),
+            Command.create({'view_mode': 'list', 'view_id': ref('workshop_quote_request_view_list_quotes')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay cotizaciones</p>
+            <p>Cada pieza que una vendedora manda a cotizar aparece aquí, en la columna de su empresa, con su
+               número, su precio y cuánto le queda de vigencia. Las que no se vendieron también se quedan.</p>
+        </field>
+    </record>
+
+    <!-- «Piezas en Taller»: lo vendido que ya entró con su sobre (sin cotizaciones ni revisión de material). -->
+    <record id="workshop_quote_request_action_pieces" model="ir.actions.act_window">
+        <field name="name">Piezas en Taller</field>
+        <field name="res_model">workshop.quote.request</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('state', 'in', ('won', 'accepted', 'closed'))]</field>
+        <field name="context">{'search_default_in_workshop': 1, 'workshop_pieces_board': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hay piezas en Taller</p>
+            <p>Una pieza vendida aparece aquí cuando la encargada del material entrega su sobre.</p>
+        </field>
+    </record>
+</odoo>

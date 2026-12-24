@@ -1,4 +1,5 @@
 # Desarrollado por Carolina Ruiz (Corpdiam).
+from . import controllers
 from . import models
 from . import wizard
 

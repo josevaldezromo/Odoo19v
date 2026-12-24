@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="corpdiam_folio.FolioStageBoardView" t-inherit="web.KanbanView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-component='props.Renderer']" position="before">
+            <div t-if="boardCompanies.list.length" class="o_folio_company_bar btn-group mx-3 mt-2 mb-1" role="group"
+                 aria-label="Empresa">
+                <button type="button" class="btn"
+                        t-att-class="activeBoardCompany ? 'btn-secondary' : 'btn-primary'"
+                        t-on-click="() => this.onBoardCompany(false)">Todas</button>
+                <t t-foreach="boardCompanies.list" t-as="company" t-key="company.id">
+                    <button type="button" class="btn" t-att-title="company.name"
+                            t-att-class="activeBoardCompany === company.id ? 'btn-primary' : 'btn-secondary'"
+                            t-on-click="() => this.onBoardCompany(company)" t-esc="company.label"/>
+                </t>
+            </div>
+        </xpath>
+    </t>
+</templates>

@@ -47,6 +47,44 @@ class ResCompany(models.Model):
         help='Si una venta lleva varias fabricaciones (p. ej. argollas de matrimonio), la primera lleva el '
              'folio y las demás lo continúan: D00223, D00223.1, D00223.2. Van juntas y salen juntas.')
 
+    # Número de cotización por empresa (minuta con la Dra., 18-dic): «DIDIAMANT-89». No es el folio:
+    # el folio (T00017) se asigna solo si la cotización se vende; la que no se vende se queda con su número.
+    workshop_quote_number_enabled = fields.Boolean(
+        string='Número de cotización por empresa', default=False,
+        help='Cada pieza que se manda a cotizar con Taller recibe un número consecutivo de esta empresa '
+             '(por ejemplo DIDIAMANT-89). Apagado: solo lleva el número interno de solicitud (SOL-…).')
+    workshop_quote_prefix = fields.Char(
+        string='Prefijo del número', help='Por ejemplo «CORPDIAM» → CORPDIAM-89. Vacío: el nombre de la empresa.')
+    workshop_quote_sequence_id = fields.Many2one('ir.sequence', string='Consecutivo de cotizaciones',
+                                                 readonly=True, copy=False)
+    workshop_quote_next_number = fields.Integer(
+        string='Siguiente número', compute='_compute_workshop_quote_next_number',
+        inverse='_inverse_workshop_quote_next_number',
+        help='Para seguir la numeración que ya llevan (por ejemplo, del Excel).')
+
+    def _workshop_quote_sequence(self):
+        self.ensure_one()
+        if not self.workshop_quote_sequence_id:
+            self.sudo().workshop_quote_sequence_id = self.env['ir.sequence'].sudo().create({
+                'name': _('Cotizaciones a Taller · %s', self.name), 'code': 'workshop.quote.number',
+                'company_id': self.id, 'padding': 0, 'number_next': 1, 'implementation': 'no_gap'})
+        return self.sudo().workshop_quote_sequence_id
+
+    def _workshop_next_quote_number(self):
+        self.ensure_one()
+        prefix = (self.workshop_quote_prefix or self.name or '').strip().upper()
+        return '%s-%s' % (prefix, self._workshop_quote_sequence().next_by_id())
+
+    def _compute_workshop_quote_next_number(self):
+        for company in self:
+            company.workshop_quote_next_number = company.sudo().workshop_quote_sequence_id.number_next_actual or 1
+
+    def _inverse_workshop_quote_next_number(self):
+        for company in self:
+            if company.workshop_quote_next_number < 1:
+                raise ValidationError(_('El siguiente número de cotización empieza en 1.'))
+            company._workshop_quote_sequence().number_next_actual = company.workshop_quote_next_number
+
     @api.constrains('workshop_buffer_days', 'workshop_express_line_days', 'workshop_express_design_days')
     def _check_workshop_buffer_days(self):
         for company in self:

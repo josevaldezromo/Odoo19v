@@ -60,7 +60,7 @@
                 <field name="product_tmpl_id"/>
                 <field name="seller_step" widget="badge" decoration-success="seller_step == 'ready'"
                        decoration-info="seller_step in ('design', 'production', 'quality')"
-                       decoration-warning="seller_step in ('quote', 'preparing')"/>
+                       decoration-warning="seller_step in ('draft', 'quote', 'preparing')"/>
                 <field name="commitment_date" widget="remaining_days"/>
                 <field name="last_update" optional="show"/>
             </list>

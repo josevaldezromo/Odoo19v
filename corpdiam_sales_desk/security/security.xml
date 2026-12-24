@@ -85,9 +85,10 @@
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
     <record id="rule_goal_own" model="ir.rule">
-        <field name="name">Metas: las mías y las de mis vendedoras</field>
+        <field name="name">Metas: las mías, las de mis vendedoras y las de mi equipo</field>
         <field name="model_id" ref="model_sales_desk_goal"/>
-        <field name="domain_force">['|', ('user_id', '=', user.id), ('user_id', 'in', user.desk_seller_ids.ids)]</field>
+        <field name="domain_force">['|', '|', ('user_id', '=', user.id), ('user_id', 'in', user.desk_seller_ids.ids),
+                                    '&amp;', ('scope', '=', 'team'), ('team_id', 'in', user.crm_team_ids.ids)]</field>
         <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
     </record>
     <record id="rule_goal_all" model="ir.rule">
@@ -154,7 +155,7 @@
     <record id="rule_leader_goal" model="ir.rule">
         <field name="name">Metas: la líder pone las de su equipo</field>
         <field name="model_id" ref="model_sales_desk_goal"/>
-        <field name="domain_force">[('user_id', 'in', user.desk_team_user_ids.ids)]</field>
+        <field name="domain_force">['|', ('user_id', 'in', user.desk_team_user_ids.ids), ('team_id.user_id', '=', user.id)]</field>
         <field name="groups" eval="[(4, ref('group_desk_team_leader'))]"/>
     </record>
     <record id="rule_leader_team" model="ir.rule">

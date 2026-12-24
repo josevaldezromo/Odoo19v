@@ -16,6 +16,8 @@
               action="sales_desk_payment_action_confirm"
               groups="group_desk_payment_confirm,sales_team.group_sale_manager"/>
     <menuitem id="menu_desk_performance" name="Desempeño" sequence="7" parent="menu_desk_root"/>
+    <menuitem id="menu_desk_dashboard" name="Tablero" sequence="-1" parent="menu_desk_performance"
+              action="sales_desk_performance_action"/>
     <menuitem id="menu_desk_summary" name="Resumen" sequence="0" parent="menu_desk_performance"
               action="sales_desk_seller_summary_action"/>
     <menuitem id="menu_desk_team" name="Mi equipo" sequence="3" parent="menu_desk_performance"

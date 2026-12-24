@@ -5,6 +5,7 @@ from odoo import _, api, fields, models
 
 # Lo que ve la vendedora (y le puede decir a su cliente), sin detalles internos de Taller.
 SELLER_STEPS = [
+    ('draft', 'Por enviar a Taller'),
     ('quote', 'Cotizando con Taller'),
     ('preparing', 'Preparando tu pieza'),
     ('design', 'En diseño'),
@@ -45,7 +46,9 @@ class WorkshopQuoteRequest(models.Model):
         keys = [key for key, _label in SELLER_STEPS]
         for request in self:
             stage = request.sudo().folio_id.stage_id
-            if request.state in ('draft', 'requested', 'quoted'):
+            if request.state == 'draft':
+                step = 'draft'   # todavía no le llega a Taller (le falta algo o no se ha enviado)
+            elif request.state in ('requested', 'quoted'):
                 step = 'quote'
             elif request.state in ('material', 'won'):
                 step = 'preparing'

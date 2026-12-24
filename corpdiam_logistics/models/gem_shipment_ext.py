@@ -72,6 +72,12 @@ class CorpdiamGemShipmentLogistics(models.Model):
         string="Facturas de Proveedor",
         domain=[("move_type", "=", "in_invoice")],
     )
+    eta_hub = fields.Selection(
+        [("laredo", "ETA Laredo"), ("apodaca", "ETA Apodaca")],
+        string="Punto ETA",
+        default="laredo",
+        tracking=True,
+    )
     eta_laredo = fields.Date(string="ETA Laredo (PO Box)", tracking=True, index=True)
     initial_eta_monterrey = fields.Date(string="Primer ETA MTY (KPI)", copy=False)
     is_delayed = fields.Boolean(string="Retrasada (Post-19:00)", compute="_compute_is_delayed")
@@ -218,6 +224,8 @@ class CorpdiamGemShipmentLogistics(models.Model):
             "state_label": stage_labels.get(self.state, self.state),
             "next_state": next_st,
             "next_state_label": stage_labels.get(next_st, "") if next_st else "",
+            "eta_hub": self.eta_hub or "laredo",
+            "eta_hub_label": "Apodaca" if self.eta_hub == "apodaca" else "Laredo",
             "eta_laredo": self.eta_laredo.isoformat() if self.eta_laredo else "",
             "eta_monterrey": self.eta_monterrey.isoformat() if self.eta_monterrey else "",
             "is_delayed": bool(self.is_delayed),
@@ -341,6 +349,15 @@ class CorpdiamGemShipmentLogistics(models.Model):
             "pending_handovers": pending_handovers,
             "open_deliveries": open_deliveries,
             "no_tracking_bills": len(no_tracking_bills),
+            "pending_qc_count": self.env["purchase.order"].with_context(allowed_company_ids=company_ids).action_get_logistics_incoming_pos("", "qc").get("count", 0),
+            "pending_receptions_count": self.env["purchase.order"].with_context(allowed_company_ids=company_ids).action_get_logistics_incoming_pos("", "receptions").get("count", 0),
+            "pending_partials_count": self.env["purchase.order"].with_context(allowed_company_ids=company_ids).action_get_logistics_incoming_pos("", "partials").get("count", 0),
+            "pending_deliveries_count": self.env["stock.picking"].sudo().search_count([
+                ("company_id", "in", company_ids),
+                ("picking_type_code", "=", "outgoing"),
+                ("state", "not in", ("done", "cancel")),
+                ("sale_id", "!=", False),
+            ]),
         }
 
         return {
@@ -449,6 +466,10 @@ class CorpdiamGemShipmentLogistics(models.Model):
         origin_hub = "india" if origin_type == "india_formal" else "usa"
         po_ids = bill.invoice_line_ids.mapped("purchase_line_id.order_id").ids
 
+        eta_hub = payload.get("eta_hub") or "laredo"
+        bill_ship, bill_wire, goods_val = self._extract_bill_costs_from_records(bill, self.env["purchase.order"].sudo().browse(po_ids))
+        auto_pobox = 10.0 if eta_hub == "laredo" else 0.0
+        auto_trans = round(goods_val * 0.015, 2) if eta_hub == "laredo" else 0.0
         ship = self.create({
             "carrier": payload.get("carrier") or "fedex",
             "tracking_number": (payload.get("tracking_number") or "").strip() or False,
@@ -458,10 +479,14 @@ class CorpdiamGemShipmentLogistics(models.Model):
             "is_direct_client": entry_type == "direct_client",
             "is_external": entry_type == "carry_on" or not (payload.get("tracking_number") or "").strip(),
             "sent_without_payment": bill.payment_state not in ("paid", "in_payment"),
+            "eta_hub": eta_hub,
             "eta_laredo": eta_laredo,
             "eta_monterrey": eta_mty,
             "initial_eta_monterrey": eta_mty,
-            "cost_pobox_usd": 10.0 if origin_type == "usa_laredo" else 0.0,
+            "cost_shipping_usd": bill_ship,
+            "cost_wire_usd": bill_wire,
+            "cost_pobox_usd": auto_pobox,
+            "cost_transport_usd": auto_trans,
             "vendor_bill_ids": [(6, 0, [bill.id])],
             "purchase_order_ids": [(6, 0, po_ids)],
             "state": "in_transit",
@@ -625,6 +650,7 @@ class CorpdiamGemShipmentLogistics(models.Model):
             "tracking_number": (payload.get("tracking_number") or "").strip() or False,
             "origin_hub": payload.get("origin_hub") or ("india" if origin_type == "india_formal" else "usa"),
             "origin_type": origin_type,
+            "eta_hub": payload.get("eta_hub") or "laredo",
             "eta_laredo": eta_laredo,
             "eta_monterrey": eta_mty,
             "initial_eta_monterrey": eta_mty,
@@ -749,3 +775,156 @@ class CorpdiamGemShipmentLogistics(models.Model):
             raise UserError(_("Incidencia no encontrada."))
         inc.action_resolve(note=(resolution_note or "").strip())
         return {"id": inc.id, "state": inc.state}
+
+
+    @api.depends(
+        "cost_wire_usd", "cost_shipping_usd", "cost_transport_usd",
+        "cost_pobox_usd", "cost_logistics_usd", "cost_strategy_usd",
+        "cost_other_mxn", "cost_iva_mxn", "cost_broker_mxn", "cost_customs_transport_mxn",
+        "exchange_rate",
+    )
+    def _compute_indirect_totals(self):
+        super()._compute_indirect_totals()
+        for rec in self:
+            pobox = rec.cost_pobox_usd or 0.0
+            rate = rec.exchange_rate if rec.exchange_rate and rec.exchange_rate > 0 else 20.0
+            if pobox:
+                rec.total_indirect_usd = round((rec.total_indirect_usd or 0.0) + pobox, 2)
+            mxn_extra = (rec.cost_broker_mxn or 0.0) + (rec.cost_customs_transport_mxn or 0.0)
+            usd_base = rec.total_indirect_usd or 0.0
+            rec.total_indirect_mxn = round(
+                usd_base * rate + (rec.cost_other_mxn or 0.0) + (rec.cost_iva_mxn or 0.0) + mxn_extra,
+                2,
+            )
+
+    @api.model
+    def _extract_bill_costs_from_records(self, bills, pos=None):
+        """Extract Shipping, Wire Transfer, and Goods (pieces) subtotal from linked vendor bills / POs."""
+        all_bills = bills.sudo() if bills else self.env["account.move"].sudo()
+        if pos:
+            all_bills |= pos.sudo().mapped("invoice_ids")
+        all_bills = all_bills.filtered(lambda b: b.exists() and b.state != "cancel")
+
+        shipping = 0.0
+        wire = 0.0
+        goods = 0.0
+        for b in all_bills:
+            for ln in b.invoice_line_ids.filtered(lambda l: not l.display_type):
+                nm = (ln.name or "").lower()
+                sub = abs(float(ln.price_subtotal or 0.0))
+                if "shipping" in nm or "flete" in nm or "envío proveedor" in nm:
+                    shipping += sub
+                elif "wire" in nm or "transferencia" in nm:
+                    wire += sub
+                elif "aduana" in nm or "indirecto" in nm or "iva" in nm:
+                    continue
+                else:
+                    goods += sub
+        if goods <= 0 and pos:
+            for po in pos.sudo():
+                for pl in po.order_line.filtered(lambda l: not l.display_type):
+                    goods += abs(float(pl.price_subtotal or 0.0))
+        return round(shipping, 2), round(wire, 2), round(goods, 2)
+
+    @api.model
+    def action_logistics_get_dest_costs(self, shipment_id):
+        """Return Costos en Destino payload for a guide (auto-pulling Shipping/Wire from bills + Laredo auto PO Box $10 & 1.5%)."""
+        sh = self.sudo().browse(int(shipment_id or 0))
+        if not sh.exists():
+            raise UserError(_("Guía no encontrada."))
+        bill_ship, bill_wire, goods_val = self._extract_bill_costs_from_records(sh.vendor_bill_ids, sh.purchase_order_ids)
+        hub = sh.eta_hub or "laredo"
+        ship_val = sh.cost_shipping_usd if sh.cost_shipping_usd else bill_ship
+        wire_val = sh.cost_wire_usd if sh.cost_wire_usd else bill_wire
+        pobox_val = sh.cost_pobox_usd if (hub == "laredo" and sh.cost_pobox_usd) else (10.0 if hub == "laredo" else 0.0)
+        auto_trans = round(goods_val * 0.015, 2)
+        trans_val = sh.cost_transport_usd if (hub == "laredo" and sh.cost_transport_usd) else (auto_trans if hub == "laredo" else 0.0)
+        rate = 0.0
+        rate_source = "Manual"
+        # 1. Pull actual exchange rate from paid/posted USD vendor bill if present
+        all_bills = sh.vendor_bill_ids | sh.purchase_order_ids.mapped("invoice_ids")
+        usd_bills = all_bills.filtered(lambda b: b.move_type == "in_invoice" and b.state == "posted" and b.currency_id.name == "USD" and b.amount_total > 0)
+        paid_usd = usd_bills.filtered(lambda b: b.payment_state in ("paid", "in_payment", "partial")) or usd_bills
+        if paid_usd:
+            b0 = paid_usd[0]
+            calc_r = abs((b0.amount_total_signed or 0.0) / b0.amount_total)
+            if 10.0 < calc_r < 35.0:
+                rate = round(calc_r, 4)
+                rate_source = "Factura pagada" if b0.payment_state in ("paid", "in_payment") else "Factura USD"
+        # 2. Otherwise pull Odoo's daily USD -> MXN exchange rate
+        if not rate:
+            usd_cur = self.env["res.currency"].sudo().search([("name", "=", "USD")], limit=1)
+            mxn_cur = self.env["res.currency"].sudo().search([("name", "=", "MXN")], limit=1)
+            if usd_cur and mxn_cur:
+                try:
+                    daily_r = usd_cur._convert(1.0, mxn_cur, sh.company_id or self.env.company, fields.Date.context_today(self), round=False)
+                    if 10.0 < daily_r < 35.0:
+                        rate = round(daily_r, 4)
+                        rate_source = "Tipo de cambio del día"
+                except Exception:
+                    pass
+        if not rate:
+            rate = sh.exchange_rate if (sh.exchange_rate and sh.exchange_rate > 0) else 20.0
+        return {
+            "id": sh.id,
+            "name": sh.name,
+            "carrier_label": dict(self._fields["carrier"].selection).get(sh.carrier, sh.carrier or ""),
+            "tracking_number": sh.tracking_number or "",
+            "eta_hub": hub,
+            "goods_value_usd": goods_val,
+            "auto_laredo_transport_usd": auto_trans,
+            "bill_shipping_usd": bill_ship,
+            "bill_wire_usd": bill_wire,
+            "exchange_rate": rate,
+            "exchange_rate_source": rate_source,
+            "cost_shipping_usd": round(ship_val, 2),
+            "cost_wire_usd": round(wire_val, 2),
+            "cost_pobox_usd": round(pobox_val, 2),
+            "cost_transport_usd": round(trans_val, 2),
+            "cost_iva_mxn": round(sh.cost_iva_mxn or 0.0, 2),
+            "cost_broker_mxn": round(sh.cost_broker_mxn or 0.0, 2),
+            "cost_customs_transport_mxn": round(sh.cost_customs_transport_mxn or 0.0, 2),
+            "total_indirect_mxn": round(sh.total_indirect_mxn or 0.0, 2),
+        }
+
+    @api.model
+    def action_logistics_save_dest_costs(self, shipment_id, payload=None):
+        """Save Costos en Destino (Laredo auto/editable or Apodaca manual MXN) and recompute indirect totals."""
+        sh = self.sudo().browse(int(shipment_id or 0))
+        if not sh.exists():
+            raise UserError(_("Guía no encontrada."))
+        p = payload or {}
+        hub = p.get("eta_hub") or sh.eta_hub or "laredo"
+        rate = float(p.get("exchange_rate") or sh.exchange_rate or 20.0)
+        if rate <= 0:
+            rate = 20.0
+        vals = {
+            "eta_hub": hub,
+            "exchange_rate": rate,
+            "cost_shipping_usd": float(p.get("cost_shipping_usd") or 0.0),
+            "cost_wire_usd": float(p.get("cost_wire_usd") or 0.0),
+        }
+        if hub == "laredo":
+            vals.update({
+                "cost_pobox_usd": float(p.get("cost_pobox_usd") or 0.0),
+                "cost_transport_usd": float(p.get("cost_transport_usd") or 0.0),
+                "cost_iva_mxn": 0.0,
+                "cost_broker_mxn": 0.0,
+                "cost_customs_transport_mxn": 0.0,
+            })
+        else:
+            vals.update({
+                "cost_pobox_usd": 0.0,
+                "cost_transport_usd": 0.0,
+                "cost_iva_mxn": float(p.get("cost_iva_mxn") or 0.0),
+                "cost_broker_mxn": float(p.get("cost_broker_mxn") or 0.0),
+                "cost_customs_transport_mxn": float(p.get("cost_customs_transport_mxn") or 0.0),
+            })
+        sh.write(vals)
+        return {
+            "ok": True,
+            "name": sh.name,
+            "total_indirect_usd": sh.total_indirect_usd,
+            "total_indirect_mxn": sh.total_indirect_mxn,
+            "message": f"Costos destino guardados en {sh.name} ({'ETA Apodaca' if hub == 'apodaca' else 'ETA Laredo'}).",
+        }

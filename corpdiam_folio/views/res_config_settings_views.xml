@@ -29,6 +29,14 @@
                                  help="En el Catálogo de diseños salen solo las piezas que Taller agrega desde el folio («Agregar al catálogo de diseños»). Apagado: salen todos los folios.">
                             <field name="folio_catalog_curated"/>
                         </setting>
+                        <setting id="folio_board_buttons_enabled" company_dependent="1"
+                                 help="Arriba del tablero por etapa, un botón por empresa que filtra sus piezas (el de Taller incluye a sus clientes externos). Sale el botón de cada empresa que tenga nombre corto.">
+                            <field name="folio_board_buttons_enabled"/>
+                            <div class="mt-2">
+                                <label for="folio_board_label" string="Nombre corto de esta empresa" class="o_light_label me-2"/>
+                                <field name="folio_board_label" placeholder="Ej. DIDI CDMX" class="w-auto"/>
+                            </div>
+                        </setting>
                         <setting id="folio_marks_enabled" company_dependent="1"
                                  help="Semipreciosa (amarillo), pieza externa (azul), oro a entregar (verde) y grabado (naranja), como la columna A del Drive. Se encienden solas al leer la descripción.">
                             <field name="folio_marks_enabled"/>

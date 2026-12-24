@@ -72,6 +72,12 @@ class CorpdiamNotification(models.Model):
         if role == "finance":
             if hasattr(comp, "_get_finance_gate_users"):
                 users |= comp._get_finance_gate_users("approver")
+            for xid in ("account.group_account_invoice", "account.group_account_manager"):
+                grp = self.env.ref(xid, raise_if_not_found=False)
+                if grp:
+                    users |= grp.sudo().user_ids.filtered(
+                        lambda u: u.active and not u.share and comp.id in u.company_ids.ids
+                    )
         elif role == "purchases":
             if hasattr(comp, "_get_finance_gate_users"):
                 users |= comp._get_finance_gate_users("purchase")

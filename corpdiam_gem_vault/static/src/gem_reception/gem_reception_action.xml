@@ -650,16 +650,26 @@
                         <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="closeReceivePoModal"><i class="fa fa-times"/></button>
                     </div>
                     <div class="card-body p-3 overflow-auto">
-                        <div class="alert alert-info py-2 px-3 small mb-3">
-                            Captura el <strong>Certificado</strong> (si aplica) y <strong>Ubicación en Bóveda</strong>. Al confirmar se generan los folios consecutivos, se hereda ficha/media y se valida la entrada al inventario.
+                        <div class="alert alert-info py-2 px-3 small mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div>
+                                Los <strong>Certificados</strong> se jalan automáticamente cuando la categoría aplica. Elige la <strong>Ubicación Destino</strong> de la recepción.
+                            </div>
+                            <div class="d-flex align-items-center gap-2" t-if="state.receivePoModal.locations and state.receivePoModal.locations.length">
+                                <label class="fw-semibold text-nowrap mb-0">Aplicar a todas:</label>
+                                <select class="form-select form-select-sm" style="min-width:210px;" t-att-value="state.receivePoModal.bulk_location_id" t-on-change="applyBulkLocationToReceiveModal">
+                                    <t t-foreach="state.receivePoModal.locations" t-as="loc" t-key="loc.id">
+                                        <option t-att-value="loc.id" t-esc="loc.name"/>
+                                    </t>
+                                </select>
+                            </div>
                         </div>
                         <div class="table-responsive">
                             <table class="table table-sm align-middle small">
                                 <thead>
                                     <tr>
                                         <th>Pieza / Descripción</th>
-                                        <th style="width:150px;">Certificado</th>
-                                        <th style="width:160px;">Ubicación Bóveda</th>
+                                        <th style="width:165px;">Certificado</th>
+                                        <th style="width:230px;">Ubicación Destino</th>
                                         <th class="text-end">Cant.</th>
                                     </tr>
                                 </thead>
@@ -669,9 +679,27 @@
                                             <td>
                                                 <div class="fw-semibold" t-esc="rline.description"/>
                                                 <div class="text-muted" style="font-size:11px;" t-esc="rline.product_name"/>
+                                                <div t-if="rline.sale_order_name or rline.salesperson_name" class="mt-1 d-flex flex-wrap gap-1">
+                                                    <span t-if="rline.sale_order_name" class="badge text-bg-light border text-dark" style="font-size:10px;"><t t-esc="rline.sale_order_name"/></span>
+                                                    <span t-if="rline.salesperson_name" class="badge text-bg-primary-subtle text-primary border border-primary-subtle" style="font-size:10px;"><i class="fa fa-user me-1"/><t t-esc="rline.salesperson_name"/></span>
+                                                    <span t-if="rline.sale_company_name" class="badge text-bg-secondary" style="font-size:10px;"><t t-esc="rline.sale_company_name"/></span>
+                                                </div>
                                             </td>
-                                            <td><input type="text" class="form-control form-control-sm font-monospace" placeholder="Ej. 745829103" t-model="rline.cert_number"/></td>
-                                            <td><input type="text" class="form-control form-control-sm" t-model="rline.location_text"/></td>
+                                            <td>
+                                                <t t-if="rline.requires_cert">
+                                                    <input type="text" class="form-control form-control-sm font-monospace" placeholder="Sin cert. asignado" t-model="rline.cert_number"/>
+                                                </t>
+                                                <t t-else="">
+                                                    <span class="badge text-bg-light border text-muted fw-normal">No aplica</span>
+                                                </t>
+                                            </td>
+                                            <td>
+                                                <select class="form-select form-select-sm" t-model="rline.location_id">
+                                                    <t t-foreach="state.receivePoModal.locations" t-as="loc" t-key="loc.id">
+                                                        <option t-att-value="loc.id" t-esc="loc.name"/>
+                                                    </t>
+                                                </select>
+                                            </td>
                                             <td class="text-end fw-bold" t-esc="rline.qty"/>
                                         </tr>
                                     </t>

@@ -400,23 +400,53 @@ class SaleOrder(models.Model):
                     else:
                         po_stage = "draft"
                 po_stage_labels = {
-                    "draft": "OC en Borrador",
-                    "requested": "Solicitado a Prov.",
-                    "ordered": "Comprado",
-                    "supplier_ready": "Listo en Proveedor",
+                    "draft": "Requisición",
+                    "pending": "Requisición",
+                    "requested": "Requisición",
+                    "sourcing": "En Compra",
+                    "ordered": "En Compra",
+                    "production": "En Producción",
+                    "invoiced": "Preparando Envío",
+                    "supplier_ready": "Preparando Envío",
+                    "shipped": "En Tránsito",
                     "in_transit": "En Tránsito",
                     "customs": "En Aduana",
-                    "received": "Recibido en MTY",
+                    "lpe": "En Camino a Oficina",
+                    "received": "Recibido en Oficina",
                 }
                 po_eta = ""
-                if po_active and getattr(po_active, "gem_eta_monterrey", False):
-                    po_eta = str(po_active.gem_eta_monterrey)
+                if po_active:
+                    ship = getattr(po_active, "gem_shipment_id", False)
+                    if ship and ship.eta_monterrey:
+                        po_eta = str(ship.eta_monterrey)
+                    elif getattr(po_active, "gem_eta_monterrey", False):
+                        po_eta = str(po_active.gem_eta_monterrey)
+                    elif po_active.date_planned:
+                        po_eta = po_active.date_planned.strftime("%Y-%m-%d")
+                po_commit = ""
+                line_st = "normal"
+                line_st_lbl = ""
+                line_prod_eta = ""
+                if po_active:
+                    if getattr(po_active, "gem_commitment_date", False):
+                        po_commit = str(po_active.gem_commitment_date)
+                    match_pol = po_active.order_line.filtered(
+                        lambda pl: (lot and pl.gem_restock_source_lot_id.id == lot.id) or (o.name in (pl.name or ""))
+                    )[:1]
+                    if match_pol:
+                        line_st = getattr(match_pol, "gem_line_status", "normal") or "normal"
+                        if line_st != "normal":
+                            line_st_lbl = dict(match_pol._fields["gem_line_status"].selection).get(line_st, "")
+                        line_prod_eta = getattr(match_pol, "gem_line_prod_eta", "") or ""
                 lines_out.append({
                     "id": ln.id,
                     "po_name": po_active.name if po_active else "",
                     "po_stage": po_stage,
-                    "po_stage_label": po_stage_labels.get(po_stage, "En Stock / Local" if not po_active else "Comprado"),
-                    "po_eta": po_eta,
+                    "po_stage_label": line_st_lbl or po_stage_labels.get(po_stage, "En Stock / Local" if not po_active else "Comprado"),
+                    "po_eta": line_prod_eta or po_commit or po_eta,
+                    "po_commitment_date": po_commit,
+                    "line_status": line_st,
+                    "line_prod_eta": line_prod_eta,
                     "lot_id": lot.id,
                     "lot_name": lot.name,
                     "cert_number": lot.gem_cert_number or "",
@@ -444,6 +474,13 @@ class SaleOrder(models.Model):
                 "user_name": o.user_id.name or "",
                 "company_name": o.company_id.name or "",
                 "cart_name": o.gem_cart_request_id.name if o.gem_cart_request_id else "",
+                "pdv_final": round(sum(
+                    (ln.gem_pdv_final * ln.product_uom_qty) if ln.gem_pdv_final > 0
+                    else (ln.price_total if any(t.amount > 0 for t in ln.tax_ids) else (ln.price_unit * ln.product_uom_qty))
+                    for ln in o.order_line.filtered(lambda l: not l.display_type)
+                ), 2),
+                "amount_untaxed": round(o.amount_untaxed or 0.0, 2),
+                "has_posted_inv": bool(o.invoice_ids.filtered(lambda m: m.move_type == "out_invoice" and m.state == "posted")),
                 "amount_total": amount_total,
                 "amount_paid": amount_paid,
                 "amount_due": amount_due,
@@ -452,6 +489,7 @@ class SaleOrder(models.Model):
                 "pending_validation_amount": pending_val_amt,
                 "pending_validation_count": len(pending_reqs),
                 "pending_validator": validator_name,
+                "tracking": o._get_gem_tracking_payload(),
                 "delivery_status": deliv_status,
                 "delivery_label": deliv_label,
                 "invoice_draft_count": len(draft_invs),
@@ -553,16 +591,28 @@ class SaleOrder(models.Model):
                 apply_all_iva = False
 
             for ln in order.order_line.filtered(lambda l: not l.display_type):
-                if apply_all_iva is True:
-                    ln.write({"tax_ids": [(6, 0, [iva_tax.id])]})
-                elif apply_all_iva is False:
-                    ln.write({"tax_ids": [(5, 0, 0)]})
+                pdv = ln.gem_pdv_final
+                if not pdv:
+                    if any(t.amount == 16.0 and not t.price_include for t in ln.tax_ids):
+                        pdv = round((ln.price_unit or 0.0) * 1.16, 2)
+                    else:
+                        pdv = round(ln.price_unit or 0.0, 2)
+                use_iva = apply_all_iva
+                if use_iva is None:
+                    use_iva = bool(ln.gem_lot_id and company._lot_has_default_iva(ln.gem_lot_id.sudo()))
+                if use_iva:
+                    ln.write({
+                        "gem_pdv_final": pdv,
+                        "price_unit": pdv,
+                        "tax_ids": [(6, 0, [iva_tax.id])],
+                    })
                 else:
-                    # Respect origin rule: India/Inhouse keep IVA, USA without IVA
-                    if ln.gem_lot_id and company._lot_has_default_iva(ln.gem_lot_id.sudo()):
-                        ln.write({"tax_ids": [(6, 0, [iva_tax.id])]})
-                    elif ln.gem_lot_id:
-                        ln.write({"tax_ids": [(5, 0, 0)]})
+                    discounted_unit = round(pdv / 1.16, 2) if pdv > 0 else 0.0
+                    ln.write({
+                        "gem_pdv_final": pdv,
+                        "price_unit": discounted_unit,
+                        "tax_ids": [(5, 0, 0)],
+                    })
 
         # Reuse existing draft invoice, or an open posted invoice with residual balance (for 2nd/final payments), or create a new DRAFT invoice (0 accounting entries!)
         draft_inv = order.invoice_ids.filtered(lambda m: m.move_type == "out_invoice" and m.state == "draft")[:1]
@@ -702,17 +752,21 @@ class SaleOrder(models.Model):
         """Return confirmed Sale Orders with pending outgoing deliveries for Logística."""
         domain = [
             ("state", "in", ("sale", "done")),
-            ("company_id", "=", self.env.company.id),
+            ("company_id", "in", self.env.companies.ids or [self.env.company.id]),
         ]
         q = (search or "").strip()
         if q:
             domain.extend([
-                "|", "|",
+                "|", "|", "|", "|", "|",
                 ("name", "ilike", q),
                 ("partner_id.name", "ilike", q),
+                ("user_id.name", "ilike", q),
+                ("company_id.name", "ilike", q),
                 ("order_line.gem_lot_id.name", "ilike", q),
+                ("order_line.gem_lot_id.gem_cert_number", "ilike", q),
             ])
-        orders = self.sudo().search(domain, order="date_order desc, id desc", limit=80)
+        orders = self.sudo().search(domain, order="date_order desc, id desc", limit=120)
+        Quant = self.env["stock.quant"].sudo()
         rows = []
         for o in orders:
             out_picks = o.picking_ids.filtered(
@@ -738,25 +792,64 @@ class SaleOrder(models.Model):
             deliv_auth = bool(is_paid or getattr(o, "finance_delivery_authorized", False))
 
             lines_out = []
+            box_names = []
+            any_in_stock = False
             for ln in gem_lines:
                 lot = ln.gem_lot_id.sudo()
+                # Check real physical internal location (box) of this lot
+                q_rec = Quant.search([
+                    ("lot_id", "=", lot.id),
+                    ("location_id.usage", "=", "internal"),
+                    ("quantity", ">", 0),
+                ], limit=1)
+                box_name = q_rec.location_id.name if q_rec else ""
+                if q_rec:
+                    any_in_stock = True
+                    if box_name and box_name not in box_names:
+                        box_names.append(box_name)
+                specs = " · ".join(filter(None, [
+                    lot.gem_shape or lot.gem_subfamily or (ln.product_id.name if ln.product_id else ""),
+                    f"{lot.gem_carat:.2f}ct" if lot.gem_carat else "",
+                    lot.gem_color,
+                    lot.gem_clarity,
+                ]))
                 lines_out.append({
                     "id": ln.id,
                     "lot_name": lot.name,
                     "cert_number": lot.gem_cert_number or "",
-                    "specs": " · ".join(filter(None, [lot.gem_shape or lot.gem_subfamily, f"{lot.gem_carat:.2f}ct" if lot.gem_carat else "", lot.gem_color, lot.gem_clarity])),
-                    "location": getattr(lot, "gem_location", "") or "",
+                    "specs": specs,
+                    "location": box_name or (getattr(lot, "gem_location", "") or ""),
+                    "box_name": box_name,
+                    "in_stock": bool(q_rec),
                     "qty": ln.product_uom_qty,
                 })
+            stock_ready = bool(pk.state == "assigned" or any_in_stock)
+            primary_box = ", ".join(box_names) if box_names else ("En Oficina" if pk.state == "assigned" else "Sin recibir en oficina")
+            summary_parts = []
+            for item in lines_out[:3]:
+                lbl = item["lot_name"]
+                if item["specs"]:
+                    lbl += f" ({item['specs']})"
+                summary_parts.append(lbl)
+            if len(lines_out) > 3:
+                summary_parts.append(f"+{len(lines_out) - 3} más")
+            salesperson = o.user_id.name or ""
             rows.append({
                 "id": o.id,
                 "name": o.name,
                 "partner_name": o.partner_id.name or "",
-                "user_name": o.user_id.name or "",
-                "date_order": o.date_order.strftime("%d/%m/%Y %H:%M") if o.date_order else "",
+                "user_name": salesperson,
+                "salesperson_name": salesperson,
+                "company_name": o.company_id.name or "",
+                "date_order": o.date_order.strftime("%d/%m/%Y") if o.date_order else "",
                 "picking_id": pk.id,
                 "picking_name": pk.name,
                 "picking_state": pk.state,
+                "stock_ready": stock_ready,
+                "stock_label": "En Oficina" if stock_ready else "Esperando Stock",
+                "box_name": primary_box,
+                "piece_count": len(lines_out),
+                "lines_summary": " | ".join(summary_parts),
                 "amount_total": amount_total,
                 "amount_paid": amount_paid,
                 "amount_due": amount_due,
@@ -794,12 +887,320 @@ class SaleOrder(models.Model):
         if isinstance(res, dict) and res.get("res_model") == "stock.backorder.confirmation":
             wiz = self.env["stock.backorder.confirmation"].sudo().with_context(res.get("context", {})).create({})
             wiz.process_cancel_backorder()
+        if pk.sale_id:
+            so = pk.sale_id.sudo()
+            Notif = self.env["corpdiam.notification"] if "corpdiam.notification" in self.env else False
+            if Notif is not False and so.user_id:
+                Notif.notify_users(
+                    so.user_id,
+                    title=f"Pedido {so.name}: Entregado a Cliente",
+                    body=f"Cliente: {so.partner_id.name or '—'} · Entrega confirmada por Logística ({pk.name}).",
+                    category="sales",
+                    level="success",
+                    icon="fa-gift",
+                    res_model="sale.order",
+                    res_id=so.id,
+                    company=so.company_id,
+                )
+            if hasattr(so, "_desk_refresh_stage"):
+                try:
+                    so._desk_refresh_stage()
+                except Exception:
+                    pass
         return {"ok": True, "picking_name": pk.name, "sale_name": pk.sale_id.name if pk.sale_id else ""}
+
+
+
+    gem_tracking_banner_html = fields.Html(
+        string="Seguimiento en Vivo",
+        compute="_compute_gem_tracking_banner_html",
+        sanitize=False,
+    )
+
+    def _get_gem_tracking_payload(self):
+        """Return anonymized live tracking stepper data for both sale.order form and Mis Ventas modal."""
+        self.ensure_one()
+        PO = self.env["purchase.order"].sudo()
+        steps = [
+            ("requested", "Requisición"),
+            ("sourcing", "En Compra"),
+            ("production", "Producción"),
+            ("in_transit", "En Tránsito"),
+            ("customs", "Aduana"),
+            ("lpe", "En Camino a Oficina"),
+            ("received", "Recibido en Oficina"),
+            ("ready", "Listo p/ Entrega"),
+            ("delivered", "Entregado"),
+        ]
+        order_map = {k: idx for idx, (k, _) in enumerate(steps)}
+        stage_alias = {"pending": "requested", "draft": "requested", "ordered": "sourcing", "invoiced": "production", "shipped": "in_transit"}
+
+        if self.state == "cancel":
+            return None
+        pos = self.order_line.sudo().mapped("gem_purchase_order_id").filtered(lambda p: p.state != "cancel")
+        if not pos and "desk_purchase_order_id" in self._fields and self.desk_purchase_order_id:
+            pos = self.desk_purchase_order_id.sudo().filtered(lambda p: p.state != "cancel")
+        if not pos and self.name:
+            pos = PO.search([("origin", "ilike", self.name), ("state", "!=", "cancel")], limit=5)
+
+        out_picks = self.picking_ids.sudo().filtered(lambda p: p.picking_type_code == "outgoing" and p.state != "cancel")
+        all_delivered = bool(out_picks) and all(p.state == "done" for p in out_picks)
+        all_ready = bool(out_picks) and all(p.state in ("assigned", "done") for p in out_picks)
+
+        if not pos and not all_delivered and not all_ready:
+            return None
+
+        cur_key = "requested"
+        eta_info = ""
+        if all_delivered:
+            cur_key = "delivered"
+        elif pos:
+            best_idx = -1
+            for po in pos:
+                raw = po.gem_purchase_stage or "requested"
+                mapped = stage_alias.get(raw, raw)
+                idx = order_map.get(mapped, 0)
+                if idx > best_idx:
+                    best_idx = idx
+                    cur_key = mapped
+                ship = getattr(po, "gem_shipment_id", False)
+                if ship and ship.eta_monterrey and not eta_info:
+                    hub_lbl = "Apodaca" if getattr(ship, "eta_hub", "laredo") == "apodaca" else "Laredo"
+                    eta_info = f"ETA {hub_lbl}: {ship.eta_laredo or '—'} · ETA Oficina MTY: {ship.eta_monterrey}"
+            if cur_key == "received" and all_ready:
+                cur_key = "ready"
+        elif all_ready:
+            cur_key = "ready"
+
+        cur_idx = order_map.get(cur_key, 0)
+        return {
+            "current_key": cur_key,
+            "current_index": cur_idx,
+            "current_label": dict(steps).get(cur_key, cur_key),
+            "eta_info": eta_info,
+            "steps": [
+                {
+                    "key": k,
+                    "label": lbl,
+                    "status": "done" if idx < cur_idx else ("current" if idx == cur_idx else "pending"),
+                }
+                for idx, (k, lbl) in enumerate(steps)
+            ],
+        }
+
+    def _compute_gem_tracking_banner_html(self):
+        from markupsafe import escape
+        PO = self.env["purchase.order"].sudo()
+        steps = [
+            ("requested", "Requisición"),
+            ("sourcing", "En Compra"),
+            ("production", "Producción"),
+            ("in_transit", "En Tránsito"),
+            ("customs", "Aduana"),
+            ("lpe", "En Camino a Oficina"),
+            ("received", "Recibido en Oficina"),
+            ("ready", "Listo p/ Entrega"),
+            ("delivered", "Entregado"),
+        ]
+        order_map = {k: idx for idx, (k, _) in enumerate(steps)}
+        stage_alias = {"pending": "requested", "invoiced": "production", "shipped": "in_transit"}
+
+        for so in self:
+            if so.state == "cancel":
+                so.gem_tracking_banner_html = False
+                continue
+            pos = so.order_line.sudo().mapped("gem_purchase_order_id").filtered(lambda p: p.state != "cancel")
+            if not pos and "desk_purchase_order_id" in so._fields and so.desk_purchase_order_id:
+                pos = so.desk_purchase_order_id.sudo().filtered(lambda p: p.state != "cancel")
+            if not pos and so.name:
+                pos = PO.search([("origin", "ilike", so.name), ("state", "!=", "cancel")], limit=5)
+
+            out_picks = so.picking_ids.sudo().filtered(lambda p: p.picking_type_code == "outgoing" and p.state != "cancel")
+            all_delivered = bool(out_picks) and all(p.state == "done" for p in out_picks)
+            all_ready = bool(out_picks) and all(p.state in ("assigned", "done") for p in out_picks)
+
+            if not pos and not all_delivered and not all_ready:
+                so.gem_tracking_banner_html = False
+                continue
+
+            cur_key = "requested"
+            eta_info = ""
+            if all_delivered:
+                cur_key = "delivered"
+            elif pos:
+                best_idx = -1
+                for po in pos:
+                    raw = po.gem_purchase_stage or "requested"
+                    mapped = stage_alias.get(raw, raw)
+                    idx = order_map.get(mapped, 0)
+                    if idx > best_idx:
+                        best_idx = idx
+                        cur_key = mapped
+                    ship = getattr(po, "gem_shipment_id", False)
+                    if ship and ship.eta_monterrey and not eta_info:
+                        hub_lbl = "Apodaca" if getattr(ship, "eta_hub", "laredo") == "apodaca" else "Laredo"
+                        eta_info = f"ETA {hub_lbl}: {ship.eta_laredo or '—'} · ETA Oficina MTY: {ship.eta_monterrey}"
+                if cur_key == "received" and all_ready:
+                    cur_key = "ready"
+            elif all_ready:
+                cur_key = "ready"
+
+            cur_idx = order_map.get(cur_key, 0)
+            cur_label = dict(steps).get(cur_key, cur_key)
+            pills = []
+            for idx, (_k, lbl) in enumerate(steps):
+                if idx < cur_idx:
+                    cls = "background:#198754;color:#fff;border:1px solid #198754;"
+                    ico = "✓ "
+                elif idx == cur_idx:
+                    cls = "background:#714B67;color:#fff;border:1px solid #714B67;font-weight:700;box-shadow:0 0 0 2px rgba(113,75,103,.25);"
+                    ico = "● "
+                else:
+                    cls = "background:transparent;color:var(--o-main-text-color,#6c757d);border:1px solid rgba(128,128,128,.35);opacity:.7;"
+                    ico = ""
+                pills.append(
+                    f'<span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;margin:2px;{cls}">{ico}{escape(lbl)}</span>'
+                )
+            eta_html = f'<span style="font-size:12px;opacity:.85;margin-left:8px;">📅 {escape(eta_info)}</span>' if eta_info else ""
+            so.gem_tracking_banner_html = (
+                '<div style="padding:10px 14px;border-radius:10px;border:1px solid rgba(113,75,103,.3);'
+                'background:rgba(113,75,103,.06);margin-bottom:12px;">'
+                f'<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:6px;">'
+                f'<strong style="font-size:12px;text-transform:uppercase;letter-spacing:.05em;">📍 Seguimiento del Pedido · {escape(cur_label)}</strong>'
+                f'{eta_html}</div>'
+                f'<div style="display:flex;flex-wrap:wrap;align-items:center;">{"".join(pills)}</div>'
+                '</div>'
+            )
+
+
+
+    # ==================== TICKET 01678: UTILIDAD REAL Y TRAZABILIDAD DE PAGOS ====================
+    gem_real_cost_mxn = fields.Monetary(
+        string="Costo Real (c/ Landed Costs)",
+        currency_field="currency_id",
+        compute="_compute_gem_profit_and_payments",
+        store=True,
+    )
+    gem_net_profit_mxn = fields.Monetary(
+        string="Utilidad Real (sin IVA)",
+        currency_field="currency_id",
+        compute="_compute_gem_profit_and_payments",
+        store=True,
+    )
+    gem_net_margin_pct = fields.Float(
+        string="Margen Real (%)",
+        digits=(6, 2),
+        compute="_compute_gem_profit_and_payments",
+        store=True,
+    )
+    gem_paid_amount_mxn = fields.Monetary(
+        string="Total Cobrado",
+        currency_field="currency_id",
+        compute="_compute_gem_profit_and_payments",
+        store=True,
+    )
+    gem_payment_trace_html = fields.Html(
+        string="Trazabilidad de Pagos y Utilidad",
+        compute="_compute_gem_payment_trace_html",
+        sanitize=False,
+    )
+
+    @api.depends(
+        "amount_untaxed",
+        "amount_total",
+        "order_line.product_uom_qty",
+        "order_line.gem_lot_id.standard_price",
+        "order_line.product_id.standard_price",
+        "invoice_ids.state",
+        "invoice_ids.amount_total",
+        "invoice_ids.amount_residual",
+    )
+    def _compute_gem_profit_and_payments(self):
+        for order in self:
+            cost = 0.0
+            for ln in order.order_line.filtered(lambda l: not l.display_type and l.product_id):
+                qty = ln.product_uom_qty or 0.0
+                if ln.gem_lot_id and (ln.gem_lot_id.sudo().standard_price or 0.0) > 0:
+                    unit_cost = ln.gem_lot_id.sudo().standard_price
+                else:
+                    unit_cost = ln.product_id.sudo().standard_price or 0.0
+                cost += unit_cost * qty
+            order.gem_real_cost_mxn = round(cost, 2)
+            base_sale = order.amount_untaxed or 0.0
+            profit = round(base_sale - cost, 2)
+            order.gem_net_profit_mxn = profit
+            order.gem_net_margin_pct = round((profit / base_sale * 100.0), 2) if base_sale > 0 else 0.0
+
+            posted_invs = order.invoice_ids.sudo().filtered(lambda m: m.state == "posted" and m.move_type == "out_invoice")
+            paid = sum(max(0.0, (m.amount_total or 0.0) - (m.amount_residual or 0.0)) for m in posted_invs)
+            order.gem_paid_amount_mxn = round(paid, 2)
+
+    def _compute_gem_payment_trace_html(self):
+        from markupsafe import escape
+        for order in self:
+            invs = order.invoice_ids.sudo().filtered(lambda m: m.state == "posted" and m.move_type == "out_invoice")
+            rows = []
+            seen_moves = set()
+            for inv in invs:
+                rec_lines = inv.line_ids.filtered(lambda l: l.account_id.account_type == "asset_receivable")
+                for rl in rec_lines:
+                    for part in (rl.matched_credit_ids | rl.matched_debit_ids):
+                        cp = part.credit_move_id if part.debit_move_id == rl else part.debit_move_id
+                        mv = cp.move_id
+                        if not mv or mv.id in seen_moves or mv.id == inv.id:
+                            continue
+                        seen_moves.add(mv.id)
+                        rows.append((
+                            str(mv.date or ""),
+                            mv.journal_id.name or "-",
+                            mv.name or "-",
+                            part.amount or 0.0,
+                            inv.name or "-",
+                        ))
+            curr = order.currency_id.name or "MXN"
+            margin_color = "#15803d" if order.gem_net_profit_mxn >= 0 else "#b91c1c"
+            html = (
+                f'<div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;background:#f8fafc;">'
+                f'<div style="display:flex;flex-wrap:wrap;gap:18px;margin-bottom:10px;font-size:13px;">'
+                f'<div><span style="color:#64748b;">Venta Neta (sin IVA):</span> <strong>${order.amount_untaxed:,.2f} {escape(curr)}</strong></div>'
+                f'<div><span style="color:#64748b;">Costo Real (c/ Landed):</span> <strong>${order.gem_real_cost_mxn:,.2f} {escape(curr)}</strong></div>'
+                f'<div><span style="color:#64748b;">Utilidad Real:</span> <strong style="color:{margin_color};">${order.gem_net_profit_mxn:,.2f} {escape(curr)} ({order.gem_net_margin_pct:.1f}%)</strong></div>'
+                f'<div><span style="color:#64748b;">Cobrado:</span> <strong>${order.gem_paid_amount_mxn:,.2f} {escape(curr)}</strong></div>'
+                f'</div>'
+            )
+            if rows:
+                html += (
+                    '<table class="table table-sm table-bordered mb-0 bg-white" style="font-size:12px;">'
+                    '<thead><tr><th>Fecha</th><th>Diario / Cuenta</th><th>Movimiento</th><th>Factura</th><th class="text-end">Monto Aplicado</th></tr></thead><tbody>'
+                )
+                for dt, jrn, mv_name, amt, inv_name in sorted(rows):
+                    html += f'<tr><td>{escape(dt)}</td><td>{escape(jrn)}</td><td><code>{escape(mv_name)}</code></td><td>{escape(inv_name)}</td><td class="text-end fw-bold">${amt:,.2f} {escape(curr)}</td></tr>'
+                html += '</tbody></table>'
+            else:
+                html += '<div class="text-muted small">Sin pagos conciliados en facturas todavía.</div>'
+            html += '</div>'
+            order.gem_payment_trace_html = html
 
 
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
+    gem_sourcing_tag = fields.Selection(
+        [
+            ("production", "Producción"),
+            ("loan", "En Préstamo"),
+            ("urgent", "Urgente"),
+            ("show", "Show"),
+            ("waiting_vendor", "Esperando Prov."),
+        ],
+        string="Etiqueta Buzón Compras",
+        copy=False,
+    )
+    gem_pdv_final = fields.Float(
+        string="PDV Final (IVA Incl.)",
+        digits="Product Price",
+        copy=True,
+    )
     gem_lot_id = fields.Many2one(
         "stock.lot",
         string="Gema (Folio / Cert.)",

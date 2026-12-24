@@ -77,3 +77,71 @@
     color: #cf4646;
     font-weight: 700;
 }
+
+// Relojito de vigencia de la cotización de Taller (tablero «Cotizaciones»).
+.o_cd_countdown {
+    font-weight: 600;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    &.o_cd_countdown_valid { color: $success; }
+    &.o_cd_countdown_soon { color: $warning; }
+    &.o_cd_countdown_expired { color: $danger; }
+}
+.o_cd_quote_card {
+    .o_cd_quote_number {
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+    }
+    .o_cd_quote_thumb img {
+        width: 56px;
+        height: 56px;
+        object-fit: cover;
+        border-radius: 0.5rem;
+    }
+}
+
+// Ayuda de cada opción en «+ Fabricación» (qué es cintillo, canasta…).
+.o_fab_options {
+    .o_fab_attr_help { font-size: 0.85rem; color: $text-muted; margin: -0.2rem 0 0.4rem; }
+    .o_fab_card { position: relative; }
+    .o_fab_card_info { position: absolute; top: 4px; right: 5px; font-size: 0.75rem; color: $text-muted; }
+    .o_fab_value_help {
+        margin-top: 0.45rem; padding: 0.4rem 0.6rem; font-size: 0.85rem; border-radius: 0.5rem;
+        background: rgba($info, 0.1); border-left: 3px solid $info;
+    }
+}
+.o_fab_engraving {
+    border: 1px solid $border-color; border-radius: 0.75rem; padding: 0.75rem 1rem; margin-top: 0.75rem;
+    .o_fab_engraving_title { font-weight: 700; font-size: 1.05rem; margin-bottom: 0.25rem; }
+}
+
+// «+ Fabricación» más compacto (19-dic): tarjetas más chicas y cada diamante en su bloque, en columnas.
+.o_fab_options {
+    .o_fab_option_row { padding: 0.45rem 0; }
+    .o_fab_option_label { font-size: 0.98rem; margin-bottom: 0.3rem; }
+    .o_fab_cards { gap: 0.4rem; }
+    .o_fab_card { width: auto; min-width: 84px; min-height: 38px; padding: 0.3rem 0.75rem; }
+    .o_fab_card:has(.o_fab_card_img) { width: 104px; }
+    .o_fab_select, .o_fab_custom { max-width: 300px; }
+    .o_fab_stone_block {
+        margin: 0.6rem 0;
+        padding: 0.6rem 0.9rem 0.3rem;
+        border: 1px solid $border-color;
+        border-radius: 0.75rem;
+        background: rgba($o-brand-primary, 0.04);
+    }
+    .o_fab_stone_title {
+        font-weight: 700;
+        font-size: 0.8rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: $text-muted;
+    }
+    .o_fab_stone_grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 1.5rem;
+        .o_fab_option_row { border-bottom: none; }
+    }
+}

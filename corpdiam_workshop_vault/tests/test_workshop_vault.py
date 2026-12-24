@@ -43,8 +43,13 @@ class TestWorkshopVault(TransactionCase):
     def test_stone_label_from_the_lot(self):
         lot = self._lot(self.lab, 'F126569', gem_shape='Oval', gem_carat=0.93, gem_lab='IGI',
                         gem_cert_number='779662207', gem_color='G', gem_clarity='VS1')
-        self.assertEqual(lot._workshop_vault_label(short=True), '0.93 ct diamante lab oval')
-        self.assertEqual(lot._workshop_vault_label(), '0.93 ct diamante lab oval · IGI 779662207 · G VS1')
+        self.assertEqual(lot._workshop_vault_label(short=True), '0.93 ct | diamante lab oval')
+        self.assertEqual(lot._workshop_vault_label(), '0.93 ct | diamante lab oval | IGI 779662207 | G VS1')
+        # Con medidas (como en el certificado), van después de los quilates.
+        lot.write({'gem_length_mm': 7.9, 'gem_width_mm': 5.81, 'gem_depth_mm': 3.6})
+        self.assertEqual(lot._workshop_vault_label(short=True), '0.93 ct | 7.90 × 5.81 × 3.60 mm | diamante lab oval')
+        lot.write({'gem_shape': 'Round', 'gem_length_mm': 6.43, 'gem_width_mm': 6.41, 'gem_depth_mm': 3.97})
+        self.assertEqual(lot._workshop_vault_measurements(), '6.41 - 6.43 × 3.97 mm')
         melee = self._lot(self.melee, 'M1', gem_shape='Round', gem_subfamily='Melee Rubí',
                           gem_jewelry_stone_type='natural', gem_carat=1.02)
         self.assertEqual(melee._workshop_vault_label(short=True), 'meele rubí nat round')

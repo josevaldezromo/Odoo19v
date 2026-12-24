@@ -42,8 +42,8 @@ class StockLot(models.Model):
             self.sudo().browse(ids).with_context(tracking_disable=True).write({'stone_cut': cut})
 
     def _workshop_vault_label(self, short=False):
-        """La piedra como la anota Taller, con los datos del lote:
-        short → «0.93 ct diamante lab oval»; completo → además «· IGI 779662207 · G VS1».
+        """La piedra como la anota Taller, con los datos del lote, separada por «|» (22-dic, para el sobre):
+        short → «0.93 ct | 6.41 - 6.43 × 3.97 mm | diamante lab oval»; completo → además «| IGI 779662207 | G VS1».
         False si el lote no es del Catálogo o no tiene con qué armarlo."""
         self.ensure_one()
         lot = self.sudo()
@@ -57,22 +57,32 @@ class StockLot(models.Model):
         carat = ('%.2f ct' % lot.gem_carat) if lot.gem_carat else ''
         if kind == 'melee':
             stone = re.sub(r'(?i)^\s*m[eé]l[eé]+\s*', '', lot.gem_subfamily or '').strip().lower()
-            parts = ['meele', stone, origin, shape]          # la cantidad (ct) va aparte
+            carat, name = '', ['meele', stone, origin, shape]    # la cantidad (ct) va aparte
         elif kind in ORIGIN_BY_KIND:
-            parts = [carat, 'diamante', origin, shape]
+            name = ['diamante', origin, shape]
         else:
-            parts = [carat, (lot.gem_subfamily or 'gema').strip().lower(), origin, shape]
-        text = ' '.join(filter(None, parts))
-        if short:
-            return text
-        extra = []
-        if lot.gem_cert_number:
-            lab = lot.gem_lab if lot.gem_lab and lot.gem_lab != 'NONE' else ''
-            extra.append(' '.join(filter(None, [lab, lot.gem_cert_number])))
-        grade = ' '.join(filter(None, [lot.gem_color, lot.gem_clarity]))
-        if grade:
-            extra.append(grade)
-        return ' · '.join([text] + extra)
+            name = [(lot.gem_subfamily or 'gema').strip().lower(), origin, shape]
+        parts = [carat, lot._workshop_vault_measurements(), ' '.join(filter(None, name))]
+        if not short:
+            if lot.gem_cert_number:
+                lab = lot.gem_lab if lot.gem_lab and lot.gem_lab != 'NONE' else ''
+                parts.append(' '.join(filter(None, [lab, lot.gem_cert_number])))
+            parts.append(' '.join(filter(None, [lot.gem_color, lot.gem_clarity])))
+        return ' | '.join(filter(None, parts))
+
+    def _workshop_vault_measurements(self):
+        """Medidas como en el certificado: redondas «6.41 - 6.43 × 3.97 mm» (mínimo - máximo × profundidad), las
+        demás «largo × ancho × profundidad mm». Vacío si el lote no las tiene."""
+        self.ensure_one()
+        length, width, depth = self.gem_length_mm, self.gem_width_mm, self.gem_depth_mm
+        if not (length or width):
+            return ''
+        fmt = lambda n: '%.2f' % n
+        if (self.gem_shape or '').lower() == 'round' and length and width:
+            text = '%s - %s' % tuple(fmt(n) for n in sorted((length, width)))
+        else:
+            text = ' × '.join(fmt(n) for n in (length, width) if n)
+        return '%s × %s mm' % (text, fmt(depth)) if depth else '%s mm' % text
 
     # ------------------------------------------------------------------ Catálogo: piedras de Taller
     @api.model

@@ -132,6 +132,7 @@
         <field name="arch" type="xml">
             <xpath expr="//kanban" position="attributes">
                 <attribute name="default_group_by">stage_id</attribute>
+                <attribute name="js_class">folio_stage_board</attribute>
                 <attribute name="groups_draggable">0</attribute>
                 <attribute name="group_create">0</attribute>
                 <attribute name="group_edit">0</attribute>

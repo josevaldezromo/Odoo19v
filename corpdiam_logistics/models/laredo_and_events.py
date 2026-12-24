@@ -1,3 +1,4 @@
+from markupsafe import Markup
 from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
@@ -138,9 +139,9 @@ class CorpdiamLaredoDelivery(models.Model):
 
     total_piece_cost_usd = fields.Float(string="Valor Total Piezas (USD)", compute="_compute_totals", store=True)
     total_transport_usd = fields.Float(string="Total Transporte (USD)", compute="_compute_totals", store=True)
-    total_corp_usd = fields.Float(string="CORPDIAM (Brenda) USD", compute="_compute_totals", store=True)
-    total_didi_usd = fields.Float(string="DIDIAMANT (Erick) USD", compute="_compute_totals", store=True)
-    total_born_usd = fields.Float(string="BORNMIINE (Erick) USD", compute="_compute_totals", store=True)
+    total_corp_usd = fields.Float(string="CORPDIAM USD", compute="_compute_totals", store=True)
+    total_didi_usd = fields.Float(string="DIDIAMANT USD", compute="_compute_totals", store=True)
+    total_born_usd = fields.Float(string="BORNMINE USD", compute="_compute_totals", store=True)
     total_dc_usd = fields.Float(string="DIDI CDMX USD", compute="_compute_totals", store=True)
 
     state = fields.Selection([
@@ -150,6 +151,7 @@ class CorpdiamLaredoDelivery(models.Model):
     ], string="Estado", default="draft", required=True, tracking=True)
     cash_paid_by = fields.Char(string="Entregó Efectivo")
     cash_paid_date = fields.Datetime(string="Fecha Pago Efectivo", readonly=True)
+    internal_bill_id = fields.Many2one("account.move", string="Factura Interna", copy=False, readonly=True)
     cash_receipt_note = fields.Text(string="Comprobante / Notas de Efectivo")
 
     @api.model_create_multi
@@ -177,48 +179,85 @@ class CorpdiamLaredoDelivery(models.Model):
             rec.total_born_usd = round(sum(lines.filtered(lambda l: l.sister_company == "BORN").mapped("transport_usd")), 2)
             rec.total_dc_usd = round(sum(lines.filtered(lambda l: l.sister_company == "DC").mapped("transport_usd")), 2)
 
+    def _infer_sister_from_company_name(self, cname, text_hint=""):
+        s = f"{cname or ''} {text_hint or ''}".lower()
+        if "cdmx" in s:
+            return "DC"
+        if "bornm" in s:
+            return "BORN"
+        if "didiamant" in s or "didi" in s:
+            return "DIDI"
+        return "CORP"
+
     def action_populate_and_calculate(self):
-        """Pull all active USA Laredo shipments matching delivery_date and calculate 1.5% + minimum proration."""
+        """Pull all active ETA Laredo shipments matching delivery_date and calculate 1.5% + minimum proration split by company."""
         Shipment = self.env["corpdiam.gem.shipment"]
+        SaleLine = self.env["sale.order.line"].sudo()
         for rec in self:
-            if not rec.shipment_ids:
-                ships = Shipment.search([
-                    ("company_id", "=", rec.company_id.id),
-                    ("state", "in", ("draft", "in_transit", "customs", "lpe", "received")),
-                    ("eta_monterrey", "=", rec.delivery_date),
-                    ("origin_hub", "=", "usa"),
-                ])
-                if ships:
-                    rec.shipment_ids = [(6, 0, ships.ids)]
+            ships = Shipment.search([
+                ("company_id", "=", rec.company_id.id),
+                ("state", "in", ("draft", "in_transit", "customs", "lpe", "received")),
+                ("eta_monterrey", "=", rec.delivery_date),
+                ("eta_hub", "=", "laredo"),
+            ])
+            if ships:
+                rec.shipment_ids = [(6, 0, ships.ids)]
 
             rec.line_ids.unlink()
-            lots_data = []
+            # Each entry: (shipment, lot_or_False, sister_code, description, cost_usd)
+            items_data = []
             for sh in rec.shipment_ids:
-                for lot in sh.lot_ids:
-                    cost_usd = (lot.standard_price or 0.0) / (sh.exchange_rate or 20.0) if (lot.standard_price or 0.0) > 0 else 0.0
-                    lots_data.append((sh, lot, round(cost_usd, 2)))
+                if sh.lot_ids:
+                    for lot in sh.lot_ids:
+                        cost_usd = (lot.standard_price or 0.0) / (sh.exchange_rate or 20.0) if (lot.standard_price or 0.0) > 0 else 0.0
+                        items_data.append((sh, lot, _infer_sister_company_from_lot(lot), lot.name or "", round(cost_usd, 2)))
+                else:
+                    # Pre-reception guides: pull directly from linked PO lines (or vendor bills)
+                    pos = sh.purchase_order_ids.sudo()
+                    if not pos and sh.vendor_bill_ids:
+                        pos = sh.vendor_bill_ids.sudo().mapped("invoice_line_ids.purchase_line_id.order_id")
+                    added_from_po = False
+                    for po in pos:
+                        linked_sols = SaleLine.search([("gem_purchase_order_id", "=", po.id)])
+                        default_sister = self._infer_sister_from_company_name(
+                            linked_sols[:1].order_id.company_id.name if linked_sols else po.company_id.name
+                        )
+                        is_mxn = (po.currency_id.name == "MXN") if po.currency_id else False
+                        ex_rate = sh.exchange_rate if (sh.exchange_rate and sh.exchange_rate > 0) else 20.0
+                        for pl in po.order_line.filtered(lambda l: not l.display_type):
+                            sub = abs(float(pl.price_subtotal or 0.0))
+                            cost_usd = round(sub / ex_rate, 2) if is_mxn else round(sub, 2)
+                            lot = getattr(pl, "gem_restock_source_lot_id", False) or False
+                            sis = self._infer_sister_from_company_name("", pl.name) if any(k in (pl.name or "").lower() for k in ("didiamant", "bornm", "cdmx")) else default_sister
+                            items_data.append((sh, lot, sis, (pl.name or pl.product_id.display_name)[:100], cost_usd))
+                            added_from_po = True
+                    if not added_from_po and sh.vendor_bill_ids:
+                        _, _, goods_val = sh._extract_bill_costs_from_records(sh.vendor_bill_ids, False)
+                        if goods_val > 0:
+                            items_data.append((sh, False, "CORP", f"Factura {sh.name}", goods_val))
 
-            if not lots_data:
+            if not items_data:
                 return True
 
             rate = (rec.rate_pct or 1.5) / 100.0
-            total_val = sum(x[2] for x in lots_data)
+            total_val = sum(x[4] for x in items_data)
             raw_total_trans = total_val * rate
             wd = rec.delivery_date.weekday() if rec.delivery_date else 2
             day_min = rec.min_friday_usd if wd == 4 else rec.min_wednesday_usd
             use_min = raw_total_trans < day_min
 
             new_lines = []
-            for sh, lot, cost_usd in lots_data:
+            for sh, lot, sis, desc, cost_usd in items_data:
                 if use_min:
-                    share = (cost_usd / total_val) if total_val > 0 else (1.0 / len(lots_data))
+                    share = (cost_usd / total_val) if total_val > 0 else (1.0 / len(items_data))
                     t_usd = round(day_min * share, 2)
                 else:
                     t_usd = round(cost_usd * rate, 2)
                 new_lines.append((0, 0, {
                     "shipment_id": sh.id,
-                    "lot_id": lot.id,
-                    "sister_company": _infer_sister_company_from_lot(lot),
+                    "lot_id": lot.id if lot else False,
+                    "description": desc,
+                    "sister_company": sis,
                     "piece_cost_usd": cost_usd,
                     "transport_usd": t_usd,
                 }))
@@ -226,24 +265,49 @@ class CorpdiamLaredoDelivery(models.Model):
         return True
 
     def action_notify_cash_responsibles(self):
+        Notif = self.env["corpdiam.notification"] if "corpdiam.notification" in self.env else False
         for rec in self:
             rec.write({"state": "notified"})
+            min_txt = " (Mínimo aplicado)" if rec.applied_minimum else ""
             rec.message_post(
-                body=_(
-                    "💵 Aviso de Efectivo para Transporte Laredo (<b>%s</b>): "
-                    "CORPDIAM (Brenda): <b>$%.2f USD</b> · DIDIAMANT + BORNMIINE (Erick): <b>$%.2f USD</b> "
-                    "(DIDI: $%.2f / BORN: $%.2f / CDMX: $%.2f) · Total: <b>$%.2f USD</b>."
+                body=Markup(
+                    "💵 Aviso a Finanzas · Transporte Laredo 1.5%% (<b>%s</b>)%s: "
+                    "CORPDIAM: <b>$%.2f USD</b> · DIDIAMANT: <b>$%.2f USD</b> · BORNMINE: <b>$%.2f USD</b> · CDMX: <b>$%.2f USD</b> · "
+                    "Total Transporte: <b>$%.2f USD</b>."
                 )
                 % (
                     rec.delivery_date.isoformat(),
+                    min_txt,
                     rec.total_corp_usd,
-                    rec.total_didi_usd + rec.total_born_usd + rec.total_dc_usd,
                     rec.total_didi_usd,
                     rec.total_born_usd,
                     rec.total_dc_usd,
                     rec.total_transport_usd,
                 )
             )
+            if Notif is not False:
+                fin_users = Notif._get_role_users("finance", company=rec.company_id)
+                grp_sys = self.env.ref("base.group_system", raise_if_not_found=False)
+                if grp_sys:
+                    fin_users |= grp_sys.sudo().user_ids.filtered(lambda u: u.active and not u.share)
+                Notif.notify_users(
+                    fin_users,
+                    title=f"Transporte Laredo 1.5% · {rec.name} ({rec.delivery_date.isoformat()})",
+                    body=(
+                        f"Total Transporte: ${rec.total_transport_usd:,.2f} USD{min_txt} · "
+                        f"CORPDIAM: ${rec.total_corp_usd:,.2f} | DIDIAMANT: ${rec.total_didi_usd:,.2f} | "
+                        f"BORNMINE: ${rec.total_born_usd:,.2f} | CDMX: ${rec.total_dc_usd:,.2f} · "
+                        f"Haz clic para abrir la Nota de Pago."
+                    ),
+                    category="finance",
+                    level="warning",
+                    icon="fa-file-text-o",
+                    res_model="corpdiam.laredo.delivery",
+                    res_id=rec.id,
+                    action_tag=f"/corpdiam/laredo/{rec.id}/nota_pago",
+                    company=rec.company_id,
+                    include_actor=True,
+                )
 
     def action_mark_cash_paid(self, paid_by="", note=""):
         for rec in self:
@@ -275,6 +339,8 @@ class CorpdiamLaredoDelivery(models.Model):
             "erick_total_usd": round(self.total_didi_usd + self.total_born_usd + self.total_dc_usd, 2),
             "state": self.state,
             "state_label": st_labels.get(self.state, self.state),
+            "internal_bill_id": self.internal_bill_id.id if self.internal_bill_id else False,
+            "internal_bill_name": (self.internal_bill_id.name if self.internal_bill_id and self.internal_bill_id.name != "/" else (f"Borrador #{self.internal_bill_id.id}" if self.internal_bill_id else "")),
             "lines": [
                 {
                     "id": ln.id,
@@ -326,17 +392,107 @@ class CorpdiamLaredoDelivery(models.Model):
         return rec._serialize_laredo()
 
 
+    @api.model
+    def action_laredo_create_internal_invoice(self, delivery_id):
+        """Generate (or return existing) draft Internal Expense Invoice (account.move) for Laredo 1.5% transport split by company."""
+        rec = self.sudo().browse(int(delivery_id or 0))
+        if not rec.exists():
+            raise UserError(_("Entrega Laredo no encontrada."))
+        if rec.internal_bill_id and rec.internal_bill_id.state != "cancel":
+            return {
+                "ok": True,
+                "bill_id": rec.internal_bill_id.id,
+                "bill_name": rec.internal_bill_id.name if rec.internal_bill_id.name != "/" else f"Borrador #{rec.internal_bill_id.id}",
+                "already_existed": True,
+            }
+        if (rec.total_transport_usd or 0.0) <= 0:
+            rec.action_populate_and_calculate()
+        if (rec.total_transport_usd or 0.0) <= 0:
+            raise UserError(_("El total de transporte de %s es $0 USD. Verifica las guías ETA Laredo de esa fecha antes de generar la factura interna.") % rec.name)
+
+        comp = rec.company_id
+        Partner = self.env["res.partner"].sudo()
+        partner = Partner.search([("name", "=", "Transporte Laredo 1.5% (Interno)")], limit=1)
+        if not partner:
+            partner = Partner.create({
+                "name": "Transporte Laredo 1.5% (Interno)",
+                "supplier_rank": 1,
+                "is_company": True,
+                "company_id": False,
+            })
+
+        usd = self.env["res.currency"].sudo().search([("name", "=", "USD")], limit=1) or comp.currency_id
+        journal = self.env["account.journal"].sudo().search([
+            ("company_id", "=", comp.id),
+            ("type", "=", "purchase"),
+        ], limit=1)
+        exp_acc = self.env["account.account"].with_company(comp.id).sudo().search([
+            ("company_ids", "in", [comp.id]),
+            ("code", "=", "504.01.002"),
+        ], limit=1)
+        if not exp_acc:
+            exp_acc = self.env["account.account"].with_company(comp.id).sudo().search([
+                ("company_ids", "in", [comp.id]),
+                ("account_type", "in", ("expense_direct_cost", "expense")),
+            ], limit=1)
+
+        splits = [
+            ("CORPDIAM", rec.total_corp_usd),
+            ("DIDIAMANT", rec.total_didi_usd),
+            ("BORNMINE", rec.total_born_usd),
+            ("DIDIAMANT CDMX", rec.total_dc_usd),
+        ]
+        inv_lines = []
+        min_note = " (Mínimo aplicado)" if rec.applied_minimum else ""
+        for label, amt in splits:
+            if (amt or 0.0) > 0:
+                lvals = {
+                    "name": f"Transporte Laredo {rec.rate_pct or 1.5}% · {label} · {rec.name} ({rec.delivery_date}){min_note}",
+                    "quantity": 1.0,
+                    "price_unit": round(float(amt), 2),
+                    "tax_ids": [(5, 0, 0)],
+                }
+                if exp_acc:
+                    lvals["account_id"] = exp_acc.id
+                inv_lines.append((0, 0, lvals))
+
+        guides_str = ", ".join(rec.shipment_ids.mapped("name")) or "—"
+        bill_vals = {
+            "move_type": "in_invoice",
+            "partner_id": partner.id,
+            "company_id": comp.id,
+            "currency_id": usd.id,
+            "ref": f"INT-{rec.name}",
+            "invoice_origin": rec.name,
+            "invoice_date": rec.delivery_date or fields.Date.context_today(self),
+            "narration": f"Factura Interna de Gasto Transporte Laredo 1.5% · {rec.name} · Guías: {guides_str} · Piezas: {len(rec.line_ids)} · Base piezas: ${rec.total_piece_cost_usd:,.2f} USD.",
+            "invoice_line_ids": inv_lines,
+        }
+        if journal:
+            bill_vals["journal_id"] = journal.id
+        bill = self.env["account.move"].with_company(comp.id).sudo().create(bill_vals)
+        rec.write({"internal_bill_id": bill.id})
+        rec.message_post(body=Markup("🧾 Factura Interna de Gasto generada: <b>%s</b> (Ref: INT-%s · $%.2f USD).") % (bill.name if bill.name != "/" else f"Borrador #{bill.id}", rec.name, rec.total_transport_usd))
+        return {
+            "ok": True,
+            "bill_id": bill.id,
+            "bill_name": bill.name if bill.name != "/" else f"Borrador #{bill.id}",
+            "already_existed": False,
+        }
+
+
 class CorpdiamLaredoDeliveryLine(models.Model):
     _name = "corpdiam.laredo.delivery.line"
     _description = "Pieza en Entrega de Transporte Laredo"
 
     delivery_id = fields.Many2one("corpdiam.laredo.delivery", required=True, ondelete="cascade", index=True)
     shipment_id = fields.Many2one("corpdiam.gem.shipment", string="Guía")
-    lot_id = fields.Many2one("stock.lot", string="Pieza / Folio", required=True)
+    lot_id = fields.Many2one("stock.lot", string="Pieza / Folio", required=False)
+    description = fields.Char(string="Descripción / Pieza")
     sister_company = fields.Selection([
         ("CORP", "Corpdiam"),
         ("DIDI", "Didiamant"),
-        ("BORN", "Bornmiine"),
+        ("BORN", "Bornmine"),
         ("DC", "Didiamant CDMX"),
     ], string="Empresa", required=True, default="CORP")
     piece_cost_usd = fields.Float(string="Costo Pieza (USD)", digits=(12, 2))

@@ -1,6 +1,6 @@
 {
     'name': 'Corpdiam · Mis ventas',
-    'version': '19.0.2.3.3',
+    'version': '19.0.2.6.1',
     'category': 'Sales',
     'summary': 'Ventas estilo HubSpot: «Nueva venta» en 2 minutos, ficha de clienta, búsqueda por teléfono, pagos con comprobante que confirma Finanzas, rutas a stock, Compras o Taller y etapas que se mueven solas',
     'description': """
@@ -13,8 +13,10 @@ las apps Ventas y CRM (gerentes, Finanzas, Compras y Marketing las siguen viendo
 - Prospectos: los leads que Marketing le asigna, en tablero por estado, con budget y clasificación; desde cada uno,
   Vender o Cotizar (la venta queda ligada al prospecto).
 - Mis piezas de Taller (y en cada venta, su tarjeta con el avance y «pedir reentrada»).
-- Desempeño: metas por vendedora y mes (monto o número de ventas, % cumplido) que pone la gerente comercial, y
-  conversión de prospectos.
+- Desempeño: tablero con la venta total por vendedora (pastel en $ o en número), el cumplimiento de metas por
+  vendedora y por equipo, el % de cierre de prospectos, los prospectos por región (plaza) y las ventas por tipo de
+  producto; metas por mes de una vendedora o de un equipo (monto o número de ventas) que pone la gerente comercial
+  (la líder, las de su equipo), y conversión de prospectos.
 
 - Búsqueda por teléfono en cualquier buscador de contactos: con o sin +52, espacios o guiones.
 - Ficha de clienta: datos y marketing (canal, pieza de interés, referido por, Instagram), sus ventas con etapa y el
@@ -47,6 +49,7 @@ Se enciende por empresa en Ajustes > Ventas > Mis ventas.
         'views/quick_sale_views.xml',
         'views/partner_views.xml',
         'views/sale_views.xml',
+        'views/fabrication_interest_views.xml',
         'views/conversion_views.xml',
         'views/crm_lead_views.xml',
         'views/goal_views.xml',
@@ -60,6 +63,9 @@ Se enciende por empresa en Ajustes > Ventas > Mis ventas.
             'corpdiam_sales_desk/static/src/new_sale_systray.js',
             'corpdiam_sales_desk/static/src/new_sale_systray.xml',
             'corpdiam_sales_desk/static/src/desk_hub.scss',
+            'corpdiam_sales_desk/static/src/performance_dashboard.js',
+            'corpdiam_sales_desk/static/src/performance_dashboard.xml',
+            'corpdiam_sales_desk/static/src/performance_dashboard.scss',
         ],
     },
     'installable': True,

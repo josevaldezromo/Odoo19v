@@ -128,7 +128,8 @@
         <field name="arch" type="xml">
             <pivot string="Análisis de Piezas Vendidas">
                 <field name="gem_kind" type="row"/>
-                <field name="gem_shape" type="row"/>
+                <field name="gem_analytics_subgroup" type="row"/>
+                <field name="gem_analytics_product_label" type="row"/>
                 <field name="gem_sold_date" interval="month" type="col"/>
                 <field name="gem_carat" type="measure"/>
                 <field name="gem_sold_price_mxn" type="measure"/>

@@ -31,7 +31,9 @@
         <field name="inherit_id" ref="product.product_attribute_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='create_variant']" position="after">
+                <field name="workshop_help" placeholder="Por ejemplo: la pieza que sostiene la piedra principal."/>
                 <field name="workshop_required"/>
+                <field name="workshop_parent_id" options="{'no_create': True}" placeholder="Siempre se pregunta"/>
                 <field name="workshop_numeric"/>
                 <label for="workshop_num_step" string="Números permitidos" invisible="not workshop_numeric"/>
                 <div class="o_row" invisible="not workshop_numeric">
@@ -40,7 +42,31 @@
                     <span>· pasos de</span><field name="workshop_num_step" class="oe_inline"/>
                 </div>
             </xpath>
+            <xpath expr="//field[@name='value_ids']/list/field[@name='name']" position="after">
+                <field name="workshop_help" string="Qué significa (ayuda)" optional="show"/>
+                <field name="workshop_engraving" string="Pide datos del grabado" optional="hide"/>
+            </xpath>
         </field>
+    </record>
+
+    <!-- Tipografías del grabado láser: la lista que ve la vendedora (y las que ella agrega). -->
+    <record id="workshop_engraving_font_view_list" model="ir.ui.view">
+        <field name="name">workshop.engraving.font.list</field>
+        <field name="model">workshop.engraving.font</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="create_uid" string="Agregada por" optional="show" readonly="1"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="workshop_engraving_font_action" model="ir.actions.act_window">
+        <field name="name">Tipografías de grabado</field>
+        <field name="res_model">workshop.engraving.font</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
     </record>
 
     <!-- Para el administrador: las fabricaciones y servicios con sus opciones (atributos). -->

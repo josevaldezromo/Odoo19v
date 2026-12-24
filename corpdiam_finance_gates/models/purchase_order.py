@@ -140,7 +140,7 @@ class PurchaseOrder(models.Model):
         """Return linked sale orders that require Finance purchase authorization and don't have it yet."""
         self.ensure_one()
         company_su = self.company_id.sudo()
-        if not company_su.finance_gates_enabled:
+        if not company_su.finance_gates_enabled or not company_su.finance_block_unapproved_po:
             return self.env["sale.order"]
         linked = self._get_linked_sale_orders()
         if not linked:

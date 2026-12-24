@@ -19,6 +19,9 @@
                         icon="fa-exchange"
                         invisible="state == 'cancel' or has_accounting_entry"/>
             </xpath>
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <field name="gem_tracking_banner_html" widget="html" readonly="1" nolabel="1" invisible="not gem_tracking_banner_html"/>
+            </xpath>
             <xpath expr="//field[@name='partner_id']" position="after">
                 <field name="has_accounting_entry" invisible="1"/>
                 <field name="accounting_lock_state"
@@ -34,6 +37,73 @@
                        options="{'no_create': True}"/>
                 <field name="gem_cert_number" optional="hide"/>
             </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Utilidad y Pagos" name="corpdiam_profit_trace" groups="account.group_account_invoice,sales_team.group_sale_manager">
+                    <group>
+                        <group>
+                            <field name="gem_real_cost_mxn" readonly="1"/>
+                            <field name="gem_net_profit_mxn" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="gem_net_margin_pct" readonly="1" string="Margen Real (%)"/>
+                            <field name="gem_paid_amount_mxn" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="gem_payment_trace_html" widget="html" readonly="1" nolabel="1"/>
+                </page>
+            </xpath>
         </field>
     </record>
+
+    <record id="view_sale_order_profit_list" model="ir.ui.view">
+        <field name="name">sale.order.profit.list.corpdiam</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <list string="Utilidad Real por Venta" create="0">
+                <field name="name"/>
+                <field name="date_order"/>
+                <field name="company_id"/>
+                <field name="partner_id"/>
+                <field name="user_id" string="Vendedora"/>
+                <field name="amount_untaxed" string="Venta Neta (sin IVA)" sum="Total Venta Neta"/>
+                <field name="amount_total" string="Total (c/ IVA)" sum="Total c/ IVA"/>
+                <field name="gem_paid_amount_mxn" string="Cobrado" sum="Total Cobrado"/>
+                <field name="gem_real_cost_mxn" string="Costo Real" sum="Total Costo Real"/>
+                <field name="gem_net_profit_mxn" string="Utilidad Real" sum="Total Utilidad"/>
+                <field name="gem_net_margin_pct" string="Margen %"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sale_order_profit_pivot" model="ir.ui.view">
+        <field name="name">sale.order.profit.pivot.corpdiam</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Análisis de Utilidad por Venta">
+                <field name="company_id" type="row"/>
+                <field name="user_id" type="row"/>
+                <field name="date_order" interval="month" type="col"/>
+                <field name="amount_untaxed" type="measure"/>
+                <field name="gem_real_cost_mxn" type="measure"/>
+                <field name="gem_net_profit_mxn" type="measure"/>
+                <field name="gem_paid_amount_mxn" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_sale_profit_report" model="ir.actions.act_window">
+        <field name="name">Utilidad por Venta y Pagos</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,pivot,form</field>
+        <field name="domain">[('state', 'in', ('sale', 'done'))]</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_sale_order_profit_list')}), (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_sale_order_profit_pivot')})]"/>
+    </record>
+
+    <menuitem id="menu_corpdiam_sale_profit_report"
+              name="Utilidad por Venta"
+              parent="account.menu_finance_reports"
+              action="action_corpdiam_sale_profit_report"
+              sequence="45"
+              groups="account.group_account_invoice,sales_team.group_sale_manager"/>
 </odoo>

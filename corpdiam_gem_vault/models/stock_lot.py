@@ -202,6 +202,62 @@ class StockLot(models.Model):
         readonly=True,
     )
 
+    gem_analytics_subgroup = fields.Char(
+        string="Forma / Subfamilia",
+        compute="_compute_gem_analytics_labels",
+        store=True,
+        index=True,
+    )
+    gem_analytics_product_label = fields.Char(
+        string="Pieza / Producto",
+        compute="_compute_gem_analytics_labels",
+        store=True,
+        index=True,
+    )
+
+    @api.depends("name", "gem_kind", "gem_shape", "gem_subfamily", "gem_carat", "gem_color", "gem_clarity", "gem_metal", "gem_cert_number", "gem_lab")
+    def _compute_gem_analytics_labels(self):
+        for lot in self:
+            kind = lot.gem_kind or ""
+            sub = (lot.gem_shape or "").strip() if kind in ("diamond_lab", "diamond_nat", "gem", "melee") else (lot.gem_subfamily or "").strip()
+            if not sub:
+                sub = (lot.gem_subfamily or lot.gem_shape or "").strip()
+            if not sub:
+                sub = {
+                    "jewelry": "Joyería General",
+                    "melee": "Melee / Lote",
+                    "gem": "Gema",
+                    "diamond_lab": "Diamante Lab",
+                    "diamond_nat": "Diamante Natural",
+                }.get(kind, "Pieza Única")
+            lot.gem_analytics_subgroup = sub
+
+            parts = []
+            if lot.name:
+                parts.append(lot.name)
+            if kind == "jewelry":
+                desc = (getattr(lot, "gem_description", "") or lot.gem_subfamily or "").strip()
+                if desc:
+                    parts.append(desc[:55])
+                if lot.gem_metal:
+                    parts.append(str(lot.gem_metal))
+                if lot.gem_carat:
+                    parts.append(f"{lot.gem_carat:.2f}ct")
+            else:
+                if lot.gem_shape:
+                    parts.append(str(lot.gem_shape))
+                if lot.gem_carat:
+                    parts.append(f"{lot.gem_carat:.2f}ct")
+                if lot.gem_color:
+                    parts.append(str(lot.gem_color))
+                if lot.gem_clarity:
+                    parts.append(str(lot.gem_clarity))
+                if lot.gem_cert_number:
+                    lab = f"{lot.gem_lab.upper()} " if lot.gem_lab else ""
+                    parts.append(f"{lab}{lot.gem_cert_number}")
+            lot.gem_analytics_product_label = " · ".join(parts) if parts else (lot.name or "Pieza")
+
+
     # Logística de tráfico, ETA Monterrey y costos indirectos
     gem_shipment_ids = fields.Many2many(
         "corpdiam.gem.shipment",
@@ -215,7 +271,7 @@ class StockLot(models.Model):
             ("none", "En Oficina / Sin Tránsito"),
             ("in_transit", "En Tránsito"),
             ("customs", "En Aduana"),
-            ("lpe", "LPE (Listo p/ Entrega)"),
+            ("lpe", "En Camino a Oficina"),
             ("received", "Recibido en Oficina"),
         ],
         string="Etapa de Tránsito",
@@ -538,29 +594,49 @@ class StockLot(models.Model):
         return ""
 
     def get_vault_line_description(self):
+        """Return clean, concise, client-facing line description (ZERO internal SKUs or supplier folios)."""
+        import re
         self.ensure_one()
-        header = self.product_id.display_name
-        details = [f"Folio: {self.name}"]
+        kind_labels = {
+            "diamond_nat": "Diamante Natural",
+            "diamond_lab": "Diamante de Laboratorio",
+            "gem": "Gema",
+            "melee": "Melee",
+            "jewelry": "Joyería",
+        }
+        kind_lbl = kind_labels.get(self.gem_kind or "", "")
+        if not kind_lbl:
+            raw = (self.product_id.name or "").strip()
+            kind_lbl = re.sub(r"\s*\([^)]*\)", "", raw).strip() or "Pieza"
+
+        head_parts = [kind_lbl]
+        if self.gem_subfamily:
+            head_parts.append(self.gem_subfamily)
+        shape_ct = " ".join(filter(None, [
+            self.gem_shape or "",
+            f"{self.gem_carat:.2f} ct" if self.gem_carat else "",
+        ]))
+        if shape_ct:
+            head_parts.append(shape_ct)
+        if self.gem_color:
+            head_parts.append(self.gem_color)
+        if self.gem_clarity:
+            head_parts.append(self.gem_clarity)
+        line1 = " · ".join(head_parts)
+
+        sub_parts = []
         if self.gem_cert_number:
             lab_txt = f"{self.gem_lab} " if self.gem_lab and self.gem_lab != "NONE" else ""
-            details.append(f"Cert: {lab_txt}{self.gem_cert_number}")
-        if self.gem_subfamily:
-            details.append(self.gem_subfamily)
-        if self.gem_shape:
-            details.append(self.gem_shape)
-        if self.gem_carat:
-            details.append(f"{self.gem_carat:.2f} ct")
-        if self.gem_color:
-            details.append(f"Color {self.gem_color}")
-        if self.gem_clarity:
-            details.append(f"Claridad {self.gem_clarity}")
+            sub_parts.append(f"Cert. {lab_txt}{self.gem_cert_number}")
         if self.gem_measurements_text:
-            details.append(f"Medidas: {self.gem_measurements_text}")
+            sub_parts.append(self.gem_measurements_text)
         if self.gem_metal:
-            details.append(f"Metal: {self.gem_metal}")
+            sub_parts.append(self.gem_metal)
         if self.gem_ring_size:
-            details.append(f"Talla: {self.gem_ring_size}")
-        return f"{header}\n" + " · ".join(details)
+            sub_parts.append(f"Talla {self.gem_ring_size}")
+        if sub_parts:
+            return f"{line1}\n" + " · ".join(sub_parts)
+        return line1
 
     @api.model
     def search_gem_catalog_partners(self, query=""):

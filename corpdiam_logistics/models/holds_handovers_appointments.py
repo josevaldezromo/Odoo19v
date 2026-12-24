@@ -302,7 +302,7 @@ class CorpdiamInternalHandover(models.Model):
     destination = fields.Selection([
         ("vale_didi", "Vale — Didiamant"),
         ("vale_born", "Vale — Bornmiine"),
-        ("brenda_lpe", "Brenda — Caja Listo p/ Entrega (Corpdiam)"),
+        ("brenda_lpe", "Caja Listo para Entrega a Cliente (Corpdiam)"),
         ("seguridad_vault", "Seguridad — Resguardo Diamantes"),
         ("cert_archive", "Archivo de Certificados"),
     ], string="Destino Interno", required=True, default="vale_didi", tracking=True)

@@ -44,6 +44,10 @@ class ResUsers(models.Model):
         self.ensure_one()
         return {
             'enabled': bool(self.side_preview and self.env.company.side_preview_enabled),
+            # El navegador decide con la empresa en la que se está trabajando (selector de empresas), no con la
+            # predeterminada de la persona.
+            'user_on': bool(self.side_preview),
+            'company_ids': self.company_ids.filtered('side_preview_enabled').ids,
             'all': self.env['ir.config_parameter']._side_preview_all(),
             'action_ids': self.env['ir.config_parameter']._side_preview_action_ids(),
             'excluded_ids': self.env['ir.config_parameter']._side_preview_action_ids(PARAM_EXCLUDED),

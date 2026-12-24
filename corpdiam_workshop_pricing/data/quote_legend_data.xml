@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Leyendas de la cotización (minuta con la Dra., 18-dic). Taller agrega más en
+         Cotizaciones y precios > Leyendas de la cotización. -->
+    <record id="legend_setting" model="workshop.quote.legend">
+        <field name="name">Montado</field><field name="sequence">10</field>
+    </record>
+    <record id="legend_stone" model="workshop.quote.legend">
+        <field name="name">Piedra</field><field name="sequence">20</field>
+    </record>
+    <record id="legend_chain" model="workshop.quote.legend">
+        <field name="name">Cadena</field><field name="sequence">30</field>
+    </record>
+</odoo>

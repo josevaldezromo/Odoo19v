@@ -12,7 +12,7 @@
                         type="object"
                         class="btn-warning"
                         context="{'default_gate_type': 'purchase'}"
-                        invisible="not finance_gates_enabled or finance_partner_exempt or finance_purchase_authorized or finance_pending_purchase_req_id or state not in ('sale', 'done')"/>
+                        invisible="not finance_purchase_gate_enabled or finance_partner_exempt or finance_purchase_authorized or finance_pending_purchase_req_id or state not in ('sale', 'done')"/>
                 <button name="action_open_finance_exception_wizard"
                         string="Solicitar Excepción de Entrega"
                         type="object"
@@ -30,7 +30,7 @@
                         type="object"
                         class="btn-success"
                         groups="corpdiam_finance_gates.group_finance_gates_approver"
-                        invisible="not finance_gates_enabled or finance_purchase_authorized or state == 'cancel'"/>
+                        invisible="not finance_purchase_gate_enabled or finance_purchase_authorized or state == 'cancel'"/>
                 <button name="action_finance_quick_approve_delivery"
                         string="Autorizar Entrega (Finanzas)"
                         type="object"
@@ -46,6 +46,7 @@
             </xpath>
             <xpath expr="//sheet" position="inside">
                 <field name="finance_gates_enabled" invisible="1"/>
+                <field name="finance_purchase_gate_enabled" invisible="1"/>
                 <field name="finance_partner_exempt" invisible="1"/>
                 <field name="finance_has_pending_approval" invisible="1"/>
                 <field name="finance_pending_purchase_req_id" invisible="1"/>

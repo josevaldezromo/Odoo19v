@@ -71,6 +71,14 @@ class CorpdiamGemCartRequest(models.Model):
     )
     note = fields.Text(string="Notas de Vendedora")
     buyer_note = fields.Text(string="Comentarios de Compras / Proveedor")
+    is_big_sale = fields.Boolean(string="Venta Grande (≥ $100,000 MXN)", default=False)
+    request_source = fields.Selection(
+        [("catalog", "Catálogo Proveedor"), ("manual", "Cotización Manual")],
+        string="Origen de Solicitud",
+        default="catalog",
+    )
+    requested_extras = fields.Char(string="Extras Solicitados")
+    sub_supplier_name = fields.Char(string="Subproveedor (Solo referencia)")
     approved_by_id = fields.Many2one("res.users", string="Aprobado por (Compras)", readonly=True)
     supplier_requested_at = fields.Datetime(string="Solicitado a Proveedor el", readonly=True)
     supplier_requested_by_id = fields.Many2one("res.users", string="Solicitado a Prov. por", readonly=True)
@@ -199,10 +207,20 @@ class CorpdiamGemCartRequest(models.Model):
                 "has_counter_price": has_counter,
                 "price_delta": round((l.new_price_mxn - l.old_price_mxn), 2) if has_counter else 0.0,
                 "cost_usd": (l.cost_usd or 0.0) if include_cost else 0.0,
+                "supplier_status": getattr(l, "supplier_status", None) or ("available" if l.supplier_available else "rejected"),
+                "production_lead_time": getattr(l, "production_lead_time", "") or "",
+                "is_alternative": bool(getattr(l, "is_alternative", False)),
+                "alt_description": getattr(l, "alt_description", "") or "",
+                "alt_cert": getattr(l, "alt_cert", "") or "",
+                "parent_line_id": l.parent_line_id.id if getattr(l, "parent_line_id", False) else False,
                 "supplier_available": bool(l.supplier_available),
                 "supplier_reject_reason": l.supplier_reject_reason or "",
                 "approved_at": l.approved_at.strftime("%d/%m/%Y %H:%M") if l.approved_at else "",
                 "note": l.note or "",
+                "cert_lab": (getattr(l, "cert_lab", "") or (l.lot_id.gem_lab if l.lot_id else "") or "").upper(),
+                "line_supplier_id": l.line_supplier_id.id if getattr(l, "line_supplier_id", False) else False,
+                "line_supplier_name": l.line_supplier_id.name if getattr(l, "line_supplier_id", False) else "",
+                "sub_supplier_name": getattr(l, "sub_supplier_name", "") or "",
             })
         return {
             "id": self.id,
@@ -221,6 +239,10 @@ class CorpdiamGemCartRequest(models.Model):
             "supplier_name": self.supplier_id.name if self.supplier_id else "",
             "note": self.note or "",
             "buyer_note": self.buyer_note or "",
+            "is_big_sale": bool(getattr(self, "is_big_sale", False) or (self.total_old_mxn or 0.0) >= 100000.0 or (self.total_new_mxn or 0.0) >= 100000.0),
+            "request_source": getattr(self, "request_source", "catalog") or "catalog",
+            "requested_extras": getattr(self, "requested_extras", "") or "",
+            "sub_supplier_name": getattr(self, "sub_supplier_name", "") or "",
             "supplier_requested_at": self.supplier_requested_at.strftime("%d/%m/%Y %H:%M") if self.supplier_requested_at else "",
             "supplier_requested_by_name": self.supplier_requested_by_id.name if self.supplier_requested_by_id else "",
             "approved_by_name": self.approved_by_id.name if self.approved_by_id else "",
@@ -242,7 +264,7 @@ class CorpdiamGemCartRequest(models.Model):
         }
 
     @api.model
-    def create_cart_request(self, request_type, lot_entries, partner_id=False, company_id=False, note=""):
+    def create_cart_request(self, request_type, lot_entries, partner_id=False, company_id=False, note="", is_big_sale=False, request_source="catalog", requested_extras=""):
         """Create a Hold (HOLD-XXXX) or Quote (COT-XXXX) cart request from the Visual Gem Catalog."""
         if request_type not in ("hold", "quote"):
             raise UserError(_("Tipo de carrito inválido (usa 'hold' o 'quote')."))
@@ -279,6 +301,9 @@ class CorpdiamGemCartRequest(models.Model):
             "user_id": self.env.user.id,
             "partner_id": int(partner_id) if partner_id else False,
             "note": (note or "").strip(),
+            "is_big_sale": bool(is_big_sale),
+            "request_source": request_source if request_source in ("catalog", "manual") else "catalog",
+            "requested_extras": (requested_extras or "").strip(),
             "line_ids": line_cmds,
         }
         rec = self.create(vals)
@@ -293,16 +318,24 @@ class CorpdiamGemCartRequest(models.Model):
         )
         Notif = self.env["corpdiam.notification"]
         compras_users = Notif._get_role_users("purchases", company=rec.company_id)
+        corp_comp = self.env["res.company"].sudo().search([("name", "ilike", "CORPDIAM")], limit=1)
+        if corp_comp and corp_comp.id != rec.company_id.id:
+            compras_users |= Notif._get_role_users("purchases", company=corp_comp)
+        grp_sys = self.env.ref("base.group_system", raise_if_not_found=False)
+        if grp_sys:
+            compras_users |= grp_sys.sudo().user_ids.filtered(lambda u: u.active and not u.share)
         t_lbl = "Hold" if rec.request_type == "hold" else "Cotización"
+        art = "Nuevo" if rec.request_type == "hold" else "Nueva"
         Notif.notify_users(
             compras_users,
-            title=f"Nuevo {t_lbl}: {rec.name}",
-            body=f"{rec.user_id.name} solicitó {len(rec.line_ids)} pieza(s) para {rec.partner_id.name or 'Sin cliente'}.",
+            title=f"{art} {t_lbl}: {rec.name}",
+            body=f"{rec.user_id.name} ({rec.company_id.name}) solicitó {len(rec.line_ids)} pieza(s) para {rec.partner_id.name or 'Sin cliente'}.",
             category="holds",
             level="warning",
             icon="fa-bookmark",
-            action_tag="corpdiam_gem_vault.gem_purchase_action",
+            action_tag="corpdiam_gem_purchases.compras_app_action",
             company=rec.company_id,
+            include_actor=True,
         )
         return rec._serialize_for_ui(include_cost=False)
 
@@ -336,7 +369,10 @@ class CorpdiamGemCartRequest(models.Model):
         if request_type in ("hold", "quote"):
             domain.append(("request_type", "=", request_type))
         if state and state != "all":
-            domain.append(("state", "=", state))
+            if state in ("pending", "requested"):
+                domain.append(("state", "in", ("requested", "pending")))
+            else:
+                domain.append(("state", "=", state))
         recs = self.sudo().search(domain, order="id desc", limit=limit)
         return [r._serialize_for_ui(include_cost=True) for r in recs]
 
@@ -352,6 +388,8 @@ class CorpdiamGemCartRequest(models.Model):
         }
         if supplier_id:
             vals["supplier_id"] = int(supplier_id)
+        if sub_supplier_name is not None:
+            vals["sub_supplier_name"] = (sub_supplier_name or "").strip()
         if buyer_note:
             vals["buyer_note"] = buyer_note
         self.sudo().write(vals)
@@ -370,7 +408,7 @@ class CorpdiamGemCartRequest(models.Model):
         )
         return self._serialize_for_ui(include_cost=True)
 
-    def action_approve_by_supplier(self, line_updates=None, buyer_note="", supplier_id=False, expiry_hours=48):
+    def action_approve_by_supplier(self, line_updates=None, buyer_note="", supplier_id=False, expiry_hours=48, sub_supplier_name=""):
         """Approve a Hold or Quote cart from Compras, recording supplier prices (for counter-price) and availability."""
         self.ensure_one()
         if self.state in ("converted", "cancelled"):
@@ -380,16 +418,25 @@ class CorpdiamGemCartRequest(models.Model):
         approved_count = 0
         rejected_count = 0
         rejected_reasons = []
+        LineModel = self.env["corpdiam.gem.cart.request.line"].sudo()
         for line in self.line_ids:
             upd = updates_by_id.get(line.id)
             if upd:
-                avail = bool(upd.get("supplier_available", True))
+                st = upd.get("supplier_status") or ("available" if bool(upd.get("supplier_available", True)) else "rejected")
+                if st not in ("available", "production", "rejected"):
+                    st = "available"
+                avail = st in ("available", "production")
                 new_price = float(upd.get("new_price_mxn") or 0.0)
                 cost_usd = float(upd.get("cost_usd") or 0.0)
-                rej_reason = (upd.get("supplier_reject_reason") or "").strip() if not avail else ""
+                rej_reason = (upd.get("supplier_reject_reason") or "").strip() if st == "rejected" else ""
+                prod_time = (upd.get("production_lead_time") or "").strip() if st == "production" else ""
                 ln_vals = {
+                    "supplier_status": st,
                     "supplier_available": avail,
                     "supplier_reject_reason": rej_reason,
+                    "production_lead_time": prod_time,
+                    "line_supplier_id": int(upd.get("line_supplier_id") or 0) or False,
+                    "sub_supplier_name": (upd.get("sub_supplier_name") or "").strip(),
                     "new_price_mxn": (new_price if new_price > 0 else line.new_price_mxn) if avail else 0.0,
                     "cost_usd": cost_usd if avail else 0.0,
                     "note": (upd.get("note") or line.note or "").strip(),
@@ -399,6 +446,23 @@ class CorpdiamGemCartRequest(models.Model):
                 elif not avail:
                     ln_vals["approved_at"] = False
                 line.write(ln_vals)
+                for alt in (upd.get("alternatives") or []):
+                    alt_desc = (alt.get("alt_description") or "").strip()
+                    if not alt_desc:
+                        continue
+                    LineModel.create({
+                        "request_id": self.id,
+                        "lot_id": line.lot_id.id if line.lot_id else False,
+                        "parent_line_id": line.id,
+                        "is_alternative": True,
+                        "alt_description": alt_desc,
+                        "alt_cert": (alt.get("alt_cert") or "").strip(),
+                        "cost_usd": float(alt.get("cost_usd") or 0.0),
+                        "new_price_mxn": float(alt.get("new_price_mxn") or 0.0),
+                        "supplier_status": "available",
+                        "supplier_available": True,
+                        "approved_at": fields.Datetime.now(),
+                    })
                 if avail:
                     approved_count += 1
                     if self.request_type == "hold" and line.lot_id.gem_kind != "melee" and line.lot_id.gem_state in ("available", "hold"):
@@ -772,6 +836,305 @@ class CorpdiamGemCartRequest(models.Model):
         res["cart_count"] = len(converted)
         return res
 
+
+    @api.model
+    def create_manual_quote_request(self, payload):
+        """Create a structured multi-piece Manual Quote request with full Shape/GemType catalogs & conditional photo rules."""
+        payload = payload or {}
+        items = payload.get("items") or []
+        if not items and payload.get("specs"):
+            items = [payload]
+        if not items:
+            raise UserError(_("Agrega al menos una pieza a la cotización manual antes de enviar."))
+
+        note = (payload.get("note") or "").strip()
+        partner_id = int(payload.get("partner_id") or 0) or False
+        company_id = int(payload.get("company_id") or 0) or self.env.company.id
+        extras = (payload.get("requested_extras") or "").strip()
+
+        line_cmds = []
+        photos = []
+        total_budget = 0.0
+        summary_lines = []
+        cat_labels = {
+            "diamond_lab": "DIAMANTE LAB",
+            "diamond_nat": "DIAMANTE NAT",
+            "gem": "GEMA",
+            "jewelry": "JOYERÍA",
+            "melee": "MELEE",
+        }
+
+        for idx, it in enumerate(items, 1):
+            cat = (it.get("category") or "diamond_lab").strip()
+            color_val = str(it.get("color") or "").strip()
+            photo_b64 = (it.get("photo_b64") or "").strip()
+            photo_required = (
+                cat in ("jewelry", "gem")
+                or (cat in ("diamond_lab", "diamond_nat") and "fancy" in color_val.lower())
+            )
+            if photo_required and not photo_b64:
+                raise UserError(_("La pieza #%s requiere fotografía de referencia obligatoria.") % idx)
+
+            budget_usd = float(it.get("budget_usd") or 0.0)
+            budget = float(it.get("budget_mxn") or 0.0)
+            total_budget += (budget_usd * 20.0 if budget_usd > 0 else budget)
+
+            parts = []
+            if it.get("specs"):
+                parts.append(str(it["specs"]).strip())
+            else:
+                if cat == "jewelry":
+                    for k, lbl in [
+                        ("jewelry_type", ""),
+                        ("metal", ""),
+                        ("size", "Talla/Largo"),
+                        ("gem_type", "Gema"),
+                        ("stone_nature", ""),
+                        ("shape", "Forma"),
+                        ("carat", "ct"),
+                        ("color", "Color"),
+                        ("clarity", ""),
+                    ]:
+                        v = str(it.get(k) or "").strip()
+                        if v:
+                            if k == "carat":
+                                parts.append(f"{v}ct")
+                            elif lbl:
+                                parts.append(f"{lbl}: {v}")
+                            else:
+                                parts.append(v)
+                elif cat == "melee":
+                    for k, lbl in [
+                        ("melee_kind", ""),
+                        ("gem_type", ""),
+                        ("stone_nature", ""),
+                        ("shape", ""),
+                        ("measurements", "Med"),
+                        ("carat", "Cant/Peso"),
+                        ("color", "Color"),
+                        ("clarity", ""),
+                    ]:
+                        v = str(it.get(k) or "").strip()
+                        if v:
+                            parts.append(f"{lbl}: {v}" if lbl else v)
+                elif cat == "gem":
+                    for k, lbl in [
+                        ("gem_type", ""),
+                        ("stone_nature", ""),
+                        ("shape", ""),
+                        ("carat", "ct"),
+                        ("color", "Color"),
+                        ("clarity", ""),
+                        ("lab", "Lab"),
+                        ("ratio", "Ratio"),
+                        ("measurements", "Med"),
+                    ]:
+                        v = str(it.get(k) or "").strip()
+                        if v:
+                            if k == "carat":
+                                parts.append(f"{v}ct")
+                            elif lbl:
+                                parts.append(f"{lbl}: {v}")
+                            else:
+                                parts.append(v)
+                else:
+                    for k, lbl in [
+                        ("shape", ""),
+                        ("carat", "ct"),
+                        ("color", "Color"),
+                        ("clarity", ""),
+                        ("lab", "Lab"),
+                        ("ratio", "Ratio"),
+                        ("measurements", "Med"),
+                    ]:
+                        v = str(it.get(k) or "").strip()
+                        if v:
+                            if k == "carat":
+                                parts.append(f"{v}ct")
+                            elif lbl:
+                                parts.append(f"{lbl}: {v}")
+                            else:
+                                parts.append(v)
+
+            if it.get("origin"):
+                parts.append(f"Origen: {str(it['origin']).strip()}")
+            if it.get("item_note"):
+                parts.append(str(it["item_note"]).strip())
+            if budget_usd > 0:
+                parts.append(f"Presupuesto: ${budget_usd:,.0f} USD")
+            elif budget > 0:
+                parts.append(f"Presupuesto: ${budget:,.0f} MXN")
+            if not parts:
+                raise UserError(_("Captura las especificaciones de la pieza #%s.") % idx)
+
+            full_desc = f"[{cat_labels.get(cat, cat.upper())}] " + " · ".join(parts)
+            summary_lines.append(full_desc)
+            line_cmds.append((0, 0, {
+                "lot_id": False,
+                "qty": 1.0,
+                "old_price_mxn": budget_usd * 20.0 if budget_usd > 0 else budget,
+                "cost_usd": budget_usd,
+                "new_price_mxn": 0.0,
+                "supplier_available": True,
+                "alt_description": full_desc,
+                "cert_lab": (it.get("lab") or "").strip().upper(),
+                "note": full_desc,
+            }))
+            if photo_b64:
+                photos.append((idx, photo_b64))
+
+        is_big_sale = bool(payload.get("is_big_sale") or total_budget >= 100000.0)
+        vals = {
+            "request_type": "quote",
+            "request_source": "manual",
+            "company_id": company_id,
+            "user_id": self.env.user.id,
+            "partner_id": partner_id,
+            "note": note,
+            "is_big_sale": is_big_sale,
+            "requested_extras": extras,
+            "line_ids": line_cmds,
+        }
+        rec = self.create(vals)
+
+        for idx, photo_b64 in photos:
+            clean_b64 = photo_b64.split(",", 1)[1] if "," in photo_b64 else photo_b64
+            self.env["ir.attachment"].sudo().create({
+                "name": f"Ref_{rec.name}_P{idx}.jpg",
+                "datas": clean_b64,
+                "res_model": "corpdiam.gem.cart.request",
+                "res_id": rec.id,
+                "mimetype": "image/jpeg",
+            })
+
+        rec.message_post(
+            body=_("📝 Cotización Manual <b>%s</b> (%s pieza/s) enviada a Compras por %s%s:<br/>%s")
+            % (rec.name, len(line_cmds), self.env.user.name, " (💎 VENTA GRANDE)" if is_big_sale else "", "<br/>".join(summary_lines[:10]))
+        )
+        Notif = self.env["corpdiam.notification"]
+        compras_users = Notif._get_role_users("purchases", company=rec.company_id)
+        corp_comp = self.env["res.company"].sudo().search([("name", "ilike", "CORPDIAM")], limit=1)
+        if corp_comp and corp_comp.id != rec.company_id.id:
+            compras_users |= Notif._get_role_users("purchases", company=corp_comp)
+        grp_sys = self.env.ref("base.group_system", raise_if_not_found=False)
+        if grp_sys:
+            compras_users |= grp_sys.sudo().user_ids.filtered(lambda u: u.active and not u.share)
+        if compras_users:
+            Notif.notify_users(
+                compras_users,
+                title=f"{'💎 VENTA GRANDE · ' if is_big_sale else ''}Cotización Manual {rec.name} ({len(line_cmds)} pza/s)",
+                body=f"{self.env.user.name} solicitó cotización manual: " + " | ".join(summary_lines[:3])[:180],
+                category="purchases",
+                level="warning" if is_big_sale else "info",
+                action_tag="corpdiam_gem_purchases.compras_app",
+                res_model="corpdiam.gem.cart.request",
+                res_id=rec.id,
+            )
+        return rec._serialize_for_ui(include_cost=False)
+
+    @api.model
+    def action_bulk_import_holds_csv(self, csv_text):
+        """Smart round-trip CSV import for Holds & Cotizaciones:
+        - Auto-detects comma (,), semicolon (;) from Spanish Excel, or tab delimiters.
+        - Matches rows by 'line_id' OR by 'Folio' + 'Pieza' / 'Certificado' (so older CSVs also work!).
+        """
+        import csv, io
+        raw_text = (csv_text or "").lstrip("\ufeff").strip()
+        if not raw_text:
+            raise UserError(_("El archivo CSV está vacío."))
+
+        # Auto-detect delimiter from header line
+        first_line = raw_text.splitlines()[0]
+        if first_line.count(";") > first_line.count(","):
+            delim = ";"
+        elif first_line.count("\t") > first_line.count(","):
+            delim = "\t"
+        else:
+            delim = ","
+
+        reader = csv.DictReader(io.StringIO(raw_text), delimiter=delim)
+        LineModel = self.env["corpdiam.gem.cart.request.line"].sudo()
+        by_cart = {}
+        updated_lines = 0
+
+        for raw_row in reader:
+            row = {(k or "").strip().lower(): (v or "").strip() for k, v in raw_row.items() if k is not None}
+            line = LineModel.browse()
+
+            # 1) Exact match by line_id
+            lid_str = row.get("line_id") or ""
+            if lid_str.isdigit():
+                cand = LineModel.browse(int(lid_str))
+                if cand.exists():
+                    line = cand
+
+            # 2) Fallback match by Folio + Pieza / Certificado (supports CSVs without line_id)
+            if not line:
+                folio = row.get("folio") or ""
+                pieza = row.get("pieza") or ""
+                cert = row.get("certificado") or ""
+                if folio:
+                    cart_rec = self.sudo().search([("name", "=", folio)], limit=1)
+                    if cart_rec:
+                        if pieza:
+                            line = cart_rec.line_ids.filtered(lambda l: (l.lot_id and l.lot_id.name == pieza) or (l.alt_description and pieza in l.alt_description))[:1]
+                        if not line and cert:
+                            line = cart_rec.line_ids.filtered(lambda l: (l.lot_id and l.lot_id.gem_cert_number == cert) or l.alt_cert == cert)[:1]
+                        if not line and len(cart_rec.line_ids) == 1:
+                            line = cart_rec.line_ids[:1]
+
+            if not line or not line.request_id:
+                continue
+
+            raw_st = (row.get("disponibilidad") or "disponible").lower()
+            if any(k in raw_st for k in ("no disp", "rechaz", "vendid", "reject")):
+                st = "rejected"
+            elif any(k in raw_st for k in ("prod", "fabric")):
+                st = "production"
+            else:
+                st = "available"
+
+            upd = {
+                "id": line.id,
+                "supplier_status": st,
+                "supplier_available": st != "rejected",
+                "production_lead_time": row.get("tiempo produccion") or row.get("tiempo_produccion") or "",
+                "supplier_reject_reason": row.get("motivo rechazo") or row.get("motivo_rechazo") or "",
+                "sub_supplier_name": row.get("subproveedor") or "",
+                "cost_usd": float((row.get("costo usd") or row.get("costo_usd") or "0").replace("$", "").replace(",", "").strip() or 0.0),
+                "new_price_mxn": float((row.get("precio venta mxn") or row.get("precio_venta_mxn") or "0").replace("$", "").replace(",", "").strip() or 0.0),
+            }
+            by_cart.setdefault(line.request_id.id, []).append(upd)
+            updated_lines += 1
+
+        if not by_cart:
+            raise UserError(_("No se encontraron filas válidas que coincidan con un Folio/Pieza existente en el CSV. Descarga el CSV con 'CSV Bloque' y vuélvelo a subir."))
+
+        updated_carts = []
+        for cid, upds in by_cart.items():
+            cart = self.sudo().browse(cid)
+            if not cart.exists():
+                continue
+            for u in upds:
+                ln = LineModel.browse(u["id"])
+                if not ln.exists():
+                    continue
+                ln_vals = {
+                    "supplier_status": u["supplier_status"],
+                    "supplier_available": u["supplier_available"],
+                    "production_lead_time": u["production_lead_time"],
+                    "supplier_reject_reason": u["supplier_reject_reason"],
+                    "sub_supplier_name": u["sub_supplier_name"],
+                    "cost_usd": u["cost_usd"],
+                }
+                if u["new_price_mxn"] > 0:
+                    ln_vals["new_price_mxn"] = u["new_price_mxn"]
+                ln.write(ln_vals)
+            cart.message_post(body=_("📥 CSV cargado: %s pieza(s) actualizadas (pendiente de revisión y aprobación manual por Compras).") % len(upds))
+            updated_carts.append(cart.name)
+        return {"ok": True, "updated_lines": updated_lines, "updated_carts": updated_carts}
+
+
 class CorpdiamGemCartRequestLine(models.Model):
     _name = "corpdiam.gem.cart.request.line"
     _description = "Línea de Carrito Hold / Cotización"
@@ -786,9 +1149,23 @@ class CorpdiamGemCartRequestLine(models.Model):
     lot_id = fields.Many2one(
         "stock.lot",
         string="Pieza / Lote",
-        required=True,
+        required=False,
         index=True,
     )
+    supplier_status = fields.Selection(
+        [
+            ("available", "Disponible"),
+            ("production", "Producción"),
+            ("rejected", "Rechazada"),
+        ],
+        string="Estatus Proveedor",
+        default="available",
+    )
+    production_lead_time = fields.Char(string="Tiempo de Producción")
+    is_alternative = fields.Boolean(string="Opción Alternativa", default=False)
+    alt_description = fields.Char(string="Descripción Opción")
+    alt_cert = fields.Char(string="Certificado Opción")
+    parent_line_id = fields.Many2one("corpdiam.gem.cart.request.line", string="Pieza Base", ondelete="set null")
     qty = fields.Float(string="Cantidad / CTW", default=1.0, digits=(8, 3))
     old_price_mxn = fields.Float(string="Precio Anterior (MXN)", digits="Product Price")
     new_price_mxn = fields.Float(string="Precio Confirmado (MXN)", digits="Product Price")
@@ -797,3 +1174,7 @@ class CorpdiamGemCartRequestLine(models.Model):
     supplier_reject_reason = fields.Char(string="Motivo Rechazo Pieza")
     approved_at = fields.Datetime(string="Aprobado en", readonly=True)
     note = fields.Char(string="Nota")
+
+    line_supplier_id = fields.Many2one("res.partner", string="Proveedor de Línea")
+    sub_supplier_name = fields.Char(string="Subproveedor (Referencia)")
+    cert_lab = fields.Char(string="Certificadora")

@@ -1,19 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- ===================== Metas de venta (María pone; cada vendedora ve las suyas) ===================== -->
+    <!-- ===================== Metas de venta (María pone, por vendedora o por equipo; cada vendedora ve las suyas) ===================== -->
+    <record id="sales_desk_goal_view_form" model="ir.ui.view">
+        <field name="name">sales.desk.goal.form</field>
+        <field name="model">sales.desk.goal</field>
+        <field name="arch" type="xml">
+            <form string="Meta" class="o_cd_quick">
+                <field name="allowed_user_ids" invisible="1"/>
+                <field name="allowed_team_ids" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <div class="o_cd_section">
+                    <div class="o_cd_section_title">Meta de ventas</div>
+                    <field name="scope" widget="radio" options="{'horizontal': true}"/>
+                    <div class="o_cd_grid mt-2">
+                        <div class="o_cd_cell" invisible="scope != 'seller'">
+                            <label for="user_id"/>
+                            <field name="user_id" widget="many2one_avatar_user" options="{'no_create': True}"
+                                   required="scope == 'seller'" placeholder="¿De quién es la meta?"/>
+                        </div>
+                        <div class="o_cd_cell" invisible="scope != 'team'">
+                            <label for="team_id"/>
+                            <field name="team_id" options="{'no_create': True}" required="scope == 'team'"
+                                   placeholder="¿De qué equipo?"/>
+                        </div>
+                        <div class="o_cd_cell">
+                            <label for="month"/>
+                            <field name="month" widget="date" options="{'datepicker': {'showType': 'months'}}"/>
+                        </div>
+                        <div class="o_cd_cell" groups="base.group_multi_company">
+                            <label for="company_id"/>
+                            <field name="company_id" options="{'no_create': True}"/>
+                        </div>
+                        <div class="o_cd_cell">
+                            <label for="measure"/>
+                            <field name="measure" widget="radio" options="{'horizontal': true}"/>
+                        </div>
+                        <div class="o_cd_cell">
+                            <label for="target" string="Meta ($)" invisible="measure != 'amount'"/>
+                            <label for="target" string="Meta (número de ventas)" invisible="measure != 'count'"/>
+                            <field name="target" widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   invisible="measure != 'amount'"/>
+                            <field name="target" widget="integer" invisible="measure != 'count'"/>
+                        </div>
+                    </div>
+                    <div class="o_cd_quick_hint mt-2" invisible="scope != 'team'">
+                        La meta del equipo suma las ventas confirmadas de todas sus integrantes en el mes.
+                    </div>
+                </div>
+            </form>
+        </field>
+    </record>
+
     <record id="sales_desk_goal_view_kanban" model="ir.ui.view">
         <field name="name">sales.desk.goal.kanban</field>
         <field name="model">sales.desk.goal</field>
         <field name="arch" type="xml">
-            <kanban class="o_cd_goal_kanban" create="0" records_draggable="0" can_open="0">
+            <kanban class="o_cd_goal_kanban" quick_create="0" records_draggable="0">
                 <field name="percent"/>
+                <field name="scope"/>
                 <field name="measure"/>
                 <field name="currency_id"/>
                 <field name="days_left"/>
                 <templates>
                     <t t-name="card">
                         <div class="d-flex align-items-center gap-2">
-                            <field name="user_id" widget="many2one_avatar_user" class="fw-semibold"/>
+                            <field name="user_id" widget="many2one_avatar_user" class="fw-semibold"
+                                   invisible="scope != 'seller'"/>
+                            <span t-if="record.scope.raw_value == 'team'" class="fw-semibold">
+                                <i class="fa fa-users me-1 text-muted"/><field name="team_id"/>
+                            </span>
                             <span class="ms-auto small text-muted"><field name="month_label"/></span>
                         </div>
                         <div class="o_cd_goal_percent"
@@ -54,7 +109,12 @@
                 </header>
                 <field name="month" widget="date" options="{'datepicker': {'showType': 'months'}}"/>
                 <field name="allowed_user_ids" column_invisible="1"/>
-                <field name="user_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                <field name="allowed_team_ids" column_invisible="1"/>
+                <field name="scope"/>
+                <field name="user_id" widget="many2one_avatar_user" options="{'no_create': True}"
+                       required="scope == 'seller'" readonly="scope != 'seller'"/>
+                <field name="team_id" options="{'no_create': True}" required="scope == 'team'"
+                       readonly="scope != 'team'"/>
                 <field name="company_id" options="{'no_create': True}" optional="hide" groups="base.group_multi_company"/>
                 <field name="measure"/>
                 <field name="target"/>
@@ -71,14 +131,19 @@
         <field name="arch" type="xml">
             <search>
                 <field name="user_id" string="Vendedora"/>
+                <field name="team_id" string="Equipo"/>
                 <filter name="this_month" string="Este mes"
                         domain="[('month', '=', context_today().strftime('%Y-%m-01'))]"/>
                 <filter name="mine" string="Mías" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="sellers" string="Por vendedora" domain="[('scope', '=', 'seller')]"/>
+                <filter name="teams" string="Por equipo" domain="[('scope', '=', 'team')]"/>
                 <separator/>
                 <filter name="month" string="Mes" date="month"/>
                 <group>
                     <filter name="group_month" string="Mes" context="{'group_by': 'month:month'}"/>
                     <filter name="group_seller" string="Vendedora" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_team" string="Equipo" context="{'group_by': 'team_id'}"/>
                 </group>
             </search>
         </field>
@@ -87,13 +152,18 @@
     <record id="sales_desk_goal_action" model="ir.actions.act_window">
         <field name="name">Metas</field>
         <field name="res_model">sales.desk.goal</field>
-        <field name="view_mode">kanban,list</field>
+        <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="sales_desk_goal_view_search"/>
         <field name="context">{'search_default_this_month': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Sin metas este mes</p>
-            <p>La gerente comercial las pone en la vista de lista (por monto o por número de ventas). Lo logrado sale
-               solo de las ventas confirmadas del mes.</p>
+            <p>Con «Nuevo» la gerente comercial (o la líder, a su equipo) pone la meta de una vendedora o de un equipo,
+               por monto o por número de ventas. Lo logrado sale solo de las ventas confirmadas del mes.</p>
         </field>
+    </record>
+
+    <record id="sales_desk_performance_action" model="ir.actions.client">
+        <field name="name">Tablero de desempeño</field>
+        <field name="tag">corpdiam_sales_desk.performance_dashboard</field>
     </record>
 </odoo>

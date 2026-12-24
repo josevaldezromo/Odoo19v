@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Desarrollado por Carolina Ruiz (Corpdiam). -->
+<templates xml:space="preserve">
+
+    <!-- Pastel con su leyenda. rows: renglones con count/amount/ids; measure: amount|count; onPick(row) -->
+    <t t-name="corpdiam_sales_desk.PerfDonut">
+        <t t-set="parts" t-value="slices(rows, measure)"/>
+        <div t-if="parts.length" class="o_sdd_donut_wrap">
+            <svg viewBox="0 0 42 42" class="o_sdd_donut" role="img">
+                <circle class="o_sdd_donut_track" cx="21" cy="21" t-att-r="radius" fill="transparent" stroke-width="5"/>
+                <t t-foreach="parts" t-as="part" t-key="part_index">
+                    <circle t-attf-class="o_sdd_slice o_sdd_c{{ part.color }}" cx="21" cy="21" t-att-r="radius"
+                            fill="transparent" stroke-width="5" t-att-stroke-dasharray="dash(part)"
+                            t-att-stroke-dashoffset="dashOffset(part)" t-on-click="() => onPick(part.row)">
+                        <title t-out="part.row.label + ' · ' + measureValue(part.row, measure) + ' · ' + pct(part.pct)"/>
+                    </circle>
+                </t>
+                <text x="21" y="20.2" class="o_sdd_donut_value" text-anchor="middle"
+                      t-out="measure === 'amount' ? money(total.amount) : total.count"/>
+                <text x="21" y="25" class="o_sdd_donut_caption" text-anchor="middle"
+                      t-out="measure === 'amount' ? 'vendido' : (total.count === 1 ? 'venta' : 'ventas')"/>
+            </svg>
+            <ul class="o_sdd_legend">
+                <li t-foreach="parts" t-as="part" t-key="part_index" t-on-click="() => onPick(part.row)">
+                    <span t-attf-class="o_sdd_dot o_sdd_c{{ part.color }}"/>
+                    <span class="o_sdd_legend_label" t-out="part.row.label"/>
+                    <span class="o_sdd_legend_value" t-out="measureValue(part.row, measure)"/>
+                    <span class="o_sdd_legend_pct" t-out="pct(part.pct)"/>
+                </li>
+            </ul>
+        </div>
+        <div t-else="" class="o_sdd_empty">Sin ventas confirmadas en este periodo.</div>
+    </t>
+
+    <!-- Barra de cumplimiento de una meta -->
+    <t t-name="corpdiam_sales_desk.PerfGoal">
+        <button class="o_sdd_goal" t-on-click="() => this.openGoal(goal)">
+            <span class="o_sdd_goal_head">
+                <img t-if="goal.user_id" class="o_sdd_avatar" t-attf-src="/web/image/res.users/{{ goal.user_id }}/avatar_128" alt=""/>
+                <span t-else="" class="o_sdd_avatar o_sdd_avatar_team"><i class="fa fa-users"/></span>
+                <span class="o_sdd_goal_name" t-out="goal.label"/>
+                <span t-attf-class="o_sdd_goal_pct o_sdd_tone_{{ goalTone(goal.percent) }}" t-out="pct(goal.percent)"/>
+            </span>
+            <span class="o_sdd_bar"><span t-attf-class="o_sdd_tone_{{ goalTone(goal.percent) }}" t-att-style="barWidth(goal.percent)"/></span>
+            <span class="o_sdd_goal_text" t-out="goalText(goal)"/>
+        </button>
+    </t>
+
+    <t t-name="corpdiam_sales_desk.PerformanceDashboard">
+        <div class="o_action o_sdd">
+            <div class="o_sdd_scroll">
+                <div class="o_sdd_page" t-if="state.data">
+                    <t t-set="d" t-value="state.data"/>
+
+                    <!-- ===================== encabezado y filtros ===================== -->
+                    <header class="o_sdd_header">
+                        <div>
+                            <div class="o_sdd_eyebrow">Desempeño de mi equipo</div>
+                            <h1 class="o_sdd_title" t-out="d.period.label"/>
+                        </div>
+                        <div class="o_sdd_filters">
+                            <div class="o_sdd_period">
+                                <button class="o_sdd_icon_btn" t-on-click="() => this.shiftMonth(-1)" title="Anterior">
+                                    <i class="fa fa-chevron-left"/>
+                                </button>
+                                <select t-on-change="(ev) => this.setFilter('month', ev.target.value)">
+                                    <option value="0" t-att-selected="!state.month">Todo el año</option>
+                                    <option t-foreach="d.months" t-as="m" t-key="m.id" t-att-value="m.id"
+                                            t-att-selected="state.month === m.id" t-out="m.label"/>
+                                </select>
+                                <select t-on-change="(ev) => this.setFilter('year', ev.target.value)">
+                                    <option t-foreach="d.period.years" t-as="y" t-key="y" t-att-value="y"
+                                            t-att-selected="state.year === y" t-out="y"/>
+                                </select>
+                                <button class="o_sdd_icon_btn" t-on-click="() => this.shiftMonth(1)" title="Siguiente">
+                                    <i class="fa fa-chevron-right"/>
+                                </button>
+                            </div>
+                            <select t-if="d.companies.length &gt; 1"
+                                    t-on-change="(ev) => this.setFilter('companyId', ev.target.value)">
+                                <option value="0" t-att-selected="!state.companyId">Todas mis empresas</option>
+                                <option t-foreach="d.companies" t-as="c" t-key="c.id" t-att-value="c.id"
+                                        t-att-selected="state.companyId === c.id" t-out="c.label"/>
+                            </select>
+                            <select t-if="d.teams.length" t-on-change="(ev) => this.setFilter('teamId', ev.target.value)">
+                                <option value="0" t-att-selected="!state.teamId">Todos los equipos</option>
+                                <option t-foreach="d.teams" t-as="t" t-key="t.id" t-att-value="t.id"
+                                        t-att-selected="state.teamId === t.id" t-out="t.label"/>
+                            </select>
+                        </div>
+                    </header>
+
+                    <!-- ===================== números grandes ===================== -->
+                    <section t-attf-class="o_sdd_kpis {{ state.loading ? 'o_sdd_loading' : '' }}">
+                        <button class="o_sdd_kpi" t-on-click="() => this.openSales(false, 'Ventas · ' + d.period.label)">
+                            <span class="o_sdd_kpi_label">Venta total</span>
+                            <span class="o_sdd_kpi_value" t-out="money(d.sales.amount)"/>
+                            <span class="o_sdd_kpi_sub"><t t-out="d.sales.count"/> ventas confirmadas</span>
+                        </button>
+                        <div class="o_sdd_kpi">
+                            <span class="o_sdd_kpi_label">Ticket promedio</span>
+                            <span class="o_sdd_kpi_value" t-out="money(d.sales.average)"/>
+                            <span class="o_sdd_kpi_sub">por venta</span>
+                        </div>
+                        <div class="o_sdd_kpi">
+                            <span class="o_sdd_kpi_label">Cumplimiento de metas</span>
+                            <span t-if="d.goals.overall !== null"
+                                  t-attf-class="o_sdd_kpi_value o_sdd_tone_{{ goalTone(d.goals.overall) }}"
+                                  t-out="pct(d.goals.overall)"/>
+                            <span t-else="" class="o_sdd_kpi_value o_sdd_muted">—</span>
+                            <span class="o_sdd_kpi_sub" t-out="d.goals.overall !== null ? 'de la meta en monto' : 'Sin metas en el periodo'"/>
+                        </div>
+                        <div class="o_sdd_kpi">
+                            <span class="o_sdd_kpi_label">Cierre de prospectos</span>
+                            <span class="o_sdd_kpi_value" t-out="pct(d.leads.close_rate)"/>
+                            <span class="o_sdd_kpi_sub"><t t-out="d.leads.won"/> de <t t-out="d.leads.total"/> prospectos</span>
+                        </div>
+                    </section>
+
+                    <!-- ===================== año mes por mes ===================== -->
+                    <section t-if="d.monthly.length" class="o_sdd_card o_sdd_card_wide">
+                        <div class="o_sdd_card_head">
+                            <div>
+                                <h2>Mes por mes</h2>
+                                <p>Lo vendido cada mes contra la meta. Da clic en un mes para verlo completo.</p>
+                            </div>
+                            <div class="o_sdd_month_legend">
+                                <span><i class="o_sdd_key_bar"/>Vendido</span>
+                                <span><i class="o_sdd_key_goal"/>Meta</span>
+                            </div>
+                        </div>
+                        <div class="o_sdd_months">
+                            <button t-foreach="d.monthly" t-as="m" t-key="m.month"
+                                    t-attf-class="o_sdd_month {{ m.future ? 'o_sdd_month_future' : '' }}"
+                                    t-on-click="() => this.openMonth(m.month)"
+                                    t-att-title="m.name + ': ' + money(m.amount) + ' en ' + m.count + ' ventas' + (m.target ? ' · meta ' + money(m.target) : '')">
+                                <span class="o_sdd_month_value" t-out="m.amount ? compact(m.amount) : ''"/>
+                                <span class="o_sdd_month_plot">
+                                    <span t-attf-class="o_sdd_month_bar o_sdd_tone_{{ monthTone(m) }}" t-att-style="monthHeight(m.amount)"/>
+                                    <span t-if="m.target" class="o_sdd_month_goal" t-att-style="goalBottom(m.target)"/>
+                                </span>
+                                <span class="o_sdd_month_label" t-out="m.label"/>
+                                <span t-attf-class="o_sdd_month_pct o_sdd_tone_{{ monthTone(m) }}"
+                                      t-out="m.percent !== null ? pct(m.percent) : ''"/>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- ===================== pasteles ===================== -->
+                    <section class="o_sdd_grid o_sdd_grid3">
+                        <div class="o_sdd_card">
+                            <div class="o_sdd_card_head">
+                                <div>
+                                    <h2>Venta por vendedora</h2>
+                                    <p>Cuánto vendió cada una.</p>
+                                </div>
+                                <div class="o_sdd_switch">
+                                    <button t-att-class="state.sellerMeasure === 'amount' ? 'active' : ''"
+                                            t-on-click="() => state.sellerMeasure = 'amount'">$</button>
+                                    <button t-att-class="state.sellerMeasure === 'count' ? 'active' : ''"
+                                            t-on-click="() => state.sellerMeasure = 'count'">Cantidad</button>
+                                </div>
+                            </div>
+                            <t t-call="corpdiam_sales_desk.PerfDonut">
+                                <t t-set="rows" t-value="d.sales.by_seller"/>
+                                <t t-set="measure" t-value="state.sellerMeasure"/>
+                                <t t-set="total" t-value="d.sales"/>
+                                <t t-set="onPick" t-value="(row) => this.openSales(row.ids, 'Ventas de ' + row.label + ' · ' + d.period.label)"/>
+                            </t>
+                        </div>
+                        <div class="o_sdd_card">
+                            <div class="o_sdd_card_head">
+                                <div>
+                                    <h2>Por tipo de pieza</h2>
+                                    <p>Sale solo de cada venta.</p>
+                                </div>
+                                <div class="o_sdd_switch">
+                                    <button t-att-class="state.typeMeasure === 'count' ? 'active' : ''"
+                                            t-on-click="() => state.typeMeasure = 'count'">Cantidad</button>
+                                    <button t-att-class="state.typeMeasure === 'amount' ? 'active' : ''"
+                                            t-on-click="() => state.typeMeasure = 'amount'">$</button>
+                                </div>
+                            </div>
+                            <t t-call="corpdiam_sales_desk.PerfDonut">
+                                <t t-set="rows" t-value="d.sales.by_type"/>
+                                <t t-set="measure" t-value="state.typeMeasure"/>
+                                <t t-set="total" t-value="d.sales"/>
+                                <t t-set="onPick" t-value="(row) => this.openSales(row.ids, row.label + ' · ' + d.period.label)"/>
+                            </t>
+                        </div>
+                        <div class="o_sdd_card">
+                            <div class="o_sdd_card_head">
+                                <div>
+                                    <h2>Por metal</h2>
+                                    <p>Oro blanco, amarillo, rosa…</p>
+                                </div>
+                                <div class="o_sdd_switch">
+                                    <button t-att-class="state.metalMeasure === 'count' ? 'active' : ''"
+                                            t-on-click="() => state.metalMeasure = 'count'">Cantidad</button>
+                                    <button t-att-class="state.metalMeasure === 'amount' ? 'active' : ''"
+                                            t-on-click="() => state.metalMeasure = 'amount'">$</button>
+                                </div>
+                            </div>
+                            <t t-call="corpdiam_sales_desk.PerfDonut">
+                                <t t-set="rows" t-value="d.sales.by_metal"/>
+                                <t t-set="measure" t-value="state.metalMeasure"/>
+                                <t t-set="total" t-value="d.sales"/>
+                                <t t-set="onPick" t-value="(row) => this.openSales(row.ids, row.label + ' · ' + d.period.label)"/>
+                            </t>
+                        </div>
+                    </section>
+
+
+                    <!-- ===================== metas ===================== -->
+                    <section class="o_sdd_card o_sdd_card_wide">
+                        <div class="o_sdd_card_head">
+                            <div>
+                                <h2>Cumplimiento de metas</h2>
+                                <p t-if="state.month">Avance de las metas del mes con las ventas confirmadas.</p>
+                                <p t-else="">Suma de las metas de todos los meses del año.</p>
+                            </div>
+                            <button class="btn btn-secondary btn-sm" t-on-click="() => this.newGoal()">
+                                <i class="fa fa-plus me-1"/>Nueva meta
+                            </button>
+                        </div>
+                        <div class="o_sdd_goals">
+                            <div>
+                                <h3>Por equipo</h3>
+                                <t t-foreach="d.goals.teams" t-as="goal" t-key="goal_index">
+                                    <t t-call="corpdiam_sales_desk.PerfGoal"/>
+                                </t>
+                                <div t-if="!d.goals.teams.length" class="o_sdd_empty">Sin metas de equipo.</div>
+                            </div>
+                            <div>
+                                <h3>Por vendedora</h3>
+                                <t t-foreach="d.goals.sellers" t-as="goal" t-key="goal_index">
+                                    <t t-call="corpdiam_sales_desk.PerfGoal"/>
+                                </t>
+                                <div t-if="!d.goals.sellers.length" class="o_sdd_empty">Sin metas por vendedora.</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ===================== prospectos ===================== -->
+                    <section class="o_sdd_grid">
+                        <div class="o_sdd_card">
+                            <div class="o_sdd_card_head">
+                                <div>
+                                    <h2>Conversión de prospectos</h2>
+                                    <p>Prospectos que entraron en el periodo y cuántos cerraron en venta.</p>
+                                </div>
+                            </div>
+                            <table t-if="d.leads.sellers.length" class="o_sdd_table">
+                                <thead>
+                                    <tr><th>Vendedora</th><th>Prospectos</th><th>Cerrados</th><th>Perdidos</th><th>% de cierre</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="d.leads.sellers" t-as="row" t-key="row.id"
+                                        t-on-click="() => this.openLeads(row.lead_ids, 'Prospectos de ' + row.label)">
+                                        <td t-out="row.label"/>
+                                        <td t-out="row.total"/>
+                                        <td t-out="row.won"/>
+                                        <td t-out="row.lost"/>
+                                        <td class="o_sdd_rate">
+                                            <span class="o_sdd_bar o_sdd_bar_small"><span class="o_sdd_tone_rate" t-att-style="barWidth(row.close_rate)"/></span>
+                                            <b t-out="pct(row.close_rate)"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div t-else="" class="o_sdd_empty">Sin prospectos asignados en este periodo.</div>
+                        </div>
+                        <div class="o_sdd_card">
+                            <div class="o_sdd_card_head">
+                                <div>
+                                    <h2>Prospectos por región</h2>
+                                    <p>La plaza que captura Marketing en cada prospecto.</p>
+                                </div>
+                            </div>
+                            <div t-if="d.leads.regions.length" class="o_sdd_regions">
+                                <button t-foreach="d.leads.regions" t-as="row" t-key="row.label" class="o_sdd_region"
+                                        t-on-click="() => this.openLeads(row.lead_ids, 'Prospectos · ' + row.label)">
+                                    <span class="o_sdd_region_head">
+                                        <span t-out="row.label"/>
+                                        <span class="o_sdd_muted"><t t-out="row.total"/> · <t t-out="pct(row.pct)"/></span>
+                                    </span>
+                                    <span class="o_sdd_bar"><span class="o_sdd_tone_region" t-att-style="barWidth(row.pct)"/></span>
+                                    <span class="o_sdd_goal_text"><t t-out="row.won"/> cerrados · <t t-out="pct(row.close_rate)"/> de cierre</span>
+                                </button>
+                            </div>
+                            <div t-else="" class="o_sdd_empty">Sin prospectos en este periodo.</div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

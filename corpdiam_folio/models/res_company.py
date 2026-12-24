@@ -38,6 +38,15 @@ class ResCompany(models.Model):
         help='En el Catálogo de diseños salen solo las piezas que Taller agrega desde el folio. Apagado: salen '
              'todos los folios, como antes.')
 
+    folio_board_buttons_enabled = fields.Boolean(
+        string='Botones de empresa en el tablero por etapa', default=True,
+        help='Arriba del tablero por etapa, un botón por empresa (DIDI, DIDI CDMX, BORN, TALLER…) que filtra sus '
+             'piezas. Solo filtran: no cambian nada.')
+    folio_board_label = fields.Char(
+        string='Nombre corto en el tablero',
+        help='Con este nombre sale el botón de la empresa en el tablero por etapa (por ejemplo «DIDI CDMX»). '
+             'Vacío: la empresa no tiene botón.')
+
     folio_marks_enabled = fields.Boolean(
         string='Marcas de colores en el folio', default=True,
         help='Semipreciosa (amarillo), pieza externa (azul), oro a entregar (verde) y grabado (naranja), '

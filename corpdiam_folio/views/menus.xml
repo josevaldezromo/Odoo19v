@@ -9,8 +9,9 @@
     <menuitem id="folio_menu_catalog" name="Catálogo de diseños" parent="folio_menu_root"
               action="folio_folio_action_catalog" sequence="12"
               groups="group_folio_taller,base.group_system"/>
+    <!-- «Tablero por empresa» se quitó (21-dic): lo reemplazan los botones por empresa del tablero por etapa. -->
     <menuitem id="folio_menu_board" name="Tablero por empresa" parent="folio_menu_root"
-              action="folio_folio_action_board" sequence="15"
+              action="folio_folio_action_board" sequence="15" active="False"
               groups="group_folio_taller,base.group_system"/>
 
     <menuitem id="folio_menu_taller" name="Taller" parent="folio_menu_root" sequence="18"

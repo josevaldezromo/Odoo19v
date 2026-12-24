@@ -93,8 +93,8 @@
         </t>
     </template>
 
-    <!-- Etiqueta del sobre (etiquetadora de material, 10 × 5 cm): folio, clienta (para que material y
-         certificados sepan qué piedras pidió), descripción compacta, piedras y lo que falta, QR y foto. -->
+    <!-- Etiqueta del sobre (etiquetadora de material, 10 × 5 cm): folio, vendedora, descripción compacta,
+         piedras y lo que falta, QR y foto. Sin el nombre de la clienta: se habla por folio. -->
     <record id="paperformat_envelope_label" model="report.paperformat">
         <field name="name">Etiqueta de sobre 10 × 5 cm</field>
         <field name="format">custom</field>
@@ -139,7 +139,6 @@
                                         <t t-out="v['folio']"/>
                                         <span t-if="v['express']" style="font-size: 8pt; background: #000; color: #fff; padding: 0 3px; vertical-align: middle;">EXPRÉS</span>
                                     </div>
-                                    <div t-if="v['client']" style="font-size: 7.5pt; margin-top: 0.8mm;">Clienta: <b t-out="v['client']"/></div>
                                     <div style="font-size: 6.5pt; line-height: 1.2; margin-top: 0.8mm; max-height: 19mm; overflow: hidden;"
                                          t-out="v['description']"/>
                                     <div style="border-top: 0.3mm solid #000; margin-top: 0.8mm; padding-top: 0.5mm; font-size: 7pt; line-height: 1.2;">

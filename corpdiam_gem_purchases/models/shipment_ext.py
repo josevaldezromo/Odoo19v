@@ -24,10 +24,7 @@ class CorpdiamGemShipmentPurchasesExt(models.Model):
     )
     def _compute_indirect_totals(self):
         super()._compute_indirect_totals()
-        for rec in self:
-            iva = rec.cost_iva_mxn or 0.0
-            if iva:
-                rec.total_indirect_mxn = round((rec.total_indirect_mxn or 0.0) + iva, 2)
+        # cost_iva_mxn is already included in corpdiam_logistics._compute_indirect_totals
 
     @api.model
     def action_get_shipments_pro(self, state_filter="active", search=""):
