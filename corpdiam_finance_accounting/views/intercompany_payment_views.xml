@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corpdiam_intercompany_payment_list" model="ir.ui.view">
+        <field name="name">corpdiam.intercompany.payment.list</field>
+        <field name="model">corpdiam.intercompany.payment</field>
+        <field name="arch" type="xml">
+            <list string="Pagos Cruzados Intercompañía (01679)">
+                <field name="name"/>
+                <field name="payment_date"/>
+                <field name="bill_company_id"/>
+                <field name="vendor_bill_id"/>
+                <field name="vendor_id"/>
+                <field name="paying_company_id"/>
+                <field name="paying_journal_id"/>
+                <field name="amount_foreign"/>
+                <field name="fx_rate"/>
+                <field name="amount_mxn" sum="Total MXN"/>
+                <field name="state" widget="badge"
+                       decoration-success="state in ('posted', 'compensated')"
+                       decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corpdiam_intercompany_payment_form" model="ir.ui.view">
+        <field name="name">corpdiam.intercompany.payment.form</field>
+        <field name="model">corpdiam.intercompany.payment</field>
+        <field name="arch" type="xml">
+            <form string="Pago Cruzado Intercompañía (01679)">
+                <header>
+                    <button name="action_post_mirror_entries"
+                            type="object"
+                            string="Confirmar y Generar Asientos Espejo"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_compensate_intercompany"
+                            type="object"
+                            string="Compensar / Netear con Factura Intercompañía"
+                            class="btn-success"
+                            invisible="state != 'posted'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,posted,compensated"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Empresa Titular de la Factura (A)">
+                            <field name="bill_company_id" readonly="state != 'draft'"/>
+                            <field name="vendor_bill_id" readonly="state != 'draft'"/>
+                            <field name="vendor_id" readonly="1"/>
+                            <field name="bill_currency_id" invisible="1"/>
+                            <field name="bill_residual" readonly="1"/>
+                        </group>
+                        <group string="Empresa Pagadora y Banco Real (B)">
+                            <field name="paying_company_id" readonly="state != 'draft'"/>
+                            <field name="paying_journal_id" readonly="state != 'draft'"/>
+                            <field name="payment_date" readonly="state != 'draft'"/>
+                            <field name="amount_foreign" readonly="state != 'draft'"/>
+                            <field name="fx_rate" readonly="state != 'draft'"/>
+                            <field name="company_currency_id" invisible="1"/>
+                            <field name="amount_mxn" readonly="1"/>
+                            <field name="bank_fee_mxn" readonly="state != 'draft'"/>
+                            <field name="bank_reference" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <group string="Asientos Espejo Generados" invisible="state == 'draft'">
+                        <group>
+                            <field name="move_a_id" readonly="1"/>
+                            <field name="move_b_id" readonly="1"/>
+                            <field name="fx_payment_id" readonly="1" invisible="not fx_payment_id"/>
+                        </group>
+                        <group string="Compensación / Neteo Autorizado">
+                            <field name="intercompany_invoice_a_id" readonly="state == 'compensated'"/>
+                            <field name="intercompany_bill_b_id" readonly="state == 'compensated'"/>
+                            <field name="comp_move_a_id" readonly="1" invisible="not comp_move_a_id"/>
+                            <field name="comp_move_b_id" readonly="1" invisible="not comp_move_b_id"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corpdiam_intercompany_payment" model="ir.actions.act_window">
+        <field name="name">Pagos Intercompañía (01679)</field>
+        <field name="res_model">corpdiam.intercompany.payment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_corpdiam_intercompany_payment"
+              name="Pagos Intercompañía (01679)"
+              parent="account.menu_finance_payables"
+              action="action_corpdiam_intercompany_payment"
+              sequence="25"
+              groups="account.group_account_invoice"/>
+</odoo>

@@ -1,0 +1,26 @@
+{
+    "name": "CorpDiam - Contabilidad Financiera (01675 / 01677 / 01678 / 01679 / 01683)",
+    "version": "19.0.1.0.0",
+    "category": "Accounting/Finance",
+    "summary": "Rutas de comisiones bancarias, Utilidad Neta y Comisiones de Vendedoras, TC Promedio Ponderado a Proveedores (01683) y Pagos Cruzados Intercompañía (01679).",
+    "author": "Raymundo Valdez",
+    "license": "LGPL-3",
+    "depends": [
+        "corpdiam_gem_vault",
+        "corpdiam_commissions",
+        "account",
+        "purchase_stock",
+        "sale_stock",
+        "mail",
+    ],
+    "data": [
+        "security/ir.model.access.csv",
+        "data/sequence_data.xml",
+        "views/bank_commission_views.xml",
+        "views/sale_order_profit_views.xml",
+        "views/vendor_weighted_fx_views.xml",
+        "views/intercompany_payment_views.xml",
+    ],
+    "installable": True,
+    "application": False,
+}

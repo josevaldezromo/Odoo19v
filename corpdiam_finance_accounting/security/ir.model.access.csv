@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_vendor_fx_payment_account,corpdiam.vendor.fx.payment account,model_corpdiam_vendor_fx_payment,account.group_account_invoice,1,1,1,1
+access_vendor_fx_payment_purchase,corpdiam.vendor.fx.payment purchase,model_corpdiam_vendor_fx_payment,purchase.group_purchase_user,1,0,0,0
+access_intercompany_payment_account,corpdiam.intercompany.payment account,model_corpdiam_intercompany_payment,account.group_account_invoice,1,1,1,1
+access_intercompany_payment_manager,corpdiam.intercompany.payment manager,model_corpdiam_intercompany_payment,account.group_account_manager,1,1,1,1

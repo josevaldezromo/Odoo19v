@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_inherit_corpdiam_profit_ext" model="ir.ui.view">
+        <field name="name">sale.order.form.corpdiam.profit.ext</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="corpdiam_gem_vault.view_order_form_inherit_corpdiam_gem_vault"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='corpdiam_profit_trace']" position="replace">
+                <page string="Utilidad y Comisiones" name="corpdiam_profit_trace" groups="account.group_account_invoice,sales_team.group_sale_manager">
+                    <div class="mb-2 d-flex gap-2 align-items-center">
+                        <button name="action_post_commission_journal_entry"
+                                type="object"
+                                string="Contabilizar Provisión Comisión"
+                                class="btn-primary"
+                                icon="fa-book"
+                                invisible="gem_commission_eligibility not in ('eligible', 'provisional') or gem_commission_move_id"/>
+                        <field name="gem_commission_eligibility" widget="badge"
+                               decoration-success="gem_commission_eligibility in ('eligible', 'posted')"
+                               decoration-warning="gem_commission_eligibility == 'provisional'"
+                               decoration-muted="gem_commission_eligibility == 'not_eligible'"/>
+                    </div>
+                    <group>
+                        <group string="Costos y Deducciones">
+                            <field name="gem_real_cost_mxn" readonly="1"/>
+                            <field name="gem_client_shipping_mxn"/>
+                            <field name="gem_bank_fee_mxn" readonly="1"/>
+                            <field name="gem_other_adjustments_mxn"/>
+                        </group>
+                        <group string="Rentabilidad y Comisión Vendedora">
+                            <field name="gem_net_profit_mxn" readonly="1" string="Margen Operativo (Base Comisión)"/>
+                            <field name="gem_net_margin_pct" readonly="1" string="Margen Operativo (%)"/>
+                            <field name="gem_commission_rate_pct" readonly="1"/>
+                            <field name="gem_seller_commission_mxn" readonly="1"/>
+                            <field name="gem_final_net_profit_mxn" readonly="1"/>
+                            <field name="gem_final_net_margin_pct" readonly="1"/>
+                            <field name="gem_commission_move_id" readonly="1" invisible="not gem_commission_move_id"/>
+                        </group>
+                    </group>
+                    <field name="gem_payment_trace_html" widget="html" readonly="1" nolabel="1"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sale_order_profit_list_ext" model="ir.ui.view">
+        <field name="name">sale.order.profit.list.corpdiam.ext</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="corpdiam_gem_vault.view_sale_order_profit_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='gem_net_profit_mxn']" position="before">
+                <field name="gem_bank_fee_mxn" string="Com. Bancaria" sum="Total Com. Banco"/>
+                <field name="gem_client_shipping_mxn" string="Envío Cliente" sum="Total Envío"/>
+            </xpath>
+            <xpath expr="//field[@name='gem_net_margin_pct']" position="after">
+                <field name="gem_seller_commission_mxn" string="Com. Vendedora" sum="Total Com. Vendedora"/>
+                <field name="gem_final_net_profit_mxn" string="Utilidad Neta Final" sum="Total Utilidad Final"/>
+                <field name="gem_commission_eligibility" widget="badge"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
